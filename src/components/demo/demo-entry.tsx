@@ -3,7 +3,7 @@
 import { MobileShell } from "@/components/layout/mobile-shell";
 import { isDemoExitToSite, useDemoMode } from "@/context/demo-mode-context";
 import { brandTokens } from "@/lib/brand-tokens";
-import { markDemoFreshEntry, readDemoSession } from "@/lib/demo/session";
+import { markDemoFreshEntry } from "@/lib/demo/session";
 import {
   demoEntryIdentity,
   ensureSignupKnown,
@@ -147,8 +147,7 @@ export function DemoEntry({ trustedSignupId }: { trustedSignupId: string | null 
     }
     if (!identity?.signupId) rememberDemoSignupId(signupId);
     const trusted = trustedSignupId === signupId;
-    const completedHere = readDemoSession()?.completed === true;
-    if (trusted && !completedHere) {
+    if (trusted) {
       trustSignupVerified(signupId);
       enterDemo();
     }

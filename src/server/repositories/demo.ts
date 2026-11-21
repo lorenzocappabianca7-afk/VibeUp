@@ -91,18 +91,19 @@ export async function patchDemoSubmission(
   return mapRow(data as DemoSubmissionRow);
 }
 
-/** True when this signup already finished a demo. */
-export async function signupHasCompletedDemo(signupId: string): Promise<boolean> {
+/** True when this signup already got the one demo thank-you email. */
+export async function signupAlreadyThanked(signupId: string): Promise<boolean> {
   if (!UUID_RE.test(signupId) || !isSupabaseConfigured()) return false;
   const { data, error } = await getSupabaseAdmin()
     .from(TABLE)
     .select("payload")
     .filter("payload->>signup_id", "eq", signupId)
-    .limit(20);
+    .limit(40);
   if (error) throw new Error(error.message);
-  return ((data ?? []) as { payload: DemoSubmissionPayload | null }[]).some(
-    (row) => row.payload?.completed === true,
-  );
+  return ((data ?? []) as { payload: DemoSubmissionPayload | null }[]).some((row) => {
+    const sent = row.payload?.thanksEmailSentAt;
+    return typeof sent === "string" && sent.length > 0;
+  });
 }
 
 /** Admin read of isolated demo rows. Does not touch profiles/bookings. */

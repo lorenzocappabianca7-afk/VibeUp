@@ -21,7 +21,6 @@ import {
 import {
   demoEntryIdentity,
   ensureSignupKnown,
-  isKnownDemoTester,
   type DemoEntryIdentity,
 } from "@/lib/demo/signup-gate";
 import { forceUnlockBodyScrollIfIdle } from "@/lib/body-scroll-lock";
@@ -267,14 +266,11 @@ export function DemoModeProvider({ children }: { children: ReactNode }) {
       const existing = readDemoSession();
       const owner = readDemoOwner();
       const samePerson = !owner || owner === identity.signupId;
-      const testerRestart =
-        existing?.completed === true &&
-        !!identity.signupId &&
-        isKnownDemoTester(identity.signupId);
-      if (!fresh && existing && samePerson && !testerRestart) {
+      // A finished visit stays on screen until they leave. The next open starts clean.
+      if (!fresh && existing && samePerson && !existing.completed) {
         setSession(existing);
-        setHomeTipDismissed(existing.completed || isDemoHomeTipDismissed(existing.id));
-        setLandingState(existing.completed ? "completed" : "ready");
+        setHomeTipDismissed(isDemoHomeTipDismissed(existing.id));
+        setLandingState("ready");
         return;
       }
       clearDemoAttemptLocalState();

@@ -52,19 +52,10 @@ type SignupStatus = {
   vibeupCode?: string;
   firstName?: string;
   inviteCount?: number;
-  tester?: boolean;
 };
 
-const testerKnown = new Map<string, boolean>();
-
-function rememberVerified(id: string, data: SignupStatus) {
+function rememberVerified(id: string) {
   verifiedSignupIds.add(id);
-  testerKnown.set(id, data.tester === true);
-}
-
-/** True after a status response said this signup may start the demo again. */
-export function isKnownDemoTester(signupId: string) {
-  return testerKnown.get(signupId.trim()) === true;
 }
 
 const statusInflight = new Map<string, Promise<SignupStatus | null>>();
@@ -107,16 +98,16 @@ export function trustSignupVerified(signupId: string) {
 export async function confirmVerifiedSignup(signupId: string): Promise<boolean | null> {
   const id = signupId.trim();
   if (!id || id.length > SIGNUP_ID_MAX) return false;
-  if (verifiedSignupIds.has(id) && testerKnown.has(id)) return true;
+  if (verifiedSignupIds.has(id)) return true;
   const data = await requestSignupStatus(id);
   if (data === null) return null;
   if (!isVerifiedStatus(data)) return false;
-  rememberVerified(id, data);
+  rememberVerified(id);
   return true;
 }
 
 /**
- * Verifies the signup and learns whether a completed demo may restart.
+ * Verifies the signup. A finished demo does not block another visit.
  * Null when the network failed.
  */
 export async function ensureSignupKnown(signupId: string): Promise<boolean | null> {
@@ -134,10 +125,9 @@ export async function revalidateVerifiedSignup(signupId: string): Promise<boolea
   if (data === null) return null;
   if (!isVerifiedStatus(data)) {
     verifiedSignupIds.delete(id);
-    testerKnown.delete(id);
     return false;
   }
-  rememberVerified(id, data);
+  rememberVerified(id);
   return true;
 }
 
@@ -155,7 +145,7 @@ export async function readVerifiedMember(signupId: string): Promise<VerifiedMemb
   const inviteCount = Number.isInteger(data.inviteCount) && (data.inviteCount ?? 0) >= 0
     ? (data.inviteCount as number)
     : 0;
-  rememberVerified(id, data);
+  rememberVerified(id);
   return {
     code: data.vibeupCode,
     firstName: typeof data.firstName === "string" ? data.firstName.trim() : "",

@@ -6,7 +6,7 @@ import {
 import { isDemoKillSwitchOn } from "@/lib/demo/mode.server";
 import { lookupSignupEmail } from "@/lib/demo/signup-gate.server";
 import { marketingUnsubscribeUrl } from "@/server/launch/code-mail";
-import { patchDemoSubmission } from "@/server/repositories/demo";
+import { patchDemoSubmission, signupAlreadyThanked } from "@/server/repositories/demo";
 import type { DemoSubmission, DemoSubmissionPayload } from "@/types/demo";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -108,6 +108,7 @@ export async function sendDemoThanksIfCompleted(
   if (typeof payload.thanksEmailSentAt === "string") return;
 
   const signupId = asTrimmed(payload.signup_id);
+  if (signupId && (await signupAlreadyThanked(signupId))) return;
   const signupEmail = signupId ? await lookupSignupEmail(signupId) : null;
   const to = (signupEmail || asTrimmed(payload.email)).toLowerCase();
   if (!EMAIL_RE.test(to)) return;
