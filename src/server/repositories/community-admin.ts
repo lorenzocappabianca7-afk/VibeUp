@@ -3,6 +3,7 @@ import { countNewRealInterest, listRealInterestForSignup } from "@/server/reposi
 import { isUuid } from "@/server/launch/request";
 import { getSupabaseAdmin } from "@/lib/supabase/admin";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
+import { formatBudgetBandsLabel } from "@/lib/demo/budget-label";
 
 const SIGNUPS = "waitlist_signups";
 const CONSENTS = "consent_log";
@@ -936,9 +937,14 @@ export function demosToCsv(rows: DemoSummary[]) {
       ? [
           Array.isArray(row.criteria.dates) ? (row.criteria.dates as string[]).join(" ") : "",
           row.criteria.guestCount ? `${row.criteria.guestCount} ospiti` : "",
-          row.criteria.budgetMin || row.criteria.budgetMax
-            ? `${row.criteria.budgetMin ?? ""}-${row.criteria.budgetMax ?? ""}`
-            : "",
+          Array.isArray(row.criteria.budgetBands) && row.criteria.budgetBands.length
+            ? formatBudgetBandsLabel(
+                row.criteria.budgetBands.filter((item): item is string => typeof item === "string"),
+                "it",
+              )
+            : row.criteria.budgetMin || row.criteria.budgetMax
+              ? `${row.criteria.budgetMin ?? ""}-${row.criteria.budgetMax ?? ""}`
+              : "",
           asText(row.criteria.freeText),
         ]
           .filter(Boolean)

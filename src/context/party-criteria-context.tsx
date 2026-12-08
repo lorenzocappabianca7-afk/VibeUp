@@ -88,6 +88,7 @@ export function PartyCriteriaProvider({ children }: { children: ReactNode }) {
           partyCriteria: {
             dates: normalized.dates,
             guestCount: normalized.guestCount,
+            budgetBands: normalized.budgetBands,
             budgetMin: normalized.budgetMin,
             budgetMax: normalized.budgetMax,
             partyServices: normalized.partyServices,

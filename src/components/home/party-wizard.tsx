@@ -100,14 +100,20 @@ export function PartyWizard({ open, onClose, startStep = null }: PartyWizardProp
     if (open) {
       setStepError(null);
       const opened = normalizePartyCriteria(savedCriteria);
-      const band = partyBudgetBand(opened.budgetMin, opened.budgetMax);
-      const hasBand =
-        opened.budgetMin === band.min && opened.budgetMax === band.max;
-      setCriteria(
-        hasBand
-          ? opened
-          : { ...opened, budgetMin: 1000, budgetMax: 2000 },
-      );
+      if (isDemoMode) {
+        setCriteria(opened);
+      } else {
+        const band = partyBudgetBand(opened.budgetMin, opened.budgetMax);
+        const hasBand =
+          opened.budgetBands.length > 0 &&
+          opened.budgetMin === band.min &&
+          opened.budgetMax === band.max;
+        setCriteria(
+          hasBand
+            ? opened
+            : { ...opened, budgetBands: ["1000-2000"], budgetMin: 1000, budgetMax: 2000 },
+        );
+      }
       const servicesIndex = steps.indexOf("services");
       setStepIndex(
         startStep === "services" && servicesIndex >= 0 ? servicesIndex : 0,
@@ -118,6 +124,7 @@ export function PartyWizard({ open, onClose, startStep = null }: PartyWizardProp
   const safeIndex = Math.min(stepIndex, steps.length - 1);
   const step = steps[safeIndex];
   const isLast = safeIndex === steps.length - 1;
+  const budgetBlocked = isDemoMode && step === "budget" && criteria.budgetBands.length === 0;
 
   if (!open || typeof document === "undefined") return null;
 
@@ -136,6 +143,10 @@ export function PartyWizard({ open, onClose, startStep = null }: PartyWizardProp
       guestsRef.current?.commit();
     }
 
+    if (step === "budget" && isDemoMode && criteria.budgetBands.length === 0) {
+      return;
+    }
+
     if (isLast) {
       if (criteria.dates.length === 0) {
         setStepError("Scegli almeno una data per continuare.");
@@ -144,9 +155,11 @@ export function PartyWizard({ open, onClose, startStep = null }: PartyWizardProp
       const finalized = normalizePartyCriteria({
         ...criteria,
         guestCount: criteria.guestCount ?? EXPLORE_GUEST_MIN,
-        budgetMin: criteria.budgetMin ?? 1000,
-        budgetMax: criteria.budgetMax === undefined ? 2000 : criteria.budgetMax,
-        ...(isDemoMode ? { drinkMode: "none" as const, freeText: "" } : {}),
+        ...(isDemoMode
+          ? { drinkMode: "none" as const, freeText: "" }
+          : criteria.budgetBands.length === 0
+            ? { budgetBands: ["1000-2000"], budgetMin: 1000, budgetMax: 2000 }
+            : {}),
       });
       applyCriteria(finalized);
       onClose();
@@ -194,27 +207,31 @@ export function PartyWizard({ open, onClose, startStep = null }: PartyWizardProp
       >
         <div className="shrink-0 px-5 pt-4">
           <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-primary-black/15" />
-          <div className="mb-3 flex items-center justify-between gap-3">
-            <div className="min-w-0">
+          <div className="mb-3 flex items-start justify-between gap-3">
+            <div className="min-w-0 flex-1">
               <p className="text-xs font-semibold text-primary-black/45">
                 {t("Crea la tua festa")} · {t("{current} di {total}").replaceAll("{current}", String(safeIndex + 1)).replaceAll("{total}", String(steps.length))}
               </p>
               <h2
                 id="party-wizard-title"
                 className={cn(
-                  "mt-1 leading-tight text-primary-black",
+                  "mt-1 break-words leading-tight text-primary-black",
                   step === "services" && isDemoMode
-                    ? "font-[family-name:var(--font-brand)] text-[25px] font-extrabold"
-                    : "text-[1.65rem] font-bold",
+                    ? "font-[family-name:var(--font-brand)] text-[25px] font-extrabold leading-snug"
+                    : "text-[1.45rem] font-bold leading-snug sm:text-[1.65rem]",
                 )}
               >
                 {step === "services" && isDemoMode
-                  ? t("Cosa vuoi alla tua festa?")
-                  : t(STEP_QUESTIONS[step])}
+                  ? t("Cosa non può mancare al tuo 18?")
+                  : step === "budget" && isDemoMode
+                    ? t("In che fascia di prezzo vuoi stare per il tuo 18?")
+                    : t(STEP_QUESTIONS[step])}
               </h2>
               {step === "budget" ? (
-                <p className="mt-1 text-sm text-primary-black/55">
-                  {t("Sala e drink inclusi. Tocca una fascia.")}
+                <p className="mt-1 break-words text-sm leading-snug text-primary-black/55">
+                  {isDemoMode
+                    ? t("Sala e drink inclusi. Puoi sceglierne più di una.")
+                    : t("Sala e drink inclusi. Tocca una fascia.")}
                 </p>
               ) : null}
               {step === "services" && isDemoMode ? (
@@ -262,7 +279,7 @@ export function PartyWizard({ open, onClose, startStep = null }: PartyWizardProp
               />
             ) : null}
             {step === "budget" ? (
-              <BudgetStep criteria={criteria} onChange={patch} />
+              <BudgetStep criteria={criteria} onChange={patch} demo={isDemoMode} />
             ) : null}
             {step === "drinks" ? (
               <DrinksStep criteria={criteria} onChange={patch} />
@@ -324,8 +341,9 @@ export function PartyWizard({ open, onClose, startStep = null }: PartyWizardProp
               <button
                 type="button"
                 onClick={next}
+                disabled={budgetBlocked}
                 className={cn(
-                  "rounded-2xl bg-brand-pink font-bold text-[#0F1115] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+                  "rounded-2xl bg-brand-pink font-bold text-[#0F1115] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:opacity-40",
                   step === "services"
                     ? "h-[50px] min-w-0 flex-1 text-[15px]"
                     : "h-[52px] flex-[1.7] text-base",
@@ -578,38 +596,53 @@ function DrinksStep({
 function BudgetStep({
   criteria,
   onChange,
+  demo = false,
 }: {
   criteria: PartyCriteria;
   onChange: (partial: Partial<PartyCriteria>) => void;
+  demo?: boolean;
 }) {
-  const selected = partyBudgetBand(criteria.budgetMin, criteria.budgetMax);
+  const { t } = useDemoLanguage();
+  const selected = new Set(criteria.budgetBands);
+
+  function choose(id: string) {
+    if (!demo) {
+      onChange({ budgetBands: [id] });
+      return;
+    }
+    onChange({
+      budgetBands: selected.has(id)
+        ? criteria.budgetBands.filter((item) => item !== id)
+        : [...criteria.budgetBands, id],
+    });
+  }
 
   return (
     <fieldset>
       <div className="grid grid-cols-2 gap-2">
         {PARTY_BUDGET_BANDS.map((band) => {
-          const active = selected.id === band.id;
+          const active = selected.has(band.id);
           return (
             <button
               key={band.id}
               type="button"
               aria-pressed={active}
-              onClick={() => onChange({ budgetMin: band.min, budgetMax: band.max })}
+              onClick={() => choose(band.id)}
               className={cn(
-                "flex min-h-[72px] items-center justify-between gap-2 rounded-2xl border-2 px-3 py-3 text-left text-sm font-bold",
+                "flex min-h-[72px] min-w-0 items-center justify-between gap-2 rounded-2xl border-2 px-3 py-3 text-left text-sm font-bold",
                 active
                   ? "border-brand-teal bg-brand-teal/15 text-primary-black"
                   : "border-white/10 bg-surface text-primary-black/80",
               )}
             >
-              <span>{band.label}</span>
+              <span className="min-w-0 break-words leading-snug">{t(band.label)}</span>
               {active ? <Check className="h-4 w-4 shrink-0 text-brand-teal" aria-hidden /> : null}
             </button>
           );
         })}
       </div>
       <p className="mt-3 text-xs text-primary-black/50">
-        Il prezzo cambia tra feriale e weekend.
+        {t("Il prezzo cambia tra feriale e weekend.")}
       </p>
     </fieldset>
   );

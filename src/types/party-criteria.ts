@@ -47,6 +47,119 @@ export function partyBudgetBand(min: number | null, max: number | null) {
   );
 }
 
+const BUDGET_BAND_IDS = new Set(PARTY_BUDGET_BANDS.map((band) => band.id));
+const BUDGET_EDGE = 0.009;
+
+export function budgetBandsInOrder(ids: readonly string[]) {
+  const picked = new Set(ids);
+  return PARTY_BUDGET_BANDS.filter((band) => picked.has(band.id));
+}
+
+/** A venue total is inside a band when it sits on either edge as well. */
+export function totalMatchesBudgetBand(
+  total: number,
+  band: { min: number; max: number | null },
+) {
+  if (total + BUDGET_EDGE < band.min) return false;
+  if (band.max == null) return true;
+  return total <= band.max + BUDGET_EDGE;
+}
+
+export function totalMatchesBudgetBands(total: number, ids: readonly string[]) {
+  const bands = budgetBandsInOrder(ids);
+  if (bands.length === 0) return false;
+  return bands.some((band) => totalMatchesBudgetBand(total, band));
+}
+
+export interface BudgetBandSpan {
+  min: number;
+  max: number | null;
+}
+
+/** Neighbouring bands become one interval. A gap stays as separate spans. */
+export function mergeBudgetBandSpans(ids: readonly string[]): BudgetBandSpan[] {
+  const spans: BudgetBandSpan[] = [];
+  for (const band of budgetBandsInOrder(ids)) {
+    const last = spans[spans.length - 1];
+    const touches = last != null && last.max != null && band.min <= last.max + BUDGET_EDGE;
+    if (!last || (!touches && last.max != null)) {
+      spans.push({ min: band.min, max: band.max });
+      continue;
+    }
+    last.max =
+      last.max == null || band.max == null ? null : Math.max(last.max, band.max);
+  }
+  return spans;
+}
+
+/**
+ * Euros above the nearest selected ceiling, when the total is outside every band.
+ * A cheaper venue returns 0: it is outside, but not "over".
+ */
+export function budgetOverageTotal(total: number, ids: readonly string[]) {
+  const bands = budgetBandsInOrder(ids);
+  let nearest = Number.POSITIVE_INFINITY;
+  let overage = 0;
+  for (const band of bands) {
+    if (totalMatchesBudgetBand(total, band)) return 0;
+    if (total + BUDGET_EDGE < band.min) {
+      const gap = band.min - total;
+      if (gap < nearest) {
+        nearest = gap;
+        overage = 0;
+      }
+      continue;
+    }
+    if (band.max != null && total > band.max + BUDGET_EDGE) {
+      const gap = total - band.max;
+      if (gap < nearest) {
+        nearest = gap;
+        overage = gap;
+      }
+    }
+  }
+  return overage;
+}
+
+/** How far a total sits from the nearest selected band. Inside is 0. */
+export function budgetDistanceTotal(total: number, ids: readonly string[]) {
+  const bands = budgetBandsInOrder(ids);
+  let nearest = Number.POSITIVE_INFINITY;
+  for (const band of bands) {
+    if (totalMatchesBudgetBand(total, band)) return 0;
+    if (total + BUDGET_EDGE < band.min) nearest = Math.min(nearest, band.min - total);
+    else if (band.max != null) nearest = Math.min(nearest, total - band.max);
+  }
+  return nearest;
+}
+
+function readBudgetBandIds(
+  value: Partial<PartyCriteria> | null | undefined,
+  min: number | null,
+  max: number | null,
+) {
+  if (Array.isArray(value?.budgetBands)) {
+    const picked: string[] = [];
+    for (const item of value.budgetBands) {
+      if (typeof item !== "string" || !BUDGET_BAND_IDS.has(item) || picked.includes(item)) continue;
+      picked.push(item);
+    }
+    return budgetBandsInOrder(picked).map((band) => band.id);
+  }
+  if (min == null && max == null) return [];
+  const match = PARTY_BUDGET_BANDS.find((band) => band.min === (min ?? 0) && band.max === max);
+  return match ? [match.id] : [];
+}
+
+function spanFromBudgetBands(ids: readonly string[]) {
+  const bands = budgetBandsInOrder(ids);
+  if (bands.length === 0) return { budgetMin: null, budgetMax: null };
+  const budgetMin = Math.min(...bands.map((band) => band.min));
+  const open = bands.some((band) => band.max == null);
+  const budgetMax = open ? null : Math.max(...bands.map((band) => band.max ?? 0));
+  return { budgetMin, budgetMax };
+}
+
 export const PARTY_EXTRA_SERVICE_OPTIONS: {
   id: ExtraServiceId;
   label: string;
@@ -75,6 +188,8 @@ export interface PartyCriteria {
   /** Last selected date — kept for location query fallbacks. */
   dateTo: string | null;
   guestCount: number | null;
+  /** Selected price-band ids, in catalog order. Empty until the guest picks one. */
+  budgetBands: string[];
   budgetMin: number | null;
   budgetMax: number | null;
   /** Services the guest wants already included in the venue price. */
@@ -90,6 +205,7 @@ export const emptyPartyCriteria: PartyCriteria = {
   dateFrom: null,
   dateTo: null,
   guestCount: null,
+  budgetBands: [],
   budgetMin: null,
   budgetMax: null,
   partyServices: [],
@@ -150,20 +266,25 @@ export function normalizePartyCriteria(
     typeof value?.guestCount === "number" && Number.isFinite(value.guestCount)
       ? value.guestCount
       : null;
-  const budgetMin =
+  const rawBudgetMin =
     typeof value?.budgetMin === "number" && Number.isFinite(value.budgetMin)
       ? value.budgetMin
       : null;
-  const budgetMax =
+  const rawBudgetMax =
     typeof value?.budgetMax === "number" && Number.isFinite(value.budgetMax)
       ? value.budgetMax
       : null;
+  const explicitBands = Array.isArray(value?.budgetBands);
+  const budgetBands = readBudgetBandIds(value, rawBudgetMin, rawBudgetMax);
+  const span = spanFromBudgetBands(budgetBands);
+  const useSpan = explicitBands || budgetBands.length > 0;
 
   return {
     ...range,
     guestCount,
-    budgetMin,
-    budgetMax,
+    budgetBands,
+    budgetMin: useSpan ? span.budgetMin : rawBudgetMin,
+    budgetMax: useSpan ? span.budgetMax : rawBudgetMax,
     partyServices: normalizePartyServices(value?.partyServices),
     // Venue add-ons are incomplete across the catalog, so they never filter search.
     wantedServices: [],
@@ -180,6 +301,7 @@ export function normalizePartyCriteria(
 export function partyCriteriaHasHardFilters(criteria: PartyCriteria): boolean {
   return Boolean(
     criteria.guestCount ||
+      criteria.budgetBands.length > 0 ||
       criteria.budgetMin ||
       criteria.budgetMax ||
       criteria.dates.length > 0 ||

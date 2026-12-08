@@ -69,6 +69,20 @@ export const DEMO_EN_UI: Record<string, string> = {
   "Quali servizi vuoi già inclusi nel prezzo?":
     "Which services do you want already included in the price?",
   "Cosa vuoi alla tua festa?": "What do you want at your party?",
+  "Cosa non può mancare al tuo 18?": "What can't be missing at your 18th?",
+  "In che fascia di prezzo vuoi stare per il tuo 18?":
+    "What price range are you aiming for your 18th?",
+  "Sala e drink inclusi. Puoi sceglierne più di una.":
+    "Room and drinks included. You can pick more than one.",
+  "fino a 1.000 €": "up to 1,000 €",
+  "1.000–2.000 €": "1,000–2,000 €",
+  "2.000–3.000 €": "2,000–3,000 €",
+  "oltre 3.000 €": "over 3,000 €",
+  "fino a {amount} €": "up to {amount} €",
+  "oltre {amount} €": "over {amount} €",
+  "tutte le fasce": "every range",
+  "Il prezzo cambia tra feriale e weekend.":
+    "The price changes between weekdays and weekends.",
   "Scegli quello che ti serve. Ti diciamo quali location lo includono già.":
     "Pick what you need. We'll show which venues already include it.",
   "Se la location non li include, potrai prenotarli {brand}, con uno sconto riservato.":

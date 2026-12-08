@@ -25,6 +25,7 @@ import {
   partyServiceLabel,
 } from "@/lib/included-party-services";
 import { splitLocationsByBudget, roundedOverageEuros } from "@/lib/demo/budget-groups";
+import { formatBudgetBandsLabel } from "@/lib/demo/budget-label";
 import { estimateLocationFilteredCostRange } from "@/lib/location-preview-price";
 import { rankLocationsByKeywords } from "@/lib/rank-locations-by-keywords";
 import {
@@ -40,7 +41,6 @@ import {
   type Location,
 } from "@/types/location";
 import {
-  partyBudgetBand,
   partyCriteriaRankingText,
   type PartyCriteria,
   type PartyServicePick,
@@ -725,13 +725,10 @@ export function ExploreScreen({
       parts.push(toLabel ? `${fromLabel} – ${toLabel}` : fromLabel);
     }
     if (criteria.guestCount) parts.push(`${criteria.guestCount} invitati`);
-    if (criteria.budgetMin != null && criteria.budgetMin > 0 && criteria.budgetMax) {
-      parts.push(
-        `${formatCurrency(criteria.budgetMin)}–${formatCurrency(criteria.budgetMax)}`,
-      );
-    } else if (criteria.budgetMax) {
-      parts.push(`fino a ${formatCurrency(criteria.budgetMax)}`);
-    }
+    const budgetLabel = criteria.budgetBands.length
+      ? formatBudgetBandsLabel(criteria.budgetBands, lang)
+      : "";
+    if (budgetLabel) parts.push(budgetLabel);
     if (criteria.freeText.trim()) parts.push("ordinato per descrizione");
     return parts.length > 0 ? parts.join(" · ") : "Criteri dalla Home";
   }, [criteria, hasAppliedCriteria, lang]);
@@ -743,9 +740,10 @@ export function ExploreScreen({
       for (const value of criteria.dates) chips.push(formatLongDate(lang, value));
     }
     if (criteria.guestCount) chips.push(`${criteria.guestCount} persone`);
-    if (criteria.budgetMin != null || criteria.budgetMax != null) {
-      chips.push(partyBudgetBand(criteria.budgetMin, criteria.budgetMax).label);
-    }
+    const budgetLabel = criteria.budgetBands.length
+      ? formatBudgetBandsLabel(criteria.budgetBands, lang)
+      : "";
+    if (budgetLabel) chips.push(budgetLabel);
     return chips;
   }, [criteria, hasAppliedCriteria, lang]);
 
@@ -1134,15 +1132,19 @@ export function ExploreScreen({
                               onToggleCompare={handleToggleCompareLocation}
                               href={locationHrefById.get(location.id)}
                               selectOnTap={demoPicking}
-                              budgetTag={{
-                                tone: "over",
-                                label: t("+{amount} €/testa").replaceAll(
-                                  "{amount}",
-                                  new Intl.NumberFormat(lang === "en" ? "en-GB" : "it-IT", {
-                                    maximumFractionDigits: 0,
-                                  }).format(roundedOverageEuros(overagePerHead)),
-                                ),
-                              }}
+                              budgetTag={
+                                overagePerHead > 0.009
+                                  ? {
+                                      tone: "over",
+                                      label: t("+{amount} €/testa").replaceAll(
+                                        "{amount}",
+                                        new Intl.NumberFormat(lang === "en" ? "en-GB" : "it-IT", {
+                                          maximumFractionDigits: 0,
+                                        }).format(roundedOverageEuros(overagePerHead)),
+                                      ),
+                                    }
+                                  : null
+                              }
                             />
                           </li>
                         ))}

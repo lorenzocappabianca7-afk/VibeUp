@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { FieldLabel } from "@/components/ui/form-fields";
 import { GUEST_USER, useAppState } from "@/context/app-state-context";
 import { ADMIN_CATALOG_EMAIL } from "@/lib/admin-access";
+import { formatBudgetBandsLabel } from "@/lib/demo/budget-label";
 import { cn } from "@/lib/utils";
 import { Lock, X } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -177,8 +178,12 @@ function criteriaText(criteria: Record<string, unknown> | null) {
   if (!criteria) return "—";
   const dates = Array.isArray(criteria.dates) ? criteria.dates.join(", ") : "";
   const guests = criteria.guestCount ? `${criteria.guestCount} ospiti` : "";
-  const budget =
-    criteria.budgetMin || criteria.budgetMax
+  const bandIds = Array.isArray(criteria.budgetBands)
+    ? criteria.budgetBands.filter((item): item is string => typeof item === "string")
+    : [];
+  const budget = bandIds.length
+    ? formatBudgetBandsLabel(bandIds, "it")
+    : criteria.budgetMin || criteria.budgetMax
       ? `${criteria.budgetMin ?? "?"}–${criteria.budgetMax ?? "?"} €`
       : "";
   const text = typeof criteria.freeText === "string" ? criteria.freeText : "";
