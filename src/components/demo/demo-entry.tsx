@@ -1,6 +1,5 @@
 "use client";
 
-import { DemoIntro } from "@/components/demo/demo-intro";
 import { MobileShell } from "@/components/layout/mobile-shell";
 import { isDemoExitToSite, useDemoMode } from "@/context/demo-mode-context";
 import { brandTokens } from "@/lib/brand-tokens";
@@ -164,10 +163,6 @@ export function DemoEntry({ trustedSignupId }: { trustedSignupId: string | null 
     });
   }, [enterDemo, exitDemo, isDemoMode, trustedSignupId]);
 
-  return (
-    <>
-      <DemoIntro />
-      {isDemoMode ? <MobileShell /> : <DemoBootScreen />}
-    </>
-  );
+  if (!isDemoMode) return <DemoBootScreen />;
+  return <MobileShell />;
 }

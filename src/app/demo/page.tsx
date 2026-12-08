@@ -1,5 +1,4 @@
 import { DemoEntry } from "@/components/demo/demo-entry";
-import { DEMO_INTRO_BOOT_SCRIPT } from "@/lib/demo/session";
 import { readTrustedSignupId } from "@/server/launch/signup-cookie";
 import { preload } from "react-dom";
 
@@ -11,7 +10,6 @@ export default async function DemoRoutePage() {
   const trustedSignupId = await readTrustedSignupId();
   return (
     <>
-      <script dangerouslySetInnerHTML={{ __html: DEMO_INTRO_BOOT_SCRIPT }} />
       {trustedSignupId ? null : (
         <script dangerouslySetInnerHTML={{ __html: EARLY_SIGNUP_REDIRECT }} />
       )}
