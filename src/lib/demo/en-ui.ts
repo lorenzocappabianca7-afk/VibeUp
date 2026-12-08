@@ -91,6 +91,10 @@ export const DEMO_EN_UI: Record<string, string> = {
   "Vedi le location →": "See the venues →",
   "✓ {name} incluso": "✓ {name} included",
   "{name} con VibeUp": "{name} with VibeUp",
+  "Incluso nel prezzo": "Included in the price",
+  "Da aggiungere con VibeUp": "Add with VibeUp",
+  "✓ Incluso": "✓ Included",
+  "Con VibeUp": "With VibeUp",
   "Ti mostriamo solo le location che li hanno già compresi.":
     "We'll only show venues that already include them.",
   Incluso: "Included",

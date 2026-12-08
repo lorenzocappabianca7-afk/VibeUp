@@ -165,11 +165,13 @@ export const CompareFavorites = memo(function CompareFavorites({
                       className="min-w-0 border-b border-r border-primary-black/8 px-1 py-2 text-center last:border-r-0 group-hover:bg-primary-black/[0.02] sm:px-3 sm:py-3"
                     >
                       {included ? (
-                        <span className="text-sm font-bold text-[#3ECFCF]" aria-label={t("Incluso")}>
-                          ✓
+                        <span className="block break-words text-[11px] font-bold leading-tight text-[#3ECFCF]">
+                          {t("✓ Incluso")}
                         </span>
                       ) : (
-                        <span className="text-[11px] font-bold text-[#F091B2]">{t("con VibeUp")}</span>
+                        <span className="block break-words text-[11px] font-bold leading-tight text-[#F091B2]">
+                          {t("Con VibeUp")}
+                        </span>
                       )}
                     </td>
                   );

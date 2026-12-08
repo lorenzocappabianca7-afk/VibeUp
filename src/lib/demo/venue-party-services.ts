@@ -6,14 +6,16 @@ import {
 } from "@/types/party-criteria";
 
 /**
- * The catalog never names a photographer. These evenings already bundle the
- * party, so the demo treats a photographer as included there. Paid add-ons
- * (a DJ or catering with its own price) stay out of this list.
+ * Party services the quote already includes, when the catalog line does not
+ * name them. A priced add-on (DJ, catering, cake) stays out of this list.
  */
 const DEMO_INCLUDED: Partial<Record<string, readonly PartyServicePick[]>> = {
-  "loc-castello-di-montaldo": ["photographer"],
+  "loc-vittorina": ["decorations"],
+  "loc-castello-della-rovere": ["photographer", "security"],
   "loc-villa-sassi": ["photographer"],
+  "loc-spazio-nuvola-9": ["decorations"],
   "loc-palazzo-ceriana": ["photographer"],
+  "loc-castello-di-montaldo": ["photographer"],
 };
 
 type PartyLocation = Pick<Location, "id" | "includedServices" | "availableServices">;

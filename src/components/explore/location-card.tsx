@@ -103,9 +103,7 @@ export const LocationCard = memo(function LocationCard({
         id,
         included: isIncluded,
         label: isDemoMode
-          ? isIncluded
-            ? t("✓ {name} incluso").replaceAll("{name}", name)
-            : t("{name} con VibeUp").replaceAll("{name}", name)
+          ? name
           : isIncluded
             ? t("{name} incluso").replaceAll("{name}", name)
             : t("{name} da aggiungere").replaceAll("{name}", name),
@@ -475,27 +473,64 @@ function CardSummary({
   const guestDetail = detail
     .replace(/\b(\d+) ospiti\b/g, (_, count: string) => t("{n} ospiti").replaceAll("{n}", count))
     .replace(/\b(\d+) ospite\b/g, (_, count: string) => t("{n} ospite").replaceAll("{n}", count));
+  const includedBadges = badges.filter((badge) => badge.included);
+  const missingBadges = badges.filter((badge) => !badge.included);
   const badgeList =
-    badges.length > 0 ? (
+    !demoBadges && badges.length > 0 ? (
       <ul className="mt-2 flex flex-wrap gap-1.5">
         {badges.map((badge) => (
           <li
             key={badge.id}
             className={cn(
               "rounded-full px-2 py-0.5 text-[11px] leading-tight",
-              demoBadges
-                ? badge.included
-                  ? "bg-[#12262A] font-semibold text-[#3ECFCF]"
-                  : "bg-[#22191D] font-semibold text-[#F091B2]"
-                : badge.included
-                  ? "bg-brand-teal font-bold text-[#0F1115]"
-                  : "bg-white/10 font-bold text-primary-black/45",
+              badge.included
+                ? "bg-brand-teal font-bold text-[#0F1115]"
+                : "bg-white/10 font-bold text-primary-black/45",
             )}
           >
             {badge.label}
           </li>
         ))}
       </ul>
+    ) : null;
+  const demoServiceBlock =
+    demoBadges && badges.length > 0 ? (
+      <div className="mt-2 space-y-2">
+        {includedBadges.length > 0 ? (
+          <div>
+            <p className="text-[11px] font-semibold leading-tight text-[#A1A3AB]">
+              {t("Incluso nel prezzo")}
+            </p>
+            <ul className="mt-1 flex flex-wrap gap-1.5">
+              {includedBadges.map((badge) => (
+                <li
+                  key={badge.id}
+                  className="rounded-full bg-[#12262A] px-2 py-0.5 text-[11px] font-semibold leading-tight text-[#3ECFCF]"
+                >
+                  ✓ {badge.label}
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
+        {missingBadges.length > 0 ? (
+          <div>
+            <p className="text-[11px] font-semibold leading-tight text-[#A1A3AB]">
+              {t("Da aggiungere con VibeUp")}
+            </p>
+            <ul className="mt-1 flex flex-wrap gap-1.5">
+              {missingBadges.map((badge) => (
+                <li
+                  key={badge.id}
+                  className="rounded-full bg-[#22191D] px-2 py-0.5 text-[11px] font-semibold leading-tight text-[#F091B2]"
+                >
+                  {badge.label}
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
+      </div>
     ) : null;
 
   return (
@@ -519,7 +554,7 @@ function CardSummary({
             <span className="truncate">{subtitle}</span>
           </p>
         ) : null}
-        {demoBadges ? null : badgeList}
+        {badgeList}
       </div>
       <p className="shrink-0 self-start sm:text-right">
         <span className="rounded-full bg-paper px-3 py-1 text-xs font-bold text-ink-inverse">
@@ -535,7 +570,7 @@ function CardSummary({
         </span>
       </p>
     </div>
-    {demoBadges ? badgeList : null}
+    {demoServiceBlock}
     </div>
   );
 }
