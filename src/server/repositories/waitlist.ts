@@ -9,6 +9,7 @@ import { isSupabaseConfigured } from "@/lib/supabase/env";
 import {
   CODE_ALPHABET,
   cleanDreamVenue,
+  birthDateIssue,
   isAtLeast14OnDate,
   isE164,
   isEmailAddress,
@@ -38,6 +39,9 @@ const CODES = "waitlist_email_codes";
 export type WaitlistError =
   | "invalid"
   | "too_young"
+  | "birth_future"
+  | "birth_old"
+  | "birth_invalid"
   | "username_taken"
   | "email_taken"
   | "phone_taken"
@@ -176,7 +180,11 @@ export async function referralExists(code: string) {
 function validateDraft(draft: WaitlistDraft): WaitlistError | null {
   if (!isPersonName(draft.firstName) || !isPersonName(draft.lastName)) return "invalid";
   if (!isEmailAddress(draft.email)) return "invalid";
-  if (!isAtLeast14OnDate(draft.birthDate)) return "too_young";
+  const birth = birthDateIssue(draft.birthDate);
+  if (birth === "too_young") return "too_young";
+  if (birth === "future") return "birth_future";
+  if (birth === "too_old") return "birth_old";
+  if (birth === "invalid" || !isAtLeast14OnDate(draft.birthDate)) return "birth_invalid";
   if (draft.dreamVenueUndecided) return null;
   const venue = cleanDreamVenue(draft.dreamVenue ?? "");
   if (!venue || venue !== (draft.dreamVenue ?? "").trim().replace(/\s+/g, " ")) return "invalid";

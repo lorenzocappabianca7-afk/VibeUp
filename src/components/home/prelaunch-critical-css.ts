@@ -1182,47 +1182,47 @@ html.vu-reveal-on [data-vu-reveal].vu-reveal-item.vu-now {
   -webkit-appearance: none;
   appearance: none;
 }
-.vu-sheet input[type="date"].vu-input {
+.vu-date-field {
+  position: relative;
   display: block;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+.vu-date-face {
+  display: flex;
+  align-items: center;
   box-sizing: border-box;
   width: 100%;
   min-width: 0;
   max-width: 100%;
-  height: 52px;
   min-height: 52px;
-  color-scheme: dark;
+  margin: 0;
+  padding: 8px 14px;
+  border: 1px solid #2A2C33;
+  border-radius: 14px;
+  background: #0F1115;
+  color: ${text};
+  font: inherit;
+  font-size: 16px;
+  line-height: 1.3;
   text-align: left;
-  line-height: 52px;
-  -webkit-appearance: none;
-  appearance: none;
+  overflow-wrap: anywhere;
+  cursor: pointer;
 }
-.vu-sheet input[type="date"].vu-input::-webkit-date-and-time-value {
-  display: block;
-  min-height: 52px;
-  line-height: 52px;
-  text-align: left;
+.vu-field.is-valid .vu-date-face { padding-right: 44px; }
+.vu-field.is-invalid .vu-date-face { border-color: #F091B2; }
+.vu-date-face:focus,
+.vu-date-face:focus-visible {
+  outline: none;
+  border-color: #3ECFCF;
 }
-.vu-sheet input[type="date"].vu-input.is-empty,
-.vu-sheet input[type="date"].vu-input.is-empty::-webkit-datetime-edit,
-.vu-sheet input[type="date"].vu-input.is-empty::-webkit-datetime-edit-fields-wrapper,
-.vu-sheet input[type="date"].vu-input.is-empty::-webkit-datetime-edit-text,
-.vu-sheet input[type="date"].vu-input.is-empty::-webkit-datetime-edit-day-field,
-.vu-sheet input[type="date"].vu-input.is-empty::-webkit-datetime-edit-month-field,
-.vu-sheet input[type="date"].vu-input.is-empty::-webkit-datetime-edit-year-field {
-  color: transparent;
-  -webkit-text-fill-color: transparent;
-}
-.vu-date-hint {
-  position: absolute;
-  left: 14px;
-  top: 0;
-  height: 52px;
-  display: flex;
-  align-items: center;
-  color: #6E717A;
-  font-size: 17px;
-  line-height: 52px;
-  pointer-events: none;
+.vu-date-face.is-empty { color: #6E717A; }
+.vu-date-note {
+  margin: 8px 0 0;
+  color: #A1A3AB;
+  font-size: 13px;
+  line-height: 1.35;
 }
 .vu-sheet .vu-field.is-valid .vu-input { padding-right: 44px; }
 .vu-sheet .vu-field.is-invalid .vu-input { border-color: #F091B2; }

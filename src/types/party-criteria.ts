@@ -1,3 +1,4 @@
+import { parseIsoDate } from "@/lib/calendar-date";
 import {
   clampDrinksPerInvitee,
   DEFAULT_DRINKS_PER_INVITEE,
@@ -98,7 +99,6 @@ export const emptyPartyCriteria: PartyCriteria = {
   freeText: "",
 };
 
-const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 const PARTY_SERVICE_IDS = new Set<string>(PARTY_SERVICE_PICKS);
 
 function normalizePartyServices(value: unknown): PartyServicePick[] {
@@ -115,9 +115,9 @@ function normalizePartyServices(value: unknown): PartyServicePick[] {
 export function normalizePartyDates(dates: readonly string[]): string[] {
   const unique = new Set<string>();
   for (const value of dates) {
-    const trimmed = value.trim();
-    if (!ISO_DATE.test(trimmed)) continue;
-    unique.add(trimmed);
+    const parsed = parseIsoDate(value);
+    if (!parsed) continue;
+    unique.add(parsed.iso);
   }
   return [...unique].sort().slice(0, MAX_PARTY_DATES);
 }

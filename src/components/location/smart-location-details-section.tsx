@@ -25,7 +25,10 @@ import { VibeUpCalendar } from "@/components/ui/vibeup-calendar";
 import { getDepositCheckoutAmounts } from "@/lib/booking-money";
 import { formatQuoteDisplayPrice } from "@/lib/demo/price";
 import { ONLINE_PAYMENTS_ENABLED } from "@/lib/payments/online-payments";
-import { cn, formatCurrency, formatDate } from "@/lib/utils";
+import { useDemoLanguage } from "@/context/demo-language-context";
+import { togglePartyDate } from "@/lib/calendar-date";
+import { formatLongDate } from "@/lib/locale/format";
+import { cn, formatCurrency } from "@/lib/utils";
 import { MAX_PARTY_DATES, normalizePartyDates, PARTY_EXTRA_SERVICE_OPTIONS } from "@/types/party-criteria";
 import type { AvailabilityRequestStatus } from "@/types/availability-request";
 import type { BookingQuote, ExtraServiceId } from "@/types/location";
@@ -161,14 +164,9 @@ function formatInternalServicePrice(
   return formatCurrency(getInternalLocationServicePrice(service, guestCount));
 }
 
-function formatDateLabel(value: string): string {
-  if (!value) return "gg / mm / aaaa";
-
-  return new Intl.DateTimeFormat("it-IT", {
-    weekday: "short",
-    day: "numeric",
-    month: "short",
-  }).format(new Date(`${value}T12:00:00`));
+function formatDateLabel(value: string, locale: "it" | "en"): string {
+  if (!value) return locale === "en" ? "dd/mm/yyyy" : "gg / mm / aaaa";
+  return formatLongDate(locale, value);
 }
 
 function clampGuestCount(value: number, maxGuests: number) {
@@ -284,6 +282,7 @@ export function SmartLocationDetailsSection({
   hideOptionalPackages = false,
   hideSendRequest = false,
 }: SmartLocationDetailsSectionProps) {
+  const { lang, t } = useDemoLanguage();
   const [openPicker, setOpenPicker] = useState<PickerPanel>(null);
   const [scheduleOpen, setScheduleOpen] = useState(false);
   const [guestCountInput, setGuestCountInput] = useState(String(guestCount));
@@ -401,6 +400,27 @@ export function SmartLocationDetailsSection({
 
   function selectPreferredDate(value: string) {
     if (isLocked) return;
+    if (!calendarDates.includes(value)) {
+      const check = togglePartyDate(calendarDates, value, new Date(), MAX_PARTY_DATES);
+      if (check.error === "past") {
+        setSendHint(t("Scegli una data da oggi in poi."));
+        return;
+      }
+      if (check.error === "far") {
+        setSendHint(t("Puoi scegliere una data entro i prossimi 5 anni."));
+        return;
+      }
+      if (check.error === "invalid") {
+        setSendHint(t("Inserisci una data valida."));
+        return;
+      }
+      if (check.error === "max") {
+        setSendHint(
+          `Puoi proporre al massimo ${MAX_PARTY_DATES} date. Deseleziona una data per aggiungerne un’altra.`,
+        );
+        return;
+      }
+    }
     if (!onPreferredDatesChange) {
       onDateChange(value);
       setOpenPicker(null);
@@ -434,8 +454,8 @@ export function SmartLocationDetailsSection({
 
   const dateRecap =
     calendarDates.length > 1
-      ? `${calendarDates.length} date · ${formatDateLabel(date)}`
-      : formatDateLabel(date);
+      ? `${calendarDates.length} date · ${formatDateLabel(date, lang)}`
+      : formatDateLabel(date, lang);
   const guestsRecap = `${guestCount} ${guestCount === 1 ? "ospite" : "ospiti"}`;
   const timeRecap =
     startTime && endTime ? `${startTime}–${endTime}` : startTime || endTime || "Orario";
@@ -578,7 +598,7 @@ export function SmartLocationDetailsSection({
                       className="h-4 w-4 shrink-0 text-brand-teal-strong"
                       aria-hidden
                     />
-                    <span className="min-w-0 truncate">{dateRecap}</span>
+                    <span className="min-w-0 whitespace-normal break-words leading-snug">{dateRecap}</span>
                   </p>
                   <p className="flex min-w-0 items-center gap-1.5">
                     <Clock
@@ -699,8 +719,8 @@ export function SmartLocationDetailsSection({
                 Data
               </span>
               <span className="mt-0.5 flex items-center justify-between gap-2">
-                <span className="text-sm font-black text-ink-inverse">
-                  {formatDateLabel(date)}
+                <span className="min-w-0 whitespace-normal break-words text-sm font-black leading-snug text-ink-inverse">
+                  {formatDateLabel(date, lang)}
                 </span>
                 <ChevronDown
                   className={cn(
@@ -717,7 +737,7 @@ export function SmartLocationDetailsSection({
                 <VibeUpCalendar
                   selectedDates={calendarDates}
                   maxSelected={MAX_PARTY_DATES}
-                  className="mx-auto max-w-[18.5rem]"
+                  className="mt-1"
                   onSelectDate={selectPreferredDate}
                 />
                 {calendarDates.length >= MAX_PARTY_DATES ? (
@@ -892,7 +912,7 @@ export function SmartLocationDetailsSection({
                       >
                         <span>
                           <span className="block text-xs font-bold text-ink-inverse">
-                            {formatDate(item.date)}
+                            {formatLongDate(lang, item.date)}
                           </span>
                           <span className="text-[11px] font-semibold text-ink-inverse/50">
                             {item.band}

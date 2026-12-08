@@ -1,6 +1,7 @@
 "use client";
 
 import { useDemoLanguage } from "@/context/demo-language-context";
+import { formatLongDate } from "@/lib/locale/format";
 import { usePartyCriteria } from "@/context/party-criteria-context";
 import { readDemoSignupId } from "@/lib/demo/signup-gate";
 import { Check } from "lucide-react";
@@ -61,7 +62,7 @@ export function DemoRealInterestSheet({
   }, []);
 
   const guests = guestCount || criteria.guestCount || 0;
-  const when = dateLabel ?? partyDate;
+  const when = dateLabel ?? (partyDate ? formatLongDate(lang, partyDate) : "");
   const interest = lang === "en"
     ? `We'll check ${locationName}'s real availability for your date and get back to you.`
     : `Verifichiamo la disponibilità reale di ${locationName} per la tua data e ti scriviamo noi.`;
@@ -137,7 +138,7 @@ export function DemoRealInterestSheet({
         <h2 id="demo-request-accepted-title" className="mt-3 text-center font-[family-name:var(--font-brand)] text-xl font-extrabold">
           Richiesta accettata!
         </h2>
-        <p className="mt-1 text-center text-[13px] text-[#A1A3AB]">
+        <p className="mt-1 break-words text-center text-[13px] text-[#A1A3AB]">
           {locationName}{when ? ` · ${when}` : ""}
         </p>
         <p className="mt-2 text-center text-xs text-[#6B6E76]">

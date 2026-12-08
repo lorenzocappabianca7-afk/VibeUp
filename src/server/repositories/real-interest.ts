@@ -1,3 +1,4 @@
+import { PARTY_DATE_HORIZON_YEARS, parseIsoDate, shiftIsoYears, todayIso } from "@/lib/calendar-date";
 import { LEGAL_VERSIONS } from "@/content/legal";
 import { maskEmail, maskPhone } from "@/lib/demo/contact-mask";
 import { isCustomVenueId } from "@/lib/demo/custom-venue";
@@ -76,7 +77,12 @@ export async function saveRealInterest(input: {
   if (input.channel !== "whatsapp" && input.channel !== "email") {
     return { ok: false, error: "invalid" };
   }
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(input.partyDate)) return { ok: false, error: "invalid" };
+  const partyDay = parseIsoDate(input.partyDate);
+  const today = todayIso();
+  const horizon = shiftIsoYears(today, PARTY_DATE_HORIZON_YEARS);
+  if (!partyDay || partyDay.iso < today || (horizon != null && partyDay.iso > horizon)) {
+    return { ok: false, error: "invalid" };
+  }
   if (!Number.isInteger(input.guestCount) || input.guestCount < 1 || input.guestCount > 9999) {
     return { ok: false, error: "invalid" };
   }
@@ -99,7 +105,7 @@ export async function saveRealInterest(input: {
       signup_id: signup.id,
       location_id: locationId,
       location_name: locationName,
-      party_date: input.partyDate,
+      party_date: partyDay.iso,
       guest_count: input.guestCount,
       channel: input.channel,
       contact_value: contact,

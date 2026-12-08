@@ -1,3 +1,4 @@
+import { dateFromCalendarValue } from "@/lib/calendar-date";
 import type { DemoLanguage } from "@/lib/demo/language";
 import { translate } from "@/lib/locale/translate";
 
@@ -6,11 +7,8 @@ export function intlLocale(locale: DemoLanguage) {
 }
 
 export function formatLongDate(locale: DemoLanguage, value: string | Date) {
-  const date =
-    typeof value === "string"
-      ? new Date(value.length <= 10 ? `${value}T12:00:00` : value)
-      : value;
-  if (Number.isNaN(date.getTime())) return translate(locale, "Data non disponibile");
+  const date = dateFromCalendarValue(value);
+  if (!date) return translate(locale, "Data non disponibile");
   return new Intl.DateTimeFormat(intlLocale(locale), {
     day: "numeric",
     month: "long",

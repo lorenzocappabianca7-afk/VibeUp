@@ -1,3 +1,4 @@
+import { dateFromCalendarValue } from "@/lib/calendar-date";
 import { applyVat } from "@/lib/vat";
 import type { Location } from "@/types/location";
 
@@ -16,11 +17,18 @@ export const MODAL_SAFE_BOTTOM_STYLE = {
 export const DISCOUNT_POPOVER_CLASS =
   "fixed inset-x-4 top-24 z-50 max-h-[calc(100dvh-7rem-env(safe-area-inset-bottom,0px))] overflow-y-auto sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-3 sm:max-h-none sm:w-[min(100%,42rem)] sm:overflow-visible";
 
-export function formatDate(date: string | Date, locale = "it-IT"): string {
-  const value = typeof date === "string" ? new Date(date) : date;
-  if (Number.isNaN(value.getTime())) return "Data non disponibile";
+function dateLocale(locale: string) {
+  const value = locale.toLowerCase();
+  if (value === "en" || value.startsWith("en-")) return "en-GB";
+  if (value === "it" || value.startsWith("it-")) return "it-IT";
+  return locale;
+}
 
-  return new Intl.DateTimeFormat(locale, {
+export function formatDate(date: string | Date, locale = "it-IT"): string {
+  const value = dateFromCalendarValue(date);
+  if (!value) return "Data non disponibile";
+
+  return new Intl.DateTimeFormat(dateLocale(locale), {
     day: "numeric",
     month: "long",
     year: "numeric",

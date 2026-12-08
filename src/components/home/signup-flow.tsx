@@ -5,6 +5,7 @@ import { consentText } from "@/content/legal";
 import { signupCopy as signupMessages } from "@/content/signup";
 import { useLocalized, useSignupCopy } from "@/lib/locale/use-localized";
 import { DemoEntryLink } from "@/components/demo/demo-entry-link";
+import { VibeUpCalendar } from "@/components/ui/vibeup-calendar";
 import { SignupMemberCard } from "@/components/home/signup-share";
 import { DEMO_SIGNUP_ID_STORAGE_KEY, readVerifiedMember } from "@/lib/demo/signup-gate";
 import {
@@ -15,6 +16,8 @@ import {
   type SignupDraft,
 } from "@/lib/launch/draft";
 import { suggestEmail } from "@/lib/launch/email-hint";
+import { birthDateIssue, parseIsoDate, shiftIsoYears, todayIso } from "@/lib/calendar-date";
+import { formatLongDate } from "@/lib/locale/format";
 import {
   cleanDreamVenue,
   isAtLeast14OnDate,
@@ -38,20 +41,13 @@ const STEP_PROFILE = 3;
 const TOTAL_STEPS = 4;
 const verifyInflight = new Set<string>();
 
-function isoDate(date: Date) {
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-  return `${date.getFullYear()}-${month}-${day}`;
-}
-
 function birthDateBounds(now = new Date()) {
+  const today = todayIso(now);
   return {
-    min: isoDate(new Date(now.getFullYear() - 100, now.getMonth(), now.getDate())),
-    max: isoDate(new Date(now.getFullYear() - 14, now.getMonth(), now.getDate())),
+    min: shiftIsoYears(today, -100) ?? today,
+    max: shiftIsoYears(today, -14) ?? today,
   };
 }
-
-const birthBounds = birthDateBounds();
 
 function focusWithoutScroll(node: HTMLElement) {
   try {
@@ -107,6 +103,12 @@ function errorText(code: string, copy: typeof signupMessages) {
       return copy.phoneTaken;
     case "too_young":
       return copy.tooYoung;
+    case "birth_future":
+      return copy.birthFuture;
+    case "birth_old":
+      return copy.birthTooOld;
+    case "birth_invalid":
+      return copy.birthInvalid;
     case "own_code":
       return copy.codeOwn;
     case "expired":
@@ -133,6 +135,9 @@ function stepForError(code: string) {
     case "no_mx":
       return 0;
     case "too_young":
+    case "birth_future":
+    case "birth_old":
+    case "birth_invalid":
     case "own_code":
       return STEP_PROFILE;
     default:
@@ -507,6 +512,7 @@ export function SignupFlow({
     setDraft((current) => ({ ...current, step }));
   }
 
+  const birthIssue = draft.birthDate ? birthDateIssue(draft.birthDate) : null;
   const birthdayReady = isAtLeast14OnDate(draft.birthDate);
   const venueReady = Boolean(cleanDreamVenue(draft.dreamVenue));
   const signupPhone = joinPhone(draft.phonePrefix, draft.phoneNational);
@@ -900,7 +906,17 @@ export function SignupFlow({
                 patch({ dreamVenue: item.slice(0, 60), dreamVenueUndecided: false });
               }, chooseNoVenueIdea, signupCopy, consent, notice)}
               {draft.step === STEP_NAME && draft.phoneNational.trim() && !phoneReady ? <p className="vu-signup-error">{signupCopy.phoneInvalid}</p> : null}
-              {draft.step === STEP_PROFILE && draft.birthDate && !birthdayReady ? <p className="vu-signup-error">{signupCopy.tooYoung}</p> : null}
+              {draft.step === STEP_PROFILE && birthIssue ? (
+                <p className="vu-signup-error">
+                  {birthIssue === "future"
+                    ? signupCopy.birthFuture
+                    : birthIssue === "too_old"
+                      ? signupCopy.birthTooOld
+                      : birthIssue === "invalid"
+                        ? signupCopy.birthInvalid
+                        : signupCopy.tooYoung}
+                </p>
+              ) : null}
               {referralWarn ? <p className="vu-signup-error">{referralWarn}</p> : null}
               {error ? <p className="vu-signup-error">{error}</p> : null}
             </div>
@@ -1078,21 +1094,13 @@ function fieldsFor(
   return (
     <div className="vu-signup-fields">
       <label className="vu-sheet-lead" htmlFor="signup-birth">{signupCopy.birthLabel}</label>
-      <Field valid={birthdayReady} invalid={Boolean(draft.birthDate) && !birthdayReady}>
-        <input
-          id="signup-birth"
-          className={`vu-input${draft.birthDate ? "" : " is-empty"}`}
-          type="date"
-          autoComplete="bday"
-          enterKeyHint="next"
-          min={birthBounds.min}
-          max={birthBounds.max}
-          value={draft.birthDate}
-          aria-invalid={Boolean(draft.birthDate) && !birthdayReady}
-          onChange={(event) => patch({ birthDate: event.target.value })}
-        />
-        {draft.birthDate ? null : <span className="vu-date-hint" aria-hidden="true">{signupCopy.birthPlaceholder}</span>}
-      </Field>
+      <BirthDateField
+        value={draft.birthDate}
+        placeholder={signupCopy.birthPlaceholder}
+        hint={signupCopy.birthRange}
+        invalid={Boolean(draft.birthDate) && !birthdayReady}
+        onChange={(birthDate) => patch({ birthDate })}
+      />
       {linkedReferral ? <p className="vu-sheet-chip">{signupCopy.invitedByFriend}</p> : (
         <>
           <p className="vu-sheet-lead">{signupCopy.codeTitle}</p>
@@ -1151,6 +1159,58 @@ function titleFor(step: number, signupCopy: typeof signupMessages) {
   if (step === STEP_VERIFY) return signupCopy.verifyTitle;
   if (step === STEP_VENUE) return signupCopy.venueTitle;
   return signupCopy.consentTitle;
+}
+
+function BirthDateField({
+  value,
+  placeholder,
+  hint,
+  invalid,
+  onChange,
+}: {
+  value: string;
+  placeholder: string;
+  hint: string;
+  invalid: boolean;
+  onChange: (value: string) => void;
+}) {
+  const { lang } = useDemoLanguage();
+  const [open, setOpen] = useState(false);
+  const [bounds, setBounds] = useState<{ min: string; max: string } | null>(null);
+  const selected = parseIsoDate(value)?.iso ?? null;
+  const face = selected ? formatLongDate(lang, selected) : placeholder;
+
+  return (
+    <Field valid={Boolean(selected) && !invalid} invalid={invalid}>
+      <span className="vu-date-field">
+        <button
+          id="signup-birth"
+          type="button"
+          className={`vu-date-face${selected ? "" : " is-empty"}`}
+          aria-expanded={open}
+          onClick={() => {
+            setBounds((current) => current ?? birthDateBounds());
+            setOpen((current) => !current);
+          }}
+        >
+          {face}
+        </button>
+        {open && bounds ? (
+          <VibeUpCalendar
+            className="mt-3"
+            selectedStart={selected}
+            minDate={bounds.min}
+            maxDate={bounds.max}
+            onSelectDate={(iso) => {
+              onChange(iso);
+              setOpen(false);
+            }}
+          />
+        ) : null}
+        <p className="vu-date-note">{hint}</p>
+      </span>
+    </Field>
+  );
 }
 
 function Field({ valid, invalid, children }: { valid?: boolean; invalid?: boolean; children: ReactNode }) {

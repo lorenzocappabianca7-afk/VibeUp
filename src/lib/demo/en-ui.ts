@@ -125,6 +125,14 @@ export const DEMO_EN_UI: Record<string, string> = {
     "We use these words to put the closest venues first — none are hidden.",
   "Mese precedente": "Previous month",
   "Mese successivo": "Next month",
+  "Da oggi in poi, entro 5 anni. Le date già passate non si possono scegliere.":
+    "From today on, within 5 years. Past dates can't be picked.",
+  "Puoi scegliere una data entro i prossimi 5 anni.":
+    "You can pick a date within the next 5 years.",
+  "Puoi scegliere al massimo 5 date. Tocca una data già scelta per toglierla.":
+    "You can pick up to 5 dates. Tap a chosen date to remove it.",
+  "Scegli una data da oggi in poi.": "Pick a date from today on.",
+  "Inserisci una data valida.": "Enter a valid date.",
   "Cerca location...": "Search venues...",
   "Cerca DJ...": "Search DJs...",
   "Cerca fotografo...": "Search photographers...",

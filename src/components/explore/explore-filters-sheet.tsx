@@ -4,8 +4,11 @@ import { CityAutocomplete } from "@/components/explore/city-autocomplete";
 import { GuestCountStepper } from "@/components/explore/guest-count-stepper";
 import { PriceRangeInputs } from "@/components/explore/price-range-inputs";
 import { VibeUpCalendar } from "@/components/ui/vibeup-calendar";
+import { useDemoLanguage } from "@/context/demo-language-context";
+import { togglePartyDate } from "@/lib/calendar-date";
+import { formatLongDate } from "@/lib/locale/format";
 import { DINTORNI_ZONES, TORINO_DISTRICTS } from "@/lib/mock/locations";
-import { cn, formatDate } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 import {
   DECORATION_FULFILLMENT_LABELS,
   DEFAULT_EXPLORE_FILTERS,
@@ -38,11 +41,6 @@ const MUSIC_TYPES = Object.keys(MUSIC_TYPE_LABELS) as MusicType[];
 const DECORATION_FULFILLMENTS = Object.keys(
   DECORATION_FULFILLMENT_LABELS,
 ) as DecorationFulfillment[];
-const filterDateFormatter = new Intl.DateTimeFormat("it-IT", {
-  day: "numeric",
-  month: "short",
-});
-
 function resolveFilterDates(filters: Pick<ExploreFilters, "dates" | "dateFrom" | "dateTo">) {
   if (filters.dates?.length) return normalizePartyDates(filters.dates);
   return normalizePartyDates(
@@ -52,14 +50,10 @@ function resolveFilterDates(filters: Pick<ExploreFilters, "dates" | "dateFrom" |
   );
 }
 
-function formatFilterDateLabel(dates: string[]) {
-  if (dates.length === 0) return "Scegli fino a 5 date";
-  if (dates.length === 1) {
-    return filterDateFormatter.format(new Date(dates[0]));
-  }
-  return `${dates.length} date: ${dates
-    .map((value) => filterDateFormatter.format(new Date(value)))
-    .join(", ")}`;
+function formatFilterDateLabel(dates: string[], locale: "it" | "en") {
+  if (dates.length === 0) return locale === "en" ? "Pick up to 5 dates" : "Scegli fino a 5 date";
+  if (dates.length === 1) return formatLongDate(locale, dates[0]);
+  return dates.map((value) => formatLongDate(locale, value)).join(", ");
 }
 
 interface ExploreFiltersSheetProps {
@@ -88,6 +82,7 @@ export function ExploreFiltersSheet({
   onApply,
   onApplyServiceFilters,
 }: ExploreFiltersSheetProps) {
+  const { lang } = useDemoLanguage();
   const [nearMeLoading, setNearMeLoading] = useState(false);
   const [nearMeError, setNearMeError] = useState<string | null>(null);
   const [datePickerOpen, setDatePickerOpen] = useState(false);
@@ -162,12 +157,9 @@ export function ExploreFiltersSheet({
   function selectEventDate(value: string) {
     setDraftFilters((current) => {
       const dates = resolveFilterDates(current);
-      const nextDates = dates.includes(value)
-        ? dates.filter((item) => item !== value)
-        : dates.length >= MAX_PARTY_DATES
-          ? dates
-          : [...dates, value];
-      return { ...current, ...syncPartyDateRange(nextDates) };
+      const next = togglePartyDate(dates, value, new Date(), MAX_PARTY_DATES);
+      if (next.error) return current;
+      return { ...current, ...syncPartyDateRange(next.dates) };
     });
   }
 
@@ -388,7 +380,7 @@ export function ExploreFiltersSheet({
                 {eventContext.title}
               </p>
               <p className="mt-0.5 text-xs text-primary-black/55">
-                {formatDate(eventContext.date)} · ore {eventContext.time} ·{" "}
+                {formatLongDate(lang, eventContext.date)} · ore {eventContext.time} ·{" "}
                 {eventContext.guestCount} ospiti
               </p>
               <p className="mt-2 rounded-xl bg-brand-pink/14 px-3 py-2.5 text-sm font-black leading-snug text-primary-black">
@@ -589,18 +581,18 @@ export function ExploreFiltersSheet({
                   <button
                     type="button"
                     onClick={() => setDatePickerOpen((current) => !current)}
-                    className="flex w-full items-center justify-between gap-3 rounded-2xl border border-primary-black/10 bg-paper px-4 py-3 text-left transition-colors duration-150 hover:bg-brand-teal/8"
+                    className="flex w-full min-w-0 items-start justify-between gap-3 rounded-2xl border border-primary-black/10 bg-paper px-4 py-3 text-left transition-colors duration-150 hover:bg-brand-teal/8"
                   >
-                    <span className="flex items-center gap-2">
-                      <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-teal/10 text-brand-teal">
+                    <span className="flex min-w-0 flex-1 items-start gap-2">
+                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-teal/10 text-brand-teal">
                         <Calendar className="h-4 w-4" aria-hidden />
                       </span>
-                      <span>
+                      <span className="min-w-0 flex-1">
                         <span className="block text-xs font-semibold text-ink-inverse/50">
                           Data
                         </span>
-                        <span className="block text-sm font-black text-ink-inverse">
-                          {formatFilterDateLabel(draftDates)}
+                        <span className="block whitespace-normal break-words text-sm font-black leading-snug text-ink-inverse">
+                          {formatFilterDateLabel(draftDates, lang)}
                         </span>
                       </span>
                     </span>
@@ -617,7 +609,7 @@ export function ExploreFiltersSheet({
                       selectedDates={draftDates}
                       maxSelected={MAX_PARTY_DATES}
                       onSelectDate={selectEventDate}
-                      className="mx-auto mt-3"
+                      className="mt-3"
                     />
                   )}
                 </fieldset>
@@ -647,18 +639,18 @@ export function ExploreFiltersSheet({
             <button
               type="button"
               onClick={() => setDatePickerOpen((current) => !current)}
-              className="flex w-full items-center justify-between gap-3 rounded-2xl border border-primary-black/10 bg-paper px-4 py-3 text-left transition-colors duration-150 hover:bg-brand-teal/8"
+              className="flex w-full min-w-0 items-start justify-between gap-3 rounded-2xl border border-primary-black/10 bg-paper px-4 py-3 text-left transition-colors duration-150 hover:bg-brand-teal/8"
             >
-              <span className="flex items-center gap-2">
-                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-teal/10 text-brand-teal">
+              <span className="flex min-w-0 flex-1 items-start gap-2">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-teal/10 text-brand-teal">
                   <Calendar className="h-4 w-4" aria-hidden />
                 </span>
-                <span>
+                <span className="min-w-0 flex-1">
                   <span className="block text-xs font-semibold text-ink-inverse/50">
                     Quando
                   </span>
-                  <span className="block text-sm font-black text-ink-inverse">
-                    {formatFilterDateLabel(draftDates)}
+                  <span className="block whitespace-normal break-words text-sm font-black leading-snug text-ink-inverse">
+                    {formatFilterDateLabel(draftDates, lang)}
                   </span>
                 </span>
               </span>
@@ -675,7 +667,7 @@ export function ExploreFiltersSheet({
                 selectedDates={draftDates}
                 maxSelected={MAX_PARTY_DATES}
                 onSelectDate={selectEventDate}
-                className="mx-auto mt-3"
+                className="mt-3"
               />
             )}
             {draftDates.length > 0 && (

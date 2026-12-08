@@ -7,6 +7,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { VibeUpCalendar } from "@/components/ui/vibeup-calendar";
 import { useDemoLanguage } from "@/context/demo-language-context";
+import { togglePartyDate } from "@/lib/calendar-date";
 import { formatLongDate } from "@/lib/locale/format";
 import { translate } from "@/lib/locale/translate";
 import { useDemoMode } from "@/context/demo-mode-context";
@@ -248,7 +249,7 @@ export function PartyWizard({ open, onClose, startStep = null }: PartyWizardProp
           </div>
         </div>
 
-        <div className="smooth-scroll min-h-0 flex-1 overflow-x-clip overflow-y-auto px-5">
+        <div className="smooth-scroll min-h-0 min-w-0 flex-1 overflow-x-clip overflow-y-auto px-5">
           <div className="space-y-6 pb-8">
             {step === "date" ? (
               <DateStep criteria={criteria} onChange={patch} />
@@ -352,18 +353,32 @@ function DateStep({
   criteria: PartyCriteria;
   onChange: (partial: Partial<PartyCriteria>) => void;
 }) {
-  const { lang } = useDemoLanguage();
+  const { lang, t } = useDemoLanguage();
   const [datePickerOpen, setDatePickerOpen] = useState(true);
+  const [dateError, setDateError] = useState<string | null>(null);
   const dates = criteria.dates;
   const atMax = dates.length >= MAX_PARTY_DATES;
 
   function selectEventDate(value: string) {
-    if (dates.includes(value)) {
-      onChange(syncPartyDateRange(dates.filter((item) => item !== value)));
+    const next = togglePartyDate(dates, value, new Date(), MAX_PARTY_DATES);
+    if (next.error === "past") {
+      setDateError("Scegli una data da oggi in poi.");
       return;
     }
-    if (atMax) return;
-    onChange(syncPartyDateRange([...dates, value]));
+    if (next.error === "far") {
+      setDateError("Puoi scegliere una data entro i prossimi 5 anni.");
+      return;
+    }
+    if (next.error === "max") {
+      setDateError(null);
+      return;
+    }
+    if (next.error === "invalid") {
+      setDateError("Inserisci una data valida.");
+      return;
+    }
+    setDateError(null);
+    onChange(syncPartyDateRange(next.dates));
   }
 
   return (
@@ -371,17 +386,17 @@ function DateStep({
       <button
         type="button"
         onClick={() => setDatePickerOpen((current) => !current)}
-        className="flex w-full items-center justify-between gap-3 rounded-2xl border border-primary-black/10 bg-paper px-4 py-3 text-left transition-colors duration-150 hover:bg-brand-teal/8"
+        className="flex w-full min-w-0 items-start justify-between gap-3 rounded-2xl border border-primary-black/10 bg-paper px-4 py-3 text-left transition-colors duration-150 hover:bg-brand-teal/8"
       >
-        <span className="flex min-w-0 items-center gap-2">
+        <span className="flex min-w-0 flex-1 items-start gap-2">
           <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-teal/10 text-brand-teal">
             <Calendar className="h-4 w-4" aria-hidden />
           </span>
-          <span className="min-w-0">
+          <span className="min-w-0 flex-1">
             <span className="block text-xs font-semibold text-ink-inverse/50">
-              Date preferite
+              {t("Date preferite")}
             </span>
-            <span className="block truncate text-sm font-black text-ink-inverse">
+            <span className="block whitespace-normal break-words text-sm font-black leading-snug text-ink-inverse">
               {formatWizardDateLabel(dates, lang)}
             </span>
           </span>
@@ -395,18 +410,31 @@ function DateStep({
         />
       </button>
       {datePickerOpen ? (
-        <VibeUpCalendar
-          selectedDates={dates}
-          maxSelected={MAX_PARTY_DATES}
-          onSelectDate={selectEventDate}
-          className="mx-auto mt-3"
-        />
+        <>
+          <VibeUpCalendar
+            selectedDates={dates}
+            maxSelected={MAX_PARTY_DATES}
+            onSelectDate={selectEventDate}
+            className="mt-3"
+          />
+          {atMax ? (
+            <p className="mt-2 text-xs font-semibold leading-relaxed text-brand-pink">
+              {t("Puoi scegliere al massimo 5 date. Tocca una data già scelta per toglierla.")}
+            </p>
+          ) : null}
+          {dateError ? (
+            <p className="mt-2 text-xs font-semibold leading-relaxed text-brand-pink">
+              {t(dateError)}
+            </p>
+          ) : null}
+        </>
       ) : null}
       {dates.length > 0 && (
         <button
           type="button"
           onClick={() => {
             onChange(syncPartyDateRange([]));
+            setDateError(null);
             setDatePickerOpen(false);
           }}
           className="mt-3 text-xs font-semibold text-primary-black/45"

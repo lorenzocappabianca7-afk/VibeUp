@@ -25,6 +25,7 @@ import {
 } from "@/lib/admin-preview-event";
 import { useAppState } from "@/context/app-state-context";
 import { useAvailabilityRequests } from "@/context/availability-request-context";
+import { useDemoLanguage } from "@/context/demo-language-context";
 import { useDemoMode } from "@/context/demo-mode-context";
 import { useProfileCommunications } from "@/context/profile-communications-context";
 import { getCountdown, isEventPast } from "@/lib/event";
@@ -39,11 +40,12 @@ import {
   type BookedService,
   type UserEvent,
 } from "@/types/event";
+import { parseIsoDate } from "@/lib/calendar-date";
+import { formatLongDate } from "@/lib/locale/format";
 import {
   DISCOUNT_POPOVER_CLASS,
   cn,
   formatCurrency,
-  formatDate,
   MODAL_SAFE_BOTTOM_STYLE,
 } from "@/lib/utils";
 import {
@@ -223,10 +225,8 @@ function getDepositDeadline(event: UserEvent) {
     return new Date(Number(idStamp[1]) + THIRTY_SIX_HOURS_MS);
   }
   // Stable fallback for UUID bookings without createdAt (avoid Date.now() drift).
-  const dateStamp = Date.parse(event.date);
-  if (!Number.isNaN(dateStamp)) {
-    return new Date(dateStamp);
-  }
+  const eventDay = parseIsoDate(event.date);
+  if (eventDay) return new Date(eventDay.year, eventDay.month - 1, eventDay.day);
   return new Date(0);
 }
 
@@ -249,6 +249,7 @@ export const MyEventsScreen = memo(function MyEventsScreen({
     updateEventSiae,
     toggleEventChecklistItem,
   } = useAppState();
+  const { lang } = useDemoLanguage();
   const { isDemoMode } = useDemoMode();
   const isAdminCatalog = canAccessAdminCatalog(
     currentUser.email,
@@ -478,7 +479,7 @@ export const MyEventsScreen = memo(function MyEventsScreen({
                     </p>
                     <p className="mt-0.5 text-xs text-primary-black/55">
                       {request.locationName} ·{" "}
-                      {formatDate(request.eventPayload.date)}
+                      {formatLongDate(lang, request.eventPayload.date)}
                     </p>
                   </div>
                   <RequestStatusBadge
@@ -595,6 +596,7 @@ export const ExpandedEventCard = memo(function ExpandedEventCard({
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [tipsOpen, setTipsOpen] = useState(false);
   const [checklistOpen, setChecklistOpen] = useState(false);
+  const { lang } = useDemoLanguage();
   const { isDemoMode } = useDemoMode();
 
   if (!isActive && (tipsOpen || checklistOpen)) {
@@ -727,8 +729,8 @@ export const ExpandedEventCard = memo(function ExpandedEventCard({
                 className="h-4 w-4 shrink-0 text-brand-teal-strong"
                 aria-hidden
               />
-              <span className="min-w-0 truncate">
-                {formatDate(event.date)} · {event.time}
+              <span className="min-w-0 whitespace-normal break-words">
+                {formatLongDate(lang, event.date)} · {event.time}
               </span>
             </p>
             <p className="flex min-w-0 items-center gap-1.5">
@@ -1004,6 +1006,7 @@ const DepositDeadlineTimer = memo(function DepositDeadlineTimer({
   payment: ServicePaymentState;
   onPayDeposit: () => void;
 }) {
+  const { lang } = useDemoLanguage();
   const deadline = useMemo(() => getDepositDeadline(event), [event]);
   const [countdown, setCountdown] = useState(() => getCountdown(deadline));
   const [feeInfoOpen, setFeeInfoOpen] = useState(false);
@@ -1106,7 +1109,7 @@ const DepositDeadlineTimer = memo(function DepositDeadlineTimer({
             {!payment.paid && (
               <p className="event-postit-dark-muted text-[11px] font-semibold leading-snug sm:text-right">
                 Entro 36 ore dalla creazione: blocca {event.locationName} per il{" "}
-                {formatDate(event.date)}. Se non la paghi, perdi la priorità.
+                {formatLongDate(lang, event.date)}. Se non la paghi, perdi la priorità.
               </p>
             )}
             {payment.paid ? (

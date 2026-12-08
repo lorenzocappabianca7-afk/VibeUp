@@ -14,11 +14,11 @@ export function ExploreResultHeading({
         {count} location per te
       </p>
       {chips.length > 0 ? (
-        <ul className="mt-2 flex gap-2 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <ul className="mt-2 flex min-w-0 flex-wrap gap-2">
           {chips.map((chip) => (
             <li
               key={chip}
-              className="shrink-0 rounded-full bg-surface px-3 py-1 text-xs font-semibold text-primary-black/70"
+              className="max-w-full whitespace-normal break-words rounded-full bg-surface px-3 py-1 text-xs font-semibold leading-snug text-primary-black/70"
             >
               {chip}
             </li>

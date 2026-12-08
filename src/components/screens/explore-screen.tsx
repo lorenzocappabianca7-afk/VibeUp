@@ -32,7 +32,8 @@ import {
   type ServiceCategory,
   type ServiceProvider,
 } from "@/lib/mock/service-providers";
-import { cn, formatCurrency, formatDate } from "@/lib/utils";
+import { formatLongDate } from "@/lib/locale/format";
+import { cn, formatCurrency } from "@/lib/utils";
 import {
   EXPLORE_GUEST_MIN,
   type ExploreCategory,
@@ -713,13 +714,13 @@ export function ExploreScreen({
     const parts: string[] = [];
     if (criteria.dates.length > 0) {
       parts.push(
-        criteria.dates.map((value) => formatDate(value)).join(" · "),
+        criteria.dates.map((value) => formatLongDate(lang, value)).join(" · "),
       );
     } else if (criteria.dateFrom) {
-      const fromLabel = formatDate(criteria.dateFrom);
+      const fromLabel = formatLongDate(lang, criteria.dateFrom);
       const toLabel =
         criteria.dateTo && criteria.dateTo !== criteria.dateFrom
-          ? formatDate(criteria.dateTo)
+          ? formatLongDate(lang, criteria.dateTo)
           : null;
       parts.push(toLabel ? `${fromLabel} – ${toLabel}` : fromLabel);
     }
@@ -733,20 +734,20 @@ export function ExploreScreen({
     }
     if (criteria.freeText.trim()) parts.push("ordinato per descrizione");
     return parts.length > 0 ? parts.join(" · ") : "Criteri dalla Home";
-  }, [criteria, hasAppliedCriteria]);
+  }, [criteria, hasAppliedCriteria, lang]);
 
   const filterChips = useMemo(() => {
     if (!hasAppliedCriteria) return [];
     const chips: string[] = [];
     if (criteria.dates.length > 0) {
-      chips.push(criteria.dates.map((value) => formatDate(value)).join(" · "));
+      for (const value of criteria.dates) chips.push(formatLongDate(lang, value));
     }
     if (criteria.guestCount) chips.push(`${criteria.guestCount} persone`);
     if (criteria.budgetMin != null || criteria.budgetMax != null) {
       chips.push(partyBudgetBand(criteria.budgetMin, criteria.budgetMax).label);
     }
     return chips;
-  }, [criteria, hasAppliedCriteria]);
+  }, [criteria, hasAppliedCriteria, lang]);
 
   const selectCategory = useCallback((category: ExploreCategory) => {
     if (category === activeCategory) return;

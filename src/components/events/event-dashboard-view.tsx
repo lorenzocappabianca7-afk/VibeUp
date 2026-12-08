@@ -14,7 +14,9 @@ import { useAppState } from "@/context/app-state-context";
 import { calculateLocationDeposit, getDepositCheckoutAmounts, getEventDepositPaymentKey } from "@/lib/booking-money";
 import { ONLINE_PAYMENTS_ENABLED } from "@/lib/payments/online-payments";
 import type { BookedService, UserEvent } from "@/types/event";
-import { formatCurrency, formatDate, MODAL_SAFE_BOTTOM_STYLE } from "@/lib/utils";
+import { formatLongDate } from "@/lib/locale/format";
+import { formatCurrency, MODAL_SAFE_BOTTOM_STYLE } from "@/lib/utils";
+import { useDemoLanguage } from "@/context/demo-language-context";
 import { useDemoMode } from "@/context/demo-mode-context";
 import { useBodyScrollLock } from "@/lib/body-scroll-lock";
 import { withDemoShell } from "@/lib/demo/shell";
@@ -42,6 +44,7 @@ export function EventDashboardView({
 }: EventDashboardViewProps) {
   const { getEvent, isStorageHydrated, paymentStates, updateEventSiae } =
     useAppState();
+  const { lang } = useDemoLanguage();
   const event = getEvent(eventId) ?? initialEvent;
   const [refundService, setRefundService] = useState<BookedService | null>(
     null,
@@ -128,7 +131,9 @@ export function EventDashboardView({
           </p>
         )}
         <div className="mt-3 flex flex-wrap gap-4 text-sm text-primary-black/60">
-          <span>{formatDate(currentEvent.date)} · ore {currentEvent.time}</span>
+          <span className="min-w-0 whitespace-normal break-words">
+            {formatLongDate(lang, currentEvent.date)} · ore {currentEvent.time}
+          </span>
           <span className="flex items-center gap-1">
             <MapPin className="h-3.5 w-3.5" aria-hidden />
             {[currentEvent.locationName, currentEvent.city].filter(Boolean).join(", ")}

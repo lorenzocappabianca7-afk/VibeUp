@@ -9,6 +9,7 @@ import {
   type ServiceProvider,
 } from "@/lib/mock/service-providers";
 import { APP_SHELL_WIDTH_CLASS, cn, formatCurrency } from "@/lib/utils";
+import { parseIsoDate } from "@/lib/calendar-date";
 import { isEventPast } from "@/lib/event";
 import type { ManagedListing, ManagedServiceListing } from "@/types/admin";
 import { isManagedListingLive } from "@/types/admin";
@@ -88,10 +89,12 @@ function getBookedCategoryForService(
 
 function getDaysCount(dateFrom: string, dateTo: string) {
   if (!dateFrom) return 0;
-  const start = new Date(dateFrom);
-  const end = new Date(dateTo || dateFrom);
-  const diff = end.getTime() - start.getTime();
-  return Math.max(1, Math.round(diff / 86_400_000) + 1);
+  const start = parseIsoDate(dateFrom);
+  const end = parseIsoDate(dateTo || dateFrom);
+  if (!start || !end) return 1;
+  const startStamp = Date.UTC(start.year, start.month - 1, start.day);
+  const endStamp = Date.UTC(end.year, end.month - 1, end.day);
+  return Math.max(1, Math.round((endStamp - startStamp) / 86_400_000) + 1);
 }
 
 function calculateServiceQuote(

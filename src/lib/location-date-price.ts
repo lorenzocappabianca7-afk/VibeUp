@@ -1,11 +1,13 @@
+import { parseIsoDate } from "@/lib/calendar-date";
+
 /** Friday–Sunday venue nights vs weekday rates. */
 export const WEEKEND_PRICE_MULTIPLIER = 1.2;
 
 export function isWeekendPartyDate(isoDate: string | null | undefined): boolean {
   if (!isoDate) return false;
-  const stamp = Date.parse(`${isoDate}T12:00:00`);
-  if (!Number.isFinite(stamp)) return false;
-  const day = new Date(stamp).getDay();
+  const parsed = parseIsoDate(isoDate);
+  if (!parsed) return false;
+  const day = new Date(parsed.year, parsed.month - 1, parsed.day).getDay();
   return day === 0 || day === 5 || day === 6;
 }
 
