@@ -74,16 +74,25 @@ export function PrelaunchHero({
           )}
           <a
             href="#demo"
-            className="vu-btn vu-ghost border-surface-2 text-[17px] text-primary-black"
+            className="vu-btn vu-how"
             onClick={(event) => {
               event.preventDefault();
               onDemo();
             }}
           >
-            {landingCopy.howItWorks}
+            <PlayIcon />
+            <span>{landingCopy.howItWorks}</span>
           </a>
         </div>
       </section>
     </>
+  );
+}
+
+function PlayIcon() {
+  return (
+    <svg className="vu-play" viewBox="0 0 24 24" aria-hidden>
+      <path fill="currentColor" d="M8.5 6.8v10.4L18 12 8.5 6.8z" />
+    </svg>
   );
 }

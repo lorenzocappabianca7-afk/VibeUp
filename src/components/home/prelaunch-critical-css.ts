@@ -282,6 +282,7 @@ html.vu-reveal-on [data-vu-reveal].vu-reveal-item.vu-now {
 }
 .vu-cta,
 .vu-ghost,
+.vu-how,
 .vu-cta-teal {
   display: flex;
   align-items: center;
@@ -317,6 +318,15 @@ html.vu-reveal-on [data-vu-reveal].vu-reveal-item.vu-now {
   color: ${text};
   font-weight: 500;
 }
+.vu-how {
+  border: 2px solid ${teal};
+  background: transparent;
+  color: ${teal};
+  border-radius: 999px;
+  font-weight: 700;
+  min-height: 48px;
+}
+.vu-play { width: 16px; height: 16px; }
 .vu-arrow { width: 16px; height: 16px; }
 .vu-tagline {
   margin: 0;
@@ -1586,6 +1596,10 @@ html.vu-reveal-on [data-vu-reveal].vu-reveal-item.vu-now {
 @media (hover: hover) and (min-width: 768px) {
   .vu-cta:hover,
   .vu-cta-teal:hover { filter: brightness(1.08); }
+  .vu-how:hover {
+    background: rgba(62, 207, 207, 0.12);
+    border-color: ${teal};
+  }
   .vu-ghost:hover,
   .vu-social:hover {
     background: #32343c;
@@ -1647,7 +1661,8 @@ html.vu-reveal-on [data-vu-reveal].vu-reveal-item.vu-now {
     gap: 12px;
   }
   .vu-actions .vu-cta,
-  .vu-actions .vu-ghost {
+  .vu-actions .vu-ghost,
+  .vu-actions .vu-how {
     width: auto;
     flex: none;
     padding: 0 22px;
