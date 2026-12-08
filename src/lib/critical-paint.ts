@@ -151,6 +151,14 @@ html.vibeup-paint-demoted #vibeup-critical-paint{
   min-height:100dvh;
   background-color:#000000;
 }
+html.vibeup-demo-intro,
+html.vibeup-demo-intro body,
+html.vibeup-demo-intro #vibeup-critical-paint,
+html.vibeup-demo-intro #vibeup-app-shell{
+  background:#0F1115!important;
+  background-color:#0F1115!important;
+}
+html.vibeup-demo-intro-done .vu-demo-intro{display:none!important}
 `.replace(/\s+/g, " ").trim();
 
 export const APP_CSS_READY_CLASS = "vibeup-app-css-ready";
@@ -176,7 +184,7 @@ export const UNBLOCK_APP_CSS_SCRIPT = `(function(){try{var d=document.documentEl
  * Re-runs CSS unblock (idempotent) in case this script is the first to see
  * Next's stylesheet link after a reorder.
  */
-export const CRITICAL_PAINT_SCRIPT = `${UNBLOCK_APP_CSS_SCRIPT}(function(){try{var d=document.documentElement;var force=false;try{force=/(?:^|[?&])splash=force(?:&|$)/.test(location.search);}catch(e){}var standalone=window.__vibeupStandalone===true;if(!standalone){try{standalone=window.matchMedia("(display-mode: standalone)").matches||window.matchMedia("(display-mode: fullscreen)").matches||window.matchMedia("(display-mode: minimal-ui)").matches||window.navigator.standalone===true;}catch(e){}}if(!force&&!standalone&&sessionStorage.getItem(${JSON.stringify(SPLASH_STORAGE_KEY)})==="1"){d.classList.add("vibeup-splash-skip");d.classList.add("vibeup-app-ready");}var b=document.body;if(b){b.style.setProperty("background-color","#000000","important");b.style.setProperty("color-scheme","only dark","important");b.style.backgroundColor="#000000";}if(!document.getElementById("vibeup-boot-style")){var s=document.createElement("style");s.id="vibeup-boot-style";s.textContent=${JSON.stringify(CRITICAL_PAINT_CSS)};var h=document.head;if(h){h.insertBefore(s,h.firstChild);}else{d.appendChild(s);}}}catch(e){}})();`;
+export const CRITICAL_PAINT_SCRIPT = `${UNBLOCK_APP_CSS_SCRIPT}(function(){try{var d=document.documentElement;var force=false;try{force=/(?:^|[?&])splash=force(?:&|$)/.test(location.search);}catch(e){}var standalone=window.__vibeupStandalone===true;if(!standalone){try{standalone=window.matchMedia("(display-mode: standalone)").matches||window.matchMedia("(display-mode: fullscreen)").matches||window.matchMedia("(display-mode: minimal-ui)").matches||window.navigator.standalone===true;}catch(e){}}var demoIntro=false;try{demoIntro=location.pathname==="/demo";}catch(e){}if(demoIntro){d.classList.add("vibeup-splash-skip");d.classList.add("vibeup-app-ready");d.classList.add("vibeup-paint-demoted");d.classList.add("vibeup-demo-intro");d.style.setProperty("background-color","#0F1115","important");d.style.backgroundColor="#0F1115";}else if(!force&&!standalone&&sessionStorage.getItem(${JSON.stringify(SPLASH_STORAGE_KEY)})==="1"){d.classList.add("vibeup-splash-skip");d.classList.add("vibeup-app-ready");}var b=document.body;if(b){var bootBg=demoIntro?"#0F1115":"#000000";b.style.setProperty("background-color",bootBg,"important");b.style.setProperty("color-scheme","only dark","important");b.style.backgroundColor=bootBg;}if(!document.getElementById("vibeup-boot-style")){var s=document.createElement("style");s.id="vibeup-boot-style";s.textContent=${JSON.stringify(CRITICAL_PAINT_CSS)};var h=document.head;if(h){h.insertBefore(s,h.firstChild);}else{d.appendChild(s);}}}catch(e){}})();`;
 
 export const CRITICAL_PAINT_ID = "vibeup-critical-paint";
 

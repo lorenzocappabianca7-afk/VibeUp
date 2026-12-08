@@ -193,6 +193,7 @@ export function clearDemoAttemptLocalState() {
   clearDemoOwner();
   clearDemoPartyCriteria();
   clearDurable("vibeup-demo-added-service-v1");
+  clearDemoIntroPlayed();
   if (typeof window !== "undefined") window.__vibeupActivateDemoLang?.();
 }
 
@@ -315,5 +316,38 @@ export function clearDemoPartyCriteria() {
     window.localStorage.removeItem(DEMO_CRITERIA_STORAGE_KEY);
   } catch {
     /* private mode / quota */
+  }
+}
+
+const DEMO_INTRO_PLAYED_KEY = "vibeup-demo-intro-played";
+
+/** Hides the entrance on a return visit before the overlay can paint. */
+export const DEMO_INTRO_BOOT_SCRIPT = `(function(){try{var fresh=sessionStorage.getItem(${JSON.stringify(DEMO_FRESH_ENTRY_KEY)})==="1";var played=sessionStorage.getItem(${JSON.stringify(DEMO_INTRO_PLAYED_KEY)})==="1";if(played&&!fresh)document.documentElement.classList.add("vibeup-demo-intro-done");}catch(e){}})();`;
+
+export function shouldPlayDemoIntro() {
+  if (typeof window === "undefined") return true;
+  try {
+    if (window.sessionStorage.getItem(DEMO_FRESH_ENTRY_KEY) === "1") return true;
+    return window.sessionStorage.getItem(DEMO_INTRO_PLAYED_KEY) !== "1";
+  } catch {
+    return true;
+  }
+}
+
+export function markDemoIntroPlayed() {
+  if (typeof window === "undefined") return;
+  try {
+    window.sessionStorage.setItem(DEMO_INTRO_PLAYED_KEY, "1");
+  } catch {
+    /* private mode */
+  }
+}
+
+export function clearDemoIntroPlayed() {
+  if (typeof window === "undefined") return;
+  try {
+    window.sessionStorage.removeItem(DEMO_INTRO_PLAYED_KEY);
+  } catch {
+    /* private mode */
   }
 }
