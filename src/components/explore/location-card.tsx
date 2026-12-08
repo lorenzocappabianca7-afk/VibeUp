@@ -303,7 +303,7 @@ export const LocationCard = memo(function LocationCard({
                 : "border-white/15 text-primary-black",
             )}
           >
-            {isCompareSelected ? "✓ Nel confronto" : "+ Confronta"}
+            {isCompareSelected ? t("✓ Nel confronto") : t("+ Confronta")}
           </button>
           <button
             type="button"
@@ -319,7 +319,7 @@ export const LocationCard = memo(function LocationCard({
                 : "bg-[#F5F5F7] text-[#0F1115]",
             )}
           >
-            {isFavorite ? "✓ Scelta" : "Scegli"}
+            {isFavorite ? t("✓ Scelta") : t("Scegli")}
           </button>
         </div>
       ) : null}

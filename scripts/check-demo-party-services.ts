@@ -47,6 +47,29 @@ const everyVenueHasAll = PARTNER_LOCATIONS.every(
 );
 check("no venue includes every selected service", everyVenueHasAll, false);
 
+function groups(locationId: string, picks: readonly string[]) {
+  const location = PARTNER_LOCATIONS.find((item) => item.id === locationId);
+  if (!location || picks.length === 0) return { show: false, included: [] as string[], missing: [] as string[] };
+  const known = new Set(demoIncludedPartyServiceIds(location));
+  return {
+    show: true,
+    included: picks.filter((id) => known.has(id)),
+    missing: picks.filter((id) => !known.has(id)),
+  };
+}
+
+const none = groups("loc-the-beach", []);
+check("no selected services hides the block", none.show, false);
+const onlyDj = groups("loc-the-beach", ["dj"]);
+check("one included service", onlyDj.included.join(","), "dj");
+check("one included service has no missing row", onlyDj.missing.length, 0);
+const onlyPhoto = groups("loc-the-beach", ["photographer"]);
+check("one missing service has no included row", onlyPhoto.included.length, 0);
+check("one missing service", onlyPhoto.missing.join(","), "photographer");
+const allBeach = groups("loc-the-beach", PARTY_SERVICE_PICKS);
+check("all services still show only the chosen ones", allBeach.included.length + allBeach.missing.length, PARTY_SERVICE_PICKS.length);
+check("The Beach splits included and missing", allBeach.included.includes("dj") && allBeach.missing.includes("photographer"), true);
+
 if (failures.length) {
   console.error(failures.join("\n"));
   process.exit(1);

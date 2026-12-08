@@ -724,14 +724,20 @@ export function ExploreScreen({
           : null;
       parts.push(toLabel ? `${fromLabel} – ${toLabel}` : fromLabel);
     }
-    if (criteria.guestCount) parts.push(`${criteria.guestCount} invitati`);
+    if (criteria.guestCount) {
+      parts.push(
+        criteria.guestCount === 1
+          ? t("1 invitato")
+          : t("{count} invitati").replaceAll("{count}", String(criteria.guestCount)),
+      );
+    }
     const budgetLabel = criteria.budgetBands.length
       ? formatBudgetBandsLabel(criteria.budgetBands, lang)
       : "";
     if (budgetLabel) parts.push(budgetLabel);
-    if (criteria.freeText.trim()) parts.push("ordinato per descrizione");
-    return parts.length > 0 ? parts.join(" · ") : "Criteri dalla Home";
-  }, [criteria, hasAppliedCriteria, lang]);
+    if (criteria.freeText.trim()) parts.push(t("ordinato per descrizione"));
+    return parts.length > 0 ? parts.join(" · ") : t("Criteri dalla Home");
+  }, [criteria, hasAppliedCriteria, lang, t]);
 
   const filterChips = useMemo(() => {
     if (!hasAppliedCriteria) return [];
@@ -739,13 +745,19 @@ export function ExploreScreen({
     if (criteria.dates.length > 0) {
       for (const value of criteria.dates) chips.push(formatLongDate(lang, value));
     }
-    if (criteria.guestCount) chips.push(`${criteria.guestCount} persone`);
+    if (criteria.guestCount) {
+      chips.push(
+        criteria.guestCount === 1
+          ? t("1 persona")
+          : t("{count} persone").replaceAll("{count}", String(criteria.guestCount)),
+      );
+    }
     const budgetLabel = criteria.budgetBands.length
       ? formatBudgetBandsLabel(criteria.budgetBands, lang)
       : "";
     if (budgetLabel) chips.push(budgetLabel);
     return chips;
-  }, [criteria, hasAppliedCriteria, lang]);
+  }, [criteria, hasAppliedCriteria, lang, t]);
 
   const selectCategory = useCallback((category: ExploreCategory) => {
     if (category === activeCategory) return;
@@ -829,10 +841,10 @@ export function ExploreScreen({
       <header className="relative min-w-0 space-y-4">
         <div className="min-w-0">
           <h1 className="text-[1.75rem] font-extrabold tracking-tight text-primary-black">
-            Esplora
+            {t("Esplora")}
           </h1>
           <p className="mt-1 text-sm text-primary-black/60">
-            Location e servizi per la tua festa
+            {t("Location e servizi per la tua festa")}
           </p>
         </div>
         {demoPicking ? null : (
@@ -1057,13 +1069,15 @@ export function ExploreScreen({
         >
           {compareLocationIds.length > 0 ? (
             <p className="text-xs font-semibold text-brand-teal">
-              {compareLocationIds.length}/{MAX_COMPARE_LOCATIONS} in confronto
+              {t("{current}/{total} in confronto")
+                .replaceAll("{current}", String(compareLocationIds.length))
+                .replaceAll("{total}", String(MAX_COMPARE_LOCATIONS))}
             </p>
           ) : null}
 
           {relaxedLocations && serviceMatch !== "partial" && !noVenueInBudget ? (
             <p className="text-sm font-semibold text-primary-black/70">
-              Nessuna corrisponde esattamente: ecco le più vicine.
+              {t("Nessuna corrisponde esattamente: ecco le più vicine.")}
             </p>
           ) : null}
           {noVenueInBudget ? (

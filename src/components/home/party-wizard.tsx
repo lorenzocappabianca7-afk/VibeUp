@@ -174,6 +174,7 @@ export function PartyWizard({ open, onClose, startStep = null }: PartyWizardProp
   }
 
   function back() {
+    if (step === "guests") guestsRef.current?.commit();
     if (stepIndex === 0) {
       onClose();
       return;
@@ -320,7 +321,7 @@ export function PartyWizard({ open, onClose, startStep = null }: PartyWizardProp
               <button
                 type="button"
                 onClick={next}
-                className="ml-auto h-[50px] shrink-0 whitespace-nowrap rounded-full bg-[#F091B2] px-5 text-[15px] font-bold text-[#0F1115] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+                className="ml-auto flex h-auto min-h-[50px] min-w-0 flex-1 items-center justify-center whitespace-normal rounded-full bg-[#F091B2] px-4 text-center text-[15px] font-bold leading-tight text-[#0F1115] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-background"
               >
                 {t("Vedi le location →")}
               </button>

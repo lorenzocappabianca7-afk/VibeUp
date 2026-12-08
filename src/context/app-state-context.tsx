@@ -717,6 +717,31 @@ function readStoredAppState(): StoredAppState {
   }
 }
 
+/** Drop compare picks before the page unloads, so the next visit does not restore them. */
+export function clearStoredCompareSelections() {
+  if (typeof window === "undefined") return;
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY);
+    if (!raw) return;
+    const stored = JSON.parse(raw) as StoredAppState;
+    let changed = false;
+    if (stored.compareLocationIds?.length) {
+      stored.compareLocationIds = [];
+      changed = true;
+    }
+    if (stored.userStates) {
+      for (const state of Object.values(stored.userStates)) {
+        if (!state.compareLocationIds?.length) continue;
+        state.compareLocationIds = [];
+        changed = true;
+      }
+    }
+    if (changed) window.localStorage.setItem(STORAGE_KEY, JSON.stringify(stored));
+  } catch {
+    /* private mode or a bad payload */
+  }
+}
+
 function writeStoredAppState(state: StoredAppState) {
   if (typeof window === "undefined") return;
 
@@ -1051,6 +1076,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     };
 
     const onPageHide = () => {
+      clearStoredCompareSelections();
       clearCompareSelections();
     };
 

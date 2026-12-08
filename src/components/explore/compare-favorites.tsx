@@ -36,10 +36,10 @@ export const CompareFavorites = memo(function CompareFavorites({
     return (
       <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-primary-black/15 bg-primary-black/[0.02] px-6 py-12 text-center">
         <p className="text-sm font-medium text-primary-black">
-          Nessuna location da confrontare
+          {t("Nessuna location da confrontare")}
         </p>
         <p className="mt-2 text-xs text-primary-black/60">
-          Tocca l&apos;icona compara sulle card per aggiungere location qui.
+          {t("Tocca «+ Confronta» sulle card per aggiungere location qui.")}
         </p>
       </div>
     );
@@ -49,10 +49,10 @@ export const CompareFavorites = memo(function CompareFavorites({
     <div className="rounded-3xl border border-primary-black/10 bg-background shadow-sm">
       <div className="border-b border-primary-black/8 px-4 py-3">
         <h3 className="text-sm font-black text-primary-black">
-          Tabella comparativa
+          {t("Tabella comparativa")}
         </h3>
         <p className="mt-1 text-xs text-primary-black/55">
-          Ogni colonna rappresenta un locale; ogni riga mostra una caratteristica o un servizio incluso.
+          {t("Ogni colonna rappresenta un locale; ogni riga mostra una caratteristica o un servizio incluso.")}
         </p>
       </div>
 
@@ -62,7 +62,7 @@ export const CompareFavorites = memo(function CompareFavorites({
             <tr>
               <th
                 className="w-[22%] min-w-0 border-b border-r border-primary-black/10 bg-background px-1 py-2 sm:px-2 sm:py-3"
-                aria-label="Spazio vuoto"
+                aria-label={t("Spazio vuoto")}
               />
               {locations.map((location) => (
                 <th
@@ -83,7 +83,7 @@ export const CompareFavorites = memo(function CompareFavorites({
                         type="button"
                         onClick={() => onRemove(location.id)}
                         className="absolute right-1 top-1 flex h-6 w-6 items-center justify-center rounded-full bg-background text-primary-black/50 shadow-sm transition-colors hover:text-brand-pink sm:right-2 sm:top-2 sm:h-7 sm:w-7"
-                        aria-label={`Rimuovi ${location.name} dal confronto`}
+                        aria-label={t("Rimuovi {name} dal confronto").replaceAll("{name}", location.name)}
                       >
                         <X className="h-3 w-3 sm:h-3.5 sm:w-3.5" aria-hidden />
                       </button>
@@ -111,7 +111,7 @@ export const CompareFavorites = memo(function CompareFavorites({
               </th>
             </tr>
             <CompareRow
-              label="Prezzo stimato"
+              label={t("Prezzo stimato")}
               locations={locations}
               renderValue={(loc) => {
                 const price = getFilteredLocationPricePresentation(
@@ -129,7 +129,7 @@ export const CompareFavorites = memo(function CompareFavorites({
               }}
             />
             <CompareRow
-              label="Zona"
+              label={t("Zona")}
               locations={locations}
               renderValue={(loc) => (
                 <span className="font-medium text-primary-black/70">
@@ -138,7 +138,7 @@ export const CompareFavorites = memo(function CompareFavorites({
               )}
             />
             <CompareRow
-              label="Capacità"
+              label={t("Capacità")}
               locations={locations}
               renderValue={(loc) => (
                 <span className="block leading-tight text-primary-black/80">
@@ -146,7 +146,7 @@ export const CompareFavorites = memo(function CompareFavorites({
                   {loc.capacity > 0 ? (
                   <span className="mt-0.5 block text-[9px] font-medium text-primary-black/50 sm:mt-0 sm:inline sm:text-[inherit] sm:font-inherit sm:text-primary-black/80">
                     {" "}
-                    ospiti
+                    {t("ospiti")}
                   </span>
                   ) : null}
                 </span>
@@ -183,7 +183,7 @@ export const CompareFavorites = memo(function CompareFavorites({
                 colSpan={locations.length + 1}
                 className="bg-brand-pink/10 px-1.5 py-1.5 text-left text-[10px] font-black uppercase tracking-[0.12em] text-primary-black sm:px-3 sm:py-2 sm:text-[11px] sm:tracking-[0.18em]"
               >
-                Servizi inclusi nel prezzo
+                {t("Servizi inclusi nel prezzo")}
               </th>
             </tr>
             {allServices.map((service) => (
@@ -202,14 +202,14 @@ export const CompareFavorites = memo(function CompareFavorites({
                       {isIncluded ? (
                         <span className="inline-flex items-center justify-center gap-1 rounded-full bg-brand-teal/12 px-1.5 py-0.5 text-[10px] font-black text-brand-teal sm:gap-1.5 sm:px-2.5 sm:py-1 sm:text-[11px]">
                           <Check className="h-3 w-3 sm:h-3.5 sm:w-3.5" aria-hidden />
-                          <span className="sr-only sm:not-sr-only">Incluso</span>
+                          <span className="sr-only sm:not-sr-only">{t("Incluso")}</span>
                         </span>
                       ) : (
                         <span className="inline-flex items-center justify-center rounded-full bg-primary-black/[0.04] px-1.5 py-0.5 text-[10px] font-bold text-primary-black/30 sm:px-2.5 sm:py-1 sm:text-[11px]">
                           <span className="sm:hidden" aria-hidden>
                             —
                           </span>
-                          <span className="sr-only sm:not-sr-only">Non incluso</span>
+                          <span className="sr-only sm:not-sr-only">{t("Non incluso")}</span>
                         </span>
                       )}
                     </td>

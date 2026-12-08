@@ -374,7 +374,34 @@ export const DEMO_EN_UI: Record<string, string> = {
   "Da definire": "To be set",
   Cambia: "Change",
   Confronta: "Compare",
+  "+ Confronta": "+ Compare",
+  "✓ Nel confronto": "✓ Comparing",
+  Scegli: "Choose",
+  "✓ Scelta": "✓ Chosen",
   "Nel confronto": "In the comparison",
+  "Location e servizi per la tua festa": "Venues and services for your party",
+  "1 location per te": "1 venue for you",
+  "{count} location per te": "{count} venues for you",
+  "1 persona": "1 person",
+  "{count} persone": "{count} people",
+  "1 invitato": "1 guest",
+  "{count} invitati": "{count} guests",
+  "ordinato per descrizione": "sorted by description",
+  "Criteri dalla Home": "Criteria from Home",
+  "{current}/{total} in confronto": "{current}/{total} in the comparison",
+  "Nessuna corrisponde esattamente: ecco le più vicine.":
+    "None match exactly: here are the closest.",
+  "Nessuna location da confrontare": "No venues to compare",
+  "Tocca «+ Confronta» sulle card per aggiungere location qui.":
+    "Tap «+ Compare» on the cards to add venues here.",
+  "Tabella comparativa": "Comparison table",
+  "Ogni colonna rappresenta un locale; ogni riga mostra una caratteristica o un servizio incluso.":
+    "Each column is a venue; each row is a feature or an included service.",
+  "Prezzo stimato": "Estimated price",
+  Zona: "Area",
+  "Spazio vuoto": "Blank",
+  Capacità: "Capacity",
+  "Non incluso": "Not included",
   "Il nome può avere al massimo 60 caratteri.": "The name can be at most 60 characters.",
   "Scrivi solo il nome del locale, senza link.": "Type only the venue name, with no link.",
   "Invia richiesta di disponibilità": "Send availability request",
@@ -428,6 +455,8 @@ export const DEMO_EN_UI: Record<string, string> = {
   "Chiudi la guida": "Close the guide",
   "Questa è una demo: nessuna richiesta è stata inviata al locale.":
     "This is a demo: no request was sent to the venue.",
+  "Verifichiamo la disponibilità reale di {name} per la tua data e ti scriviamo noi.":
+    "We'll check {name}'s real availability for your date and get back to you.",
   "Vuoi organizzare la tua festa davvero con VibeUp?": "Want to plan your party with VibeUp for real?",
   "Dove preferisci essere contattato?": "How would you like us to contact you?",
   "Acconsento a essere contattato da VibeUp su WhatsApp per organizzare questa festa.":

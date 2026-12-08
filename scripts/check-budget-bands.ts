@@ -47,6 +47,26 @@ check(
   formatBudgetBandsLabel(["to-1000", "over-3000"], "en"),
   "up to 1,000 € · over 3,000 €",
 );
+check(
+  "one band",
+  formatBudgetBandsLabel(["1000-2000"], "it"),
+  "1.000–2.000 €",
+);
+check(
+  "all four bands are the whole range",
+  formatBudgetBandsLabel(["to-1000", "1000-2000", "2000-3000", "over-3000"], "it"),
+  "tutte le fasce",
+);
+check(
+  "all four bands in english",
+  formatBudgetBandsLabel(["over-3000", "to-1000", "2000-3000", "1000-2000"], "en"),
+  "every range",
+);
+check(
+  "two non-adjacent middles stay split",
+  formatBudgetBandsLabel(["to-1000", "2000-3000"], "it"),
+  "fino a 1.000 € · 2.000–3.000 €",
+);
 
 check("1500 is in 1000-2000", totalMatchesBudgetBands(1500, ["1000-2000"]), true);
 check("500 is outside 1000-2000", totalMatchesBudgetBands(500, ["1000-2000"]), false);

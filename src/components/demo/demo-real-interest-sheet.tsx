@@ -30,7 +30,7 @@ export function DemoRealInterestSheet({
   guestCount: number;
   onSeeEvent: () => void;
 }) {
-  const { lang } = useDemoLanguage();
+  const { lang, t } = useDemoLanguage();
   const { criteria } = usePartyCriteria();
   const [channel, setChannel] = useState<Channel>("whatsapp");
   const [consent, setConsent] = useState(false);
@@ -63,9 +63,9 @@ export function DemoRealInterestSheet({
 
   const guests = guestCount || criteria.guestCount || 0;
   const when = dateLabel ?? (partyDate ? formatLongDate(lang, partyDate) : "");
-  const interest = lang === "en"
-    ? `We'll check ${locationName}'s real availability for your date and get back to you.`
-    : `Verifichiamo la disponibilità reale di ${locationName} per la tua data e ti scriviamo noi.`;
+  const interest = t(
+    "Verifichiamo la disponibilità reale di {name} per la tua data e ti scriviamo noi.",
+  ).replaceAll("{name}", locationName);
   const masked = channel === "whatsapp" ? phoneMasked : emailMasked;
 
   async function submit() {
@@ -136,26 +136,26 @@ export function DemoRealInterestSheet({
           <Check className="h-6 w-6" strokeWidth={3} aria-hidden />
         </div>
         <h2 id="demo-request-accepted-title" className="mt-3 text-center font-[family-name:var(--font-brand)] text-xl font-extrabold">
-          Richiesta accettata!
+          {t("Richiesta accettata!")}
         </h2>
         <p className="mt-1 break-words text-center text-[13px] text-[#A1A3AB]">
           {locationName}{when ? ` · ${when}` : ""}
         </p>
         <p className="mt-2 text-center text-xs text-[#6B6E76]">
-          Questa è una demo: nessuna richiesta è stata inviata al locale.
+          {t("Questa è una demo: nessuna richiesta è stata inviata al locale.")}
         </p>
 
         {phase === "saved" ? (
           <div className="mt-6">
             <p className="text-center font-[family-name:var(--font-brand)] text-lg font-extrabold">
-              Fatto! Ti scriveremo presto.
+              {t("Fatto! Ti scriveremo presto.")}
             </p>
             <button
               type="button"
               onClick={onSeeEvent}
               className="mt-4 flex h-[50px] w-full items-center justify-center rounded-[14px] bg-[#F091B2] font-[family-name:var(--font-brand)] text-[17px] font-bold text-[#0F1115]"
             >
-              Vedi il tuo evento
+              {t("Vedi il tuo evento")}
             </button>
           </div>
         ) : (
@@ -165,12 +165,12 @@ export function DemoRealInterestSheet({
               <img src="/demo/confy.svg" alt="" aria-hidden width={52} height={52} className="h-[52px] w-[52px] shrink-0" />
               <div className="min-w-0">
                 <p className="font-[family-name:var(--font-brand)] text-[17px] font-extrabold leading-snug">
-                  Vuoi organizzare la tua festa davvero con VibeUp?
+                  {t("Vuoi organizzare la tua festa davvero con VibeUp?")}
                 </p>
                 <p className="mt-1 text-[13px] leading-snug text-[#A1A3AB]">{interest}</p>
               </div>
             </div>
-            <p className="mt-4 text-sm font-bold">Dove preferisci essere contattato?</p>
+            <p className="mt-4 text-sm font-bold">{t("Dove preferisci essere contattato?")}</p>
             <div className="mt-2 grid grid-cols-2 gap-2">
               {(["whatsapp", "email"] as const).map((item) => {
                 const selected = channel === item;
@@ -201,19 +201,19 @@ export function DemoRealInterestSheet({
                 onChange={(event) => setConsent(event.target.checked)}
                 className="mt-0.5 h-[22px] w-[22px] shrink-0 rounded-md accent-[#3ECFCF]"
               />
-              <span>{CONSENT[channel]}</span>
+              <span>{t(CONSENT[channel])}</span>
             </label>
-            {error ? <p className="mt-2 text-center text-xs text-[#F091B2]">{error}</p> : null}
+            {error ? <p className="mt-2 text-center text-xs text-[#F091B2]">{t(error)}</p> : null}
             <button
               type="button"
               disabled={!consent || phase === "saving"}
               onClick={() => void submit()}
               className="mt-4 flex h-[50px] w-full items-center justify-center rounded-[14px] bg-[#F091B2] font-[family-name:var(--font-brand)] text-[17px] font-bold text-[#0F1115] disabled:opacity-40"
             >
-              {phase === "saving" ? "Invio in corso…" : "Sì, contattatemi"}
+              {phase === "saving" ? t("Invio in corso…") : t("Sì, contattatemi")}
             </button>
             <button type="button" onClick={onSeeEvent} className="mt-3 w-full text-center text-[15px] text-[#A1A3AB] underline">
-              No grazie, vedi il tuo evento
+              {t("No grazie, vedi il tuo evento")}
             </button>
           </>
         )}

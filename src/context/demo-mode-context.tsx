@@ -23,6 +23,7 @@ import {
   ensureSignupKnown,
   type DemoEntryIdentity,
 } from "@/lib/demo/signup-gate";
+import { clearStoredCompareSelections } from "@/context/app-state-context";
 import { forceUnlockBodyScrollIfIdle } from "@/lib/body-scroll-lock";
 import { claimDemoStep } from "@/lib/demo/steps";
 import {
@@ -107,6 +108,7 @@ export function leaveDemoForSite() {
   demoBoot = null;
   clearDemoAttemptLocalState();
   dispatchDemoLocalReset();
+  clearStoredCompareSelections();
   window.location.assign("/");
 }
 

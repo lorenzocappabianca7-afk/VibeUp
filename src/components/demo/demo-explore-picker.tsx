@@ -1,5 +1,7 @@
 "use client";
 
+import { useDemoLanguage } from "@/context/demo-language-context";
+
 /** Title and the filters the guest just chose, shown above the location list. */
 export function ExploreResultHeading({
   count,
@@ -8,10 +10,16 @@ export function ExploreResultHeading({
   count: number;
   chips: string[];
 }) {
+  const { t } = useDemoLanguage();
+  const title =
+    count === 1
+      ? t("1 location per te")
+      : t("{count} location per te").replaceAll("{count}", String(count));
+
   return (
     <div>
       <p className="text-xl font-bold tracking-tight text-primary-black">
-        {count} location per te
+        {title}
       </p>
       {chips.length > 0 ? (
         <ul className="mt-2 flex min-w-0 flex-wrap gap-2">
