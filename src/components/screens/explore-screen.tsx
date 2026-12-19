@@ -1,7 +1,10 @@
 "use client";
 
 import { DemoCustomVenueBox } from "@/components/demo/demo-custom-venue";
-import { ExploreResultHeading } from "@/components/demo/demo-explore-picker";
+import {
+  DemoPriceIncludesNote,
+  ExploreResultHeading,
+} from "@/components/demo/demo-explore-picker";
 import { CompareFavorites } from "@/components/explore/compare-favorites";
 import { PartyWizard } from "@/components/home/party-wizard";
 import { DiscountInviteBanner } from "@/components/discount-invite-banner";
@@ -1117,6 +1120,9 @@ export function ExploreScreen({
             chips={filterChips}
             onEdit={demoCanChoose ? () => setPartyEditOpen(true) : undefined}
           />
+          {demoPicking && criteria.partyServices.length > 0 ? (
+            <DemoPriceIncludesNote />
+          ) : null}
           {filteredLocations.length > 0 ? (
             <>
               {budgetSplit ? (

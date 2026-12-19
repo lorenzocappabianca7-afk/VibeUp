@@ -85,16 +85,29 @@ export const DEMO_EN_UI: Record<string, string> = {
     "The price changes between weekdays and weekends.",
   "Scegli quello che ti serve. Ti diciamo quali location lo includono già.":
     "Pick what you need. We'll show which venues already include it.",
+  "Alcune location li includono già nel prezzo. Gli altri li aggiungi a parte.":
+    "Some venues already include them in the price. You add the others separately.",
   "Se la location non li include, potrai prenotarli {brand}, con uno sconto riservato.":
     "If the venue doesn't include them, you can book them {brand}, at a reserved discount.",
+  "Quelli non inclusi li prenoti {brand}, con uno sconto riservato: non devi cercarli da solo.":
+    "The ones not included you book {brand}, with a reserved discount: no need to search on your own.",
   "con VibeUp": "with VibeUp",
+  "a parte con VibeUp": "separately with VibeUp",
   "Vedi le location →": "See the venues →",
   "✓ {name} incluso": "✓ {name} included",
   "{name} con VibeUp": "{name} with VibeUp",
   "Incluso nel prezzo": "Included in the price",
   "Da aggiungere con VibeUp": "Add with VibeUp",
+  "GIÀ NEL PREZZO": "INCLUDED IN THE PRICE",
+  "A PARTE, CON VIBEUP": "EXTRA, WITH VIBEUP",
   "✓ Incluso": "✓ Included",
   "Con VibeUp": "With VibeUp",
+  "+ A parte": "+ Extra",
+  "Il prezzo è quello della {venue} (sala e drink). I servizi con {check} sono già compresi; gli altri li aggiungi {extra}.":
+    "The price is for the {venue} (room and drinks). Services with {check} are already included; you add the others {extra}.",
+  location: "venue",
+  "prezzo location": "venue price",
+  "prezzo location · {n} ospiti": "venue price · {n} guests",
   "Ti mostriamo solo le location che li hanno già compresi.":
     "We'll only show venues that already include them.",
   Incluso: "Included",
@@ -398,6 +411,8 @@ export const DEMO_EN_UI: Record<string, string> = {
   "Ogni colonna rappresenta un locale; ogni riga mostra una caratteristica o un servizio incluso.":
     "Each column is a venue; each row is a feature or an included service.",
   "Prezzo stimato": "Estimated price",
+  "Prezzo location": "Venue price",
+  Prezzo: "Price",
   Zona: "Area",
   "Spazio vuoto": "Blank",
   Capacità: "Capacity",

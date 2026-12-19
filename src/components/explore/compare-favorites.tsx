@@ -118,8 +118,18 @@ export const CompareFavorites = memo(function CompareFavorites({
                 {t("Dettagli principali")}
               </th>
             </tr>
+            {isDemoMode ? (
+              <tr>
+                <th
+                  colSpan={locations.length + 1}
+                  className="px-1.5 pb-0 pt-2 text-left text-[10px] font-black uppercase tracking-[0.12em] text-primary-black/55 sm:px-3 sm:text-[11px] sm:tracking-[0.18em]"
+                >
+                  {t("Prezzo location")}
+                </th>
+              </tr>
+            ) : null}
             <CompareRow
-              label={t("Prezzo stimato")}
+              label={isDemoMode ? t("Prezzo") : t("Prezzo stimato")}
               locations={locations}
               renderValue={(loc) => {
                 const price = getFilteredLocationPricePresentation(
@@ -178,7 +188,7 @@ export const CompareFavorites = memo(function CompareFavorites({
                         </span>
                       ) : (
                         <span className="block break-words text-[11px] font-bold leading-tight text-[#F091B2]">
-                          {t("Con VibeUp")}
+                          {t("+ A parte")}
                         </span>
                       )}
                     </td>

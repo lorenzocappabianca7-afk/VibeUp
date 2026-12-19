@@ -258,7 +258,7 @@ export function PartyWizard({ open, onClose, startStep = null }: PartyWizardProp
               ) : null}
               {step === "services" && isDemoMode ? (
                 <p className="mt-1 text-[14px] leading-snug text-[#A1A3AB]">
-                  {t("Scegli quello che ti serve. Ti diciamo quali location lo includono già.")}
+                  {t("Alcune location li includono già nel prezzo. Gli altri li aggiungi a parte.")}
                 </p>
               ) : step === "services" ? (
                 <p className="mt-1 text-sm text-primary-black/55">
@@ -744,7 +744,7 @@ function ServicesStep({
 
   if (demo) {
     const note = t(
-      "Se la location non li include, potrai prenotarli {brand}, con uno sconto riservato.",
+      "Quelli non inclusi li prenoti {brand}, con uno sconto riservato: non devi cercarli da solo.",
     );
     const [noteBefore, noteAfter] = note.split("{brand}");
     return (
@@ -786,7 +786,7 @@ function ServicesStep({
           <Gift className="mt-0.5 h-5 w-5 shrink-0 text-[#3ECFCF]" aria-hidden />
           <p className="text-[13px] leading-snug text-[#A1A3AB]">
             {noteBefore}
-            <span className="font-bold text-white">{t("con VibeUp")}</span>
+            <span className="font-bold text-white">{t("a parte con VibeUp")}</span>
             {noteAfter}
           </p>
         </div>

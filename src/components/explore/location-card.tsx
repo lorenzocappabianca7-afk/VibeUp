@@ -276,7 +276,7 @@ export const LocationCard = memo(function LocationCard({
 
       {openDetail ? (
         <SoftNavLink href={href} className="block p-4">
-          <CardSummary subtitle={subtitle} name={location.name} price={price.price} detail={price.detail} badges={serviceBadges} budgetTag={budgetTag} demoBadges={isDemoMode} />
+          <CardSummary subtitle={subtitle} name={location.name} price={price.price} detail={price.detail} badges={serviceBadges} budgetTag={budgetTag} demoBadges={isDemoMode} demoPriceLayout={isDemoMode && footerActions} guestCount={criteria.guestCount} />
         </SoftNavLink>
       ) : (
         <div
@@ -285,12 +285,12 @@ export const LocationCard = memo(function LocationCard({
           onPointerMove={selectOnTap ? trackPointer : undefined}
           onClick={selectOnTap ? selectFromTap : undefined}
         >
-          <CardSummary subtitle={subtitle} name={location.name} price={price.price} detail={price.detail} badges={serviceBadges} budgetTag={budgetTag} demoBadges={isDemoMode} />
+          <CardSummary subtitle={subtitle} name={location.name} price={price.price} detail={price.detail} badges={serviceBadges} budgetTag={budgetTag} demoBadges={isDemoMode} demoPriceLayout={isDemoMode && footerActions} guestCount={criteria.guestCount} />
         </div>
       )}
 
       {footerActions ? (
-        <div className="flex gap-2 px-4 pb-4">
+        <div className="flex min-w-0 gap-2 px-3 pb-4 min-[360px]:px-4">
           <button
             type="button"
             onClick={(event) => {
@@ -300,8 +300,8 @@ export const LocationCard = memo(function LocationCard({
             aria-pressed={isCompareSelected}
             className={cn(
               isDemoMode
-                ? `${DEMO_SECONDARY_BUTTON} h-11 flex-1 px-2 text-sm`
-                : "flex h-11 flex-1 items-center justify-center rounded-2xl border px-2 text-sm font-bold",
+                ? `${DEMO_SECONDARY_BUTTON} h-11 min-w-0 flex-1 px-1.5 text-[13px] leading-tight min-[360px]:px-2 min-[360px]:text-sm`
+                : "flex h-11 min-w-0 flex-1 items-center justify-center rounded-2xl border px-2 text-sm font-bold",
               !isDemoMode &&
                 (isCompareSelected
                   ? "border-brand-teal text-brand-teal"
@@ -321,10 +321,10 @@ export const LocationCard = memo(function LocationCard({
             className={cn(
               isDemoMode
                 ? isFavorite
-                  ? `${DEMO_SECONDARY_BUTTON} h-11 flex-1 bg-[#3ECFCF]/15 px-2 text-sm`
-                  : `${DEMO_PRIMARY_BUTTON} h-11 flex-1 px-2 text-sm`
+                  ? `${DEMO_SECONDARY_BUTTON} h-11 min-w-0 flex-1 bg-[#3ECFCF]/15 px-1.5 text-[13px] leading-tight min-[360px]:px-2 min-[360px]:text-sm`
+                  : `${DEMO_PRIMARY_BUTTON} h-11 min-w-0 flex-1 px-1.5 text-[13px] leading-tight min-[360px]:px-2 min-[360px]:text-sm`
                 : cn(
-                    "flex h-11 flex-1 items-center justify-center rounded-2xl px-2 text-sm font-bold",
+                    "flex h-11 min-w-0 flex-1 items-center justify-center rounded-2xl px-2 text-sm font-bold",
                     isFavorite
                       ? "border border-brand-teal bg-brand-teal/15 text-brand-teal"
                       : "bg-[#F5F5F7] text-[#0F1115]",
@@ -471,6 +471,8 @@ function CardSummary({
   badges = [],
   budgetTag = null,
   demoBadges = false,
+  demoPriceLayout = false,
+  guestCount = null,
 }: {
   name: string;
   subtitle: string;
@@ -480,11 +482,18 @@ function CardSummary({
   budgetTag?: { tone: "in" | "over"; label: string } | null;
   /** Demo: selected-service chips sit under the price and wrap. */
   demoBadges?: boolean;
+  /** Demo Esplora: larger venue price, with the over-budget note beside it. */
+  demoPriceLayout?: boolean;
+  guestCount?: number | null;
 }) {
   const { t } = useDemoLanguage();
   const guestDetail = translatePreviewDetail(detail, t);
   const includedBadges = badges.filter((badge) => badge.included);
   const missingBadges = badges.filter((badge) => !badge.included);
+  const venuePriceCaption =
+    typeof guestCount === "number" && Number.isFinite(guestCount) && guestCount >= 1
+      ? t("prezzo location · {n} ospiti").replaceAll("{n}", String(guestCount))
+      : t("prezzo location");
   const badgeList =
     !demoBadges && badges.length > 0 ? (
       <ul className="mt-2 flex flex-wrap gap-1.5">
@@ -508,14 +517,14 @@ function CardSummary({
       <div className="mt-2 space-y-2">
         {includedBadges.length > 0 ? (
           <div>
-            <p className="text-[11px] font-semibold leading-tight text-[#A1A3AB]">
-              {t("Incluso nel prezzo")}
+            <p className="text-[10px] font-semibold uppercase tracking-[0.08em] leading-tight text-[#A1A3AB]">
+              {t("GIÀ NEL PREZZO")}
             </p>
             <ul className="mt-1 flex flex-wrap gap-1.5">
               {includedBadges.map((badge) => (
                 <li
                   key={badge.id}
-                  className="rounded-full bg-[#12262A] px-2 py-0.5 text-[11px] font-semibold leading-tight text-[#3ECFCF]"
+                  className="max-w-full break-words rounded-full bg-[#12262A] px-2 py-0.5 text-[11px] font-semibold leading-tight text-[#3ECFCF]"
                 >
                   ✓ {badge.label}
                 </li>
@@ -525,16 +534,16 @@ function CardSummary({
         ) : null}
         {missingBadges.length > 0 ? (
           <div>
-            <p className="text-[11px] font-semibold leading-tight text-[#A1A3AB]">
-              {t("Da aggiungere con VibeUp")}
+            <p className="text-[10px] font-semibold uppercase tracking-[0.08em] leading-tight text-[#A1A3AB]">
+              {t("A PARTE, CON VIBEUP")}
             </p>
             <ul className="mt-1 flex flex-wrap gap-1.5">
               {missingBadges.map((badge) => (
                 <li
                   key={badge.id}
-                  className="rounded-full bg-[#22191D] px-2 py-0.5 text-[11px] font-semibold leading-tight text-[#F091B2]"
+                  className="max-w-full break-words rounded-full bg-[#22191D] px-2 py-0.5 text-[11px] font-semibold leading-tight text-[#F091B2]"
                 >
-                  {badge.label}
+                  + {badge.label}
                 </li>
               ))}
             </ul>
@@ -542,6 +551,39 @@ function CardSummary({
         ) : null}
       </div>
     ) : null;
+
+  if (demoPriceLayout) {
+    return (
+      <div className="min-w-0">
+        {budgetTag?.tone === "in" ? (
+          <p className="mb-1 text-[10px] font-black uppercase tracking-[0.14em] text-brand-teal">
+            {budgetTag.label}
+          </p>
+        ) : null}
+        <h3 className="truncate font-semibold text-primary-black">{name}</h3>
+        {subtitle ? (
+          <p className="mt-0.5 flex min-w-0 items-center gap-1 text-xs text-primary-black/50">
+            <MapPin className="h-3 w-3 shrink-0" aria-hidden />
+            <span className="truncate">{subtitle}</span>
+          </p>
+        ) : null}
+        <div className="mt-2 flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1">
+          <span className="min-w-0 break-words font-[family-name:var(--font-brand)] text-[22px] font-extrabold leading-none text-primary-black">
+            {price}
+          </span>
+          {budgetTag?.tone === "over" ? (
+            <span className="min-w-0 break-words text-[11px] font-semibold leading-tight text-[#A1A3AB]">
+              {budgetTag.label}
+            </span>
+          ) : null}
+        </div>
+        <p className="mt-1 text-[12px] leading-snug text-[#A1A3AB]">
+          {venuePriceCaption}
+        </p>
+        {demoServiceBlock}
+      </div>
+    );
+  }
 
   return (
     <div>
