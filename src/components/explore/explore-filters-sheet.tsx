@@ -906,9 +906,10 @@ export function ExploreFiltersSheet({
             </legend>
             <GuestCountStepper
               value={draftFilters.guestCount}
-              onChange={(guestCount) =>
-                updateFilter("guestCount", guestCount)
-              }
+              onChange={(guestCount) => {
+                if (guestCount == null) return;
+                updateFilter("guestCount", guestCount);
+              }}
             />
             <p className="mt-2 text-xs text-primary-black/50">
               Mostra location con capienza da{" "}

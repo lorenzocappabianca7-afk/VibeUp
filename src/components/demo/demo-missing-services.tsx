@@ -1,8 +1,11 @@
 "use client";
 
+import { DemoRealInterestSheet } from "@/components/demo/demo-real-interest-sheet";
 import { useAppState } from "@/context/app-state-context";
 import { useDemoLanguage } from "@/context/demo-language-context";
 import { useDemoMode } from "@/context/demo-mode-context";
+import { usePartyCriteria } from "@/context/party-criteria-context";
+import { demoFallbackEventDate } from "@/lib/demo/book";
 import {
   readDemoAddedService,
   writeDemoAddedService,
@@ -13,6 +16,7 @@ import { partyServiceLabel } from "@/lib/included-party-services";
 import { demoMissingServiceIds } from "@/lib/demo/missing-services";
 import { cn } from "@/lib/utils";
 import type { PartyServicePick } from "@/types/party-criteria";
+import { EXPLORE_GUEST_MIN } from "@/types/location";
 import {
   Cake,
   Camera,
@@ -188,6 +192,7 @@ export function DemoMissingServices({
       {openKind ? (
         <DemoSupplierSheet
           kind={openKind}
+          locationId={locationId}
           onClose={() => setOpenKind(null)}
           onAdded={(row) => {
             setAdded(row);
@@ -201,15 +206,18 @@ export function DemoMissingServices({
 
 function DemoSupplierSheet({
   kind,
+  locationId,
   onClose,
   onAdded,
 }: {
   kind: PartyServicePick;
+  locationId: string | null;
   onClose: () => void;
   onAdded: (row: DemoAddedService) => void;
 }) {
-  const { lang } = useDemoLanguage();
+  const { lang, t } = useDemoLanguage();
   const { session } = useDemoMode();
+  const { criteria } = usePartyCriteria();
   const suppliers = demoSuppliersFor(kind);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [phase, setPhase] = useState<"pick" | "saving" | "saved">("pick");
@@ -233,14 +241,30 @@ function DemoSupplierSheet({
       writeDemoAddedService(row);
       setSavedName(supplier.name);
       setPhase("saved");
-    }, 1000);
+    }, 600);
   }
 
   if (typeof document === "undefined") return null;
 
+  if (phase === "saved") {
+    return (
+      <DemoRealInterestSheet
+        locationName={savedName}
+        locationId={locationId ?? ""}
+        partyDate={criteria.dates[0] ?? criteria.dateFrom ?? demoFallbackEventDate()}
+        guestCount={criteria.guestCount ?? EXPLORE_GUEST_MIN}
+        onSeeEvent={() => {
+          const row = session ? readDemoAddedService(session.id) : null;
+          if (row) onAdded(row);
+          else onClose();
+        }}
+      />
+    );
+  }
+
   return createPortal(
     <div className="fixed inset-0 z-[80] flex items-end justify-center" data-overlay-open="true">
-      <button type="button" className="absolute inset-0 bg-black/50" aria-label={lang === "en" ? "Close" : "Chiudi"} onClick={phase === "saving" ? undefined : onClose} />
+      <button type="button" className="absolute inset-0 bg-black/50" aria-label={t("Chiudi")} onClick={phase === "saving" ? undefined : onClose} />
       <div
         className="relative max-h-[92dvh] w-full max-w-md overflow-y-auto overflow-x-hidden rounded-t-3xl border-t border-[#2A2C33] bg-[#1A1C21] px-5 pt-2.5 text-[#F5F5F7]"
         style={{ paddingBottom: "calc(1.75rem + env(safe-area-inset-bottom, 0px))" }}
@@ -249,40 +273,12 @@ function DemoSupplierSheet({
         aria-labelledby="demo-supplier-title"
       >
         <div className="mx-auto mb-4 h-[5px] w-9 rounded-full bg-[#3A3C44]" />
-        {phase === "saved" ? (
-          <div>
-            <div className="vu-demo-check-pop mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-[#3ECFCF] text-[#0F1115]">
-              <Check className="h-6 w-6" strokeWidth={3} aria-hidden />
-            </div>
-            <h2 id="demo-supplier-title" className="mt-3 text-center font-[family-name:var(--font-brand)] text-xl font-extrabold leading-snug">
-              {lang === "en"
-                ? `Request accepted! ${savedName} will be at your party.`
-                : `Richiesta accettata! ${savedName} sarà alla tua festa.`}
-            </h2>
-            <p className="mt-2 text-center text-[13px] text-[#6B6E76]">
-              {lang === "en"
-                ? "This is a demo: no request was sent."
-                : "Questa è una demo: nessuna richiesta è stata inviata."}
-            </p>
-            <button
-              type="button"
-              onClick={() => {
-                const row = session ? readDemoAddedService(session.id) : null;
-                if (row) onAdded(row);
-                else onClose();
-              }}
-              className="mt-5 flex h-[50px] w-full items-center justify-center rounded-[14px] bg-[#F091B2] px-3 text-center text-[15px] font-bold text-[#0F1115]"
-            >
-              {lang === "en" ? "Back to your event" : "Torna al tuo evento"}
-            </button>
-          </div>
-        ) : (
           <>
             <h2 id="demo-supplier-title" className="font-[family-name:var(--font-brand)] text-xl font-extrabold">
               {partyServiceLabel(kind, lang)}
             </h2>
             <p className="mt-1 text-[13px] text-[#A1A3AB]">
-              {lang === "en" ? "Pick one sample supplier." : "Scegli un fornitore di esempio."}
+              {t("Scegli un fornitore di esempio.")}
             </p>
             <ul className="mt-4 space-y-2">
               {suppliers.map((supplier) => {
@@ -313,7 +309,7 @@ function DemoSupplierSheet({
                         <span className="flex flex-wrap items-center gap-2">
                           <span className="font-bold">{supplier.name}</span>
                           <span className="rounded-full bg-white/10 px-2 py-0.5 text-[10px] font-semibold text-[#A1A3AB]">
-                            {lang === "en" ? "Demo example" : "Esempio demo"}
+                            {t("Esempio demo")}
                           </span>
                         </span>
                         <span className="mt-1 block text-[13px] leading-snug text-[#A1A3AB]">
@@ -348,15 +344,12 @@ function DemoSupplierSheet({
               >
                 {phase === "saving" ? (
                   <Loader2 className="vu-demo-spin h-5 w-5 animate-spin motion-reduce:animate-none" aria-hidden />
-                ) : lang === "en" ? (
-                  "Send request for your event"
                 ) : (
-                  "Invia richiesta per il tuo evento"
+                  t("Invia richiesta per il tuo evento")
                 )}
               </button>
             ) : null}
           </>
-        )}
       </div>
     </div>,
     document.body,

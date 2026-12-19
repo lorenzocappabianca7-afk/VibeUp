@@ -1,18 +1,17 @@
 import {
   estimateLocationFilteredCostRange,
-  resolvePreviewGuestCount,
 } from "@/lib/location-preview-price";
 import type { PreviewPriceLocation } from "@/lib/location-preview-price";
 import {
   budgetDistanceTotal,
-  budgetOverageTotal,
+  budgetOverageAboveSelectedMax,
   totalMatchesBudgetBands,
   type PartyCriteria,
 } from "@/types/party-criteria";
 
 export interface BudgetGroups<T> {
   inBudget: T[];
-  overBudget: Array<{ location: T; overagePerHead: number }>;
+  overBudget: Array<{ location: T; overageTotal: number }>;
 }
 
 /**
@@ -26,10 +25,9 @@ export function splitLocationsByBudget<T extends PreviewPriceLocation>(
 ): BudgetGroups<T> | null {
   const bands = criteria.budgetBands;
   if (!bands || bands.length === 0) return null;
-  const guests = Math.max(1, resolvePreviewGuestCount(criteria));
 
   const inBudget: T[] = [];
-  const outside: Array<{ location: T; overagePerHead: number; distance: number; index: number }> = [];
+  const outside: Array<{ location: T; overageTotal: number; distance: number; index: number }> = [];
   locations.forEach((location, index) => {
     const total = estimateLocationFilteredCostRange(location, criteria).min;
     if (totalMatchesBudgetBands(total, bands)) {
@@ -38,7 +36,7 @@ export function splitLocationsByBudget<T extends PreviewPriceLocation>(
     }
     outside.push({
       location,
-      overagePerHead: budgetOverageTotal(total, bands) / guests,
+      overageTotal: budgetOverageAboveSelectedMax(total, bands),
       distance: budgetDistanceTotal(total, bands),
       index,
     });
@@ -46,15 +44,15 @@ export function splitLocationsByBudget<T extends PreviewPriceLocation>(
   outside.sort((left, right) => left.distance - right.distance || left.index - right.index);
   return {
     inBudget,
-    overBudget: outside.map(({ location, overagePerHead }) => ({
+    overBudget: outside.map(({ location, overageTotal }) => ({
       location,
-      overagePerHead,
+      overageTotal,
     })),
   };
 }
 
 /** Whole euros, and at least 1 when the venue is actually over the ceiling. */
-export function roundedOverageEuros(overagePerHead: number) {
-  const rounded = Math.round(overagePerHead);
+export function roundedOverageEuros(overageTotal: number) {
+  const rounded = Math.round(overageTotal);
   return rounded < 1 ? 1 : rounded;
 }

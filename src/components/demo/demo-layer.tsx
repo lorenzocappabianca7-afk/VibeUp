@@ -4,8 +4,10 @@ import { DemoLanguageSwitch } from "@/components/demo/demo-language-switch";
 import { DemoLanding } from "@/components/demo/demo-landing";
 import { useLocale } from "@/context/locale-context";
 import { leaveDemoForSite, useDemoMode } from "@/context/demo-mode-context";
+import { useBodyScrollLock } from "@/lib/body-scroll-lock";
 import { usePathname } from "next/navigation";
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 
 /**
  * When the demo cookie is off this is a pass-through.
@@ -47,23 +49,75 @@ export function DemoLayer({ children }: { children: ReactNode }) {
 
 function DemoExitControl() {
   const { t } = useLocale();
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  useBodyScrollLock(confirmOpen);
+
   return (
-    <div
-      className="fixed inset-x-0 top-0 z-[75] flex items-center justify-between bg-background px-3"
-      style={{
-        height: "calc(env(safe-area-inset-top, 0px) + 2.75rem)",
-        paddingTop: "env(safe-area-inset-top, 0px)",
-      }}
-    >
-      <DemoLanguageSwitch />
-      <button
-        type="button"
-        onClick={() => leaveDemoForSite()}
-        className="rounded-full px-2 py-1 text-[11px] font-medium text-primary-black/55"
+    <>
+      <div
+        className="fixed inset-x-0 top-0 z-[75] flex items-center justify-between bg-background px-3"
+        style={{
+          height: "calc(env(safe-area-inset-top, 0px) + 2.75rem)",
+          paddingTop: "env(safe-area-inset-top, 0px)",
+        }}
       >
-        {t("Esci dalla demo")}
-      </button>
-    </div>
+        <DemoLanguageSwitch />
+        <button
+          type="button"
+          onClick={() => setConfirmOpen(true)}
+          className="rounded-full px-2 py-1 text-[11px] font-medium text-primary-black/55"
+        >
+          {t("Esci dalla demo")}
+        </button>
+      </div>
+      {confirmOpen && typeof document !== "undefined"
+        ? createPortal(
+            <div
+              className="fixed inset-0 z-[90] flex items-end justify-center"
+              data-overlay-open="true"
+            >
+              <button
+                type="button"
+                className="absolute inset-0 bg-black/50"
+                aria-label={t("Resta")}
+                onClick={() => setConfirmOpen(false)}
+              />
+              <div
+                className="relative w-full max-w-md rounded-t-3xl border-t border-[#2A2C33] bg-[#1A1C21] px-5 pt-2.5 text-[#F5F5F7]"
+                style={{
+                  paddingBottom: "calc(1.25rem + env(safe-area-inset-bottom, 0px))",
+                }}
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="demo-exit-title"
+              >
+                <div className="mx-auto mb-4 h-[5px] w-9 rounded-full bg-[#3A3C44]" />
+                <h2
+                  id="demo-exit-title"
+                  className="text-center font-[family-name:var(--font-brand)] text-xl font-extrabold"
+                >
+                  {t("Vuoi uscire dalla demo?")}
+                </h2>
+                <button
+                  type="button"
+                  onClick={() => setConfirmOpen(false)}
+                  className="mt-5 flex h-[50px] w-full items-center justify-center rounded-[14px] bg-[#F091B2] text-[17px] font-bold text-[#0F1115]"
+                >
+                  {t("Resta")}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => leaveDemoForSite()}
+                  className="mt-3 flex h-[50px] w-full items-center justify-center rounded-[14px] border border-[#3ECFCF] text-[17px] font-bold text-[#3ECFCF]"
+                >
+                  {t("Esci")}
+                </button>
+              </div>
+            </div>,
+            document.body,
+          )
+        : null}
+    </>
   );
 }
 

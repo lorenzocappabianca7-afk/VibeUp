@@ -1130,7 +1130,7 @@ export function ExploreScreen({
                         </h2>
                       ) : null}
                       <ul className="grid min-w-0 gap-4 md:grid-cols-2 lg:grid-cols-3">
-                        {budgetSplit.overBudget.map(({ location, overagePerHead }) => (
+                        {budgetSplit.overBudget.map(({ location, overageTotal }) => (
                           <li key={location.id} className="min-w-0 h-full">
                             <LocationCard
                               location={location}
@@ -1147,14 +1147,14 @@ export function ExploreScreen({
                               href={locationHrefById.get(location.id)}
                               selectOnTap={demoPicking}
                               budgetTag={
-                                overagePerHead > 0.009
+                                overageTotal > 0.009
                                   ? {
                                       tone: "over",
-                                      label: t("+{amount} €/testa").replaceAll(
+                                      label: t("+{amount} € sul tuo budget").replaceAll(
                                         "{amount}",
                                         new Intl.NumberFormat(lang === "en" ? "en-GB" : "it-IT", {
                                           maximumFractionDigits: 0,
-                                        }).format(roundedOverageEuros(overagePerHead)),
+                                        }).format(roundedOverageEuros(overageTotal)),
                                       ),
                                     }
                                   : null

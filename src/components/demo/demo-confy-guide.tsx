@@ -64,8 +64,8 @@ function useConfyRevealed() {
 
 const STEPS = [
   {
-    title: "Ciao! Sono Marlon",
-    body: "Iniziamo da qui: tocca «Crea la tua festa» e dimmi data e invitati. Il resto si sblocca dopo!",
+    title: "Ciao, sono Marlon!",
+    body: "Tocca «Crea la tua festa»: ti chiedo data, invitati, budget e servizi.",
   },
   {
     title: "Ottimo!",
@@ -274,10 +274,10 @@ export function DemoConfyGuide() {
   const raised =
     clearance === "compare"
       ? "13rem"
-      : step === 5
+      : step === 5 || step === 4
         ? "16rem"
         : step === 3
-          ? "11.25rem"
+          ? "13.75rem"
           : "5.4rem";
   const guideOpen =
     isDemoMode &&

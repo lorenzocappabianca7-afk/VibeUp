@@ -35,6 +35,7 @@ import {
   type PartyServicePick,
 } from "@/types/party-criteria";
 import {
+  EXPLORE_GUEST_MAX,
   EXPLORE_GUEST_MIN,
 } from "@/types/location";
 import { Cake, Calendar, Camera, Check, ChevronDown, Disc3, Gift, Info, Minus, Plus, ShieldCheck, UtensilsCrossed, X } from "lucide-react";
@@ -124,8 +125,6 @@ export function PartyWizard({ open, onClose, startStep = null }: PartyWizardProp
   const safeIndex = Math.min(stepIndex, steps.length - 1);
   const step = steps[safeIndex];
   const isLast = safeIndex === steps.length - 1;
-  const budgetBlocked = isDemoMode && step === "budget" && criteria.budgetBands.length === 0;
-
   if (!open || typeof document === "undefined") return null;
 
   function patch(partial: Partial<PartyCriteria>) {
@@ -139,17 +138,38 @@ export function PartyWizard({ open, onClose, startStep = null }: PartyWizardProp
       return;
     }
 
+    let nextGuests = criteria.guestCount;
     if (step === "guests") {
-      guestsRef.current?.commit();
+      const committed = guestsRef.current?.commit();
+      nextGuests = committed === undefined ? criteria.guestCount : committed;
+      if (
+        isDemoMode &&
+        (nextGuests == null ||
+          nextGuests < EXPLORE_GUEST_MIN ||
+          nextGuests > EXPLORE_GUEST_MAX)
+      ) {
+        setStepError("Inserisci un numero tra 10 e 300.");
+        return;
+      }
     }
 
     if (step === "budget" && isDemoMode && criteria.budgetBands.length === 0) {
+      setStepError("Scegli almeno una fascia.");
       return;
     }
 
     if (isLast) {
       if (criteria.dates.length === 0) {
         setStepError("Scegli almeno una data per continuare.");
+        return;
+      }
+      if (
+        isDemoMode &&
+        (criteria.guestCount == null ||
+          criteria.guestCount < EXPLORE_GUEST_MIN ||
+          criteria.guestCount > EXPLORE_GUEST_MAX)
+      ) {
+        setStepError("Inserisci un numero tra 10 e 300.");
         return;
       }
       const finalized = normalizePartyCriteria({
@@ -277,10 +297,17 @@ export function PartyWizard({ open, onClose, startStep = null }: PartyWizardProp
                 criteria={criteria}
                 onChange={patch}
                 stepperRef={guestsRef}
+                demo={isDemoMode}
+                error={isDemoMode ? stepError : null}
               />
             ) : null}
             {step === "budget" ? (
-              <BudgetStep criteria={criteria} onChange={patch} demo={isDemoMode} />
+              <BudgetStep
+                criteria={criteria}
+                onChange={patch}
+                demo={isDemoMode}
+                error={isDemoMode ? stepError : null}
+              />
             ) : null}
             {step === "drinks" ? (
               <DrinksStep criteria={criteria} onChange={patch} />
@@ -297,7 +324,11 @@ export function PartyWizard({ open, onClose, startStep = null }: PartyWizardProp
             paddingBottom: "calc(0.75rem + env(safe-area-inset-bottom, 0px))",
           }}
         >
-          {stepError ? (
+          {stepError &&
+          !(
+            isDemoMode &&
+            (step === "guests" || step === "budget")
+          ) ? (
             <p className="mb-2 text-xs font-semibold text-brand-pink">
               {t(stepError)}
             </p>
@@ -342,7 +373,6 @@ export function PartyWizard({ open, onClose, startStep = null }: PartyWizardProp
               <button
                 type="button"
                 onClick={next}
-                disabled={budgetBlocked}
                 className={cn(
                   "rounded-2xl bg-brand-pink font-bold text-[#0F1115] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:opacity-40",
                   step === "services"
@@ -448,6 +478,11 @@ function DateStep({
           ) : null}
         </>
       ) : null}
+      {dates.length > 1 ? (
+        <p className="mt-2 text-xs font-semibold leading-relaxed text-primary-black/60">
+          {t("Per la richiesta useremo la prima data.")}
+        </p>
+      ) : null}
       {dates.length > 0 && (
         <button
           type="button"
@@ -469,21 +504,35 @@ function GuestsStep({
   criteria,
   onChange,
   stepperRef,
+  demo = false,
+  error = null,
 }: {
   criteria: PartyCriteria;
   onChange: (partial: Partial<PartyCriteria>) => void;
   stepperRef: Ref<GuestCountStepperHandle>;
+  demo?: boolean;
+  error?: string | null;
 }) {
-  const guestCount = criteria.guestCount ?? EXPLORE_GUEST_MIN;
+  const { t } = useDemoLanguage();
+  const guestCount = demo
+    ? criteria.guestCount
+    : (criteria.guestCount ?? EXPLORE_GUEST_MIN);
 
   return (
     <fieldset>
       <GuestCountStepper
         ref={stepperRef}
         showHeading={false}
+        allowEmpty={demo}
+        placeholder={demo ? t("Es. 80") : undefined}
         value={guestCount}
         onChange={(next) => onChange({ guestCount: next })}
       />
+      {error ? (
+        <p className="mt-2 text-xs font-semibold leading-relaxed text-brand-pink">
+          {t(error)}
+        </p>
+      ) : null}
     </fieldset>
   );
 }
@@ -598,10 +647,12 @@ function BudgetStep({
   criteria,
   onChange,
   demo = false,
+  error = null,
 }: {
   criteria: PartyCriteria;
   onChange: (partial: Partial<PartyCriteria>) => void;
   demo?: boolean;
+  error?: string | null;
 }) {
   const { t } = useDemoLanguage();
   const selected = new Set(criteria.budgetBands);
@@ -645,6 +696,11 @@ function BudgetStep({
       <p className="mt-3 text-xs text-primary-black/50">
         {t("Il prezzo cambia tra feriale e weekend.")}
       </p>
+      {error ? (
+        <p className="mt-2 text-xs font-semibold leading-relaxed text-brand-pink">
+          {t(error)}
+        </p>
+      ) : null}
     </fieldset>
   );
 }

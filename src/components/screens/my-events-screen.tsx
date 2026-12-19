@@ -249,7 +249,7 @@ export const MyEventsScreen = memo(function MyEventsScreen({
     updateEventSiae,
     toggleEventChecklistItem,
   } = useAppState();
-  const { lang } = useDemoLanguage();
+  const { lang, t } = useDemoLanguage();
   const { isDemoMode } = useDemoMode();
   const isAdminCatalog = canAccessAdminCatalog(
     currentUser.email,
@@ -528,8 +528,7 @@ export const MyEventsScreen = memo(function MyEventsScreen({
         <section className="min-w-0 space-y-4">
           {isDemoMode ? (
             <p className="text-lg font-semibold leading-snug text-primary-black">
-              Qui visualizzerai il tuo evento una volta che il gestore avrà
-              confermato la disponibilità.
+              {t("Ecco il riepilogo della tua festa di prova.")}
             </p>
           ) : null}
           <h2 className="text-base font-semibold text-primary-black">
@@ -692,7 +691,7 @@ export const ExpandedEventCard = memo(function ExpandedEventCard({
                   {event.title}
                 </HardNavLink>
               )}
-              {isAdminPreviewEventId(event.id) ? null : (
+              {isAdminPreviewEventId(event.id) || isDemoMode ? null : (
               <button
                 type="button"
                 onClick={() => {
@@ -957,7 +956,7 @@ export const ExpandedEventCard = memo(function ExpandedEventCard({
             Pannello di riferimento: così lo vedono gli organizzatori dopo la
             {ONLINE_PAYMENTS_ENABLED ? " caparra" : " conferma"}.
           </p>
-        ) : confirmDelete ? (
+        ) : isDemoMode ? null : confirmDelete ? (
           <div className="flex w-full max-w-sm flex-col items-center gap-2 rounded-xl bg-white/5 px-3 py-2.5 ring-1 ring-white/10">
             <p className="text-center text-xs text-primary-black/70">
               Eliminare “{event.title}”? L’azione non si può annullare.

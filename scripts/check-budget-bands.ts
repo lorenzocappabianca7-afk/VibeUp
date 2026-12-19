@@ -3,6 +3,7 @@
  */
 import { formatBudgetBandsLabel } from "../src/lib/demo/budget-label.ts";
 import {
+  budgetOverageAboveSelectedMax,
   budgetOverageTotal,
   mergeBudgetBandSpans,
   normalizePartyCriteria,
@@ -87,6 +88,21 @@ check("1000 sits on the next band", totalMatchesBudgetBands(1000, ["1000-2000"])
 check("3000 sits on oltre", totalMatchesBudgetBands(3000, ["over-3000"]), true);
 check("overage above 2000", budgetOverageTotal(2500, ["1000-2000"]), 500);
 check("a cheaper venue is not over", budgetOverageTotal(500, ["1000-2000"]), 0);
+check(
+  "overage uses the highest selected ceiling",
+  budgetOverageAboveSelectedMax(2500, ["to-1000", "1000-2000"]),
+  500,
+);
+check(
+  "a gap below the highest ceiling is not over the max",
+  budgetOverageAboveSelectedMax(1500, ["to-1000", "2000-3000"]),
+  0,
+);
+check(
+  "an open top band has no ceiling overage",
+  budgetOverageAboveSelectedMax(4000, ["over-3000"]),
+  0,
+);
 
 const picked = normalizePartyCriteria({
   budgetBands: ["to-1000", "over-3000"],

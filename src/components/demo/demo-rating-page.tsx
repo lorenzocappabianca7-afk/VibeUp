@@ -4,11 +4,8 @@ import { Button } from "@/components/ui/button";
 import { DemoBookingSpeedCard } from "@/components/demo/demo-booking-speed-card";
 import { useDemoMode } from "@/context/demo-mode-context";
 import { scrollDemoPageToTop } from "@/lib/demo/scroll-top";
-import { pushHomeHref } from "@/lib/home-navigation";
-import { withDemoShell } from "@/lib/demo/shell";
 import { APP_SHELL_WIDTH_CLASS, cn } from "@/lib/utils";
 import { Star } from "lucide-react";
-import { useRouter } from "next/navigation";
 import { useLayoutEffect, useState } from "react";
 
 export function DemoRatingPage() {
@@ -19,7 +16,6 @@ export function DemoRatingPage() {
     completeDemoSession,
     landingState,
   } = useDemoMode();
-  const router = useRouter();
   const [rating, setRating] = useState<number | null>(null);
   const [hoverRating, setHoverRating] = useState<number | null>(null);
   const [wouldUse, setWouldUse] = useState<boolean | null>(null);
@@ -63,15 +59,7 @@ export function DemoRatingPage() {
         "mx-auto min-h-dvh px-6 py-10",
       )}
     >
-      <button
-        type="button"
-        onClick={() => pushHomeHref(router, withDemoShell("/?tab=explore", true))}
-        className="text-xs font-bold text-primary-black/45"
-      >
-        ← Torna a Esplora
-      </button>
-
-      <h1 className="mt-6 text-2xl font-bold text-primary-black">
+      <h1 className="text-2xl font-bold text-primary-black">
         Com’è andata?
       </h1>
       <p className="mt-2 text-sm text-primary-black/60">

@@ -16,16 +16,19 @@ import { Minus, Plus } from "lucide-react";
 import { useEffect, useImperativeHandle, useRef, useState, type Ref } from "react";
 
 export type GuestCountStepperHandle = {
-  commit: () => number;
+  commit: () => number | null;
 };
 
 interface GuestCountStepperProps {
-  value: number;
-  onChange: (value: number) => void;
+  value: number | null;
+  onChange: (value: number | null) => void;
   className?: string;
   autoFocus?: boolean;
   /** The wizard already asks the question above this control. */
   showHeading?: boolean;
+  /** Demo wizard: empty field, typed values stay as typed until Avanti. */
+  allowEmpty?: boolean;
+  placeholder?: string;
   ref?: Ref<GuestCountStepperHandle>;
 }
 
@@ -39,16 +42,19 @@ export function GuestCountStepper({
   className,
   autoFocus = false,
   showHeading = true,
+  allowEmpty = false,
+  placeholder,
   ref,
 }: GuestCountStepperProps) {
-  const [draft, setDraft] = useState(String(value));
+  const [draft, setDraft] = useState(value == null ? "" : String(value));
   const [focused, setFocused] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const valueRef = useRef(value);
   valueRef.current = value;
-  const atMin = value <= EXPLORE_GUEST_MIN;
-  const atMax = value >= EXPLORE_GUEST_MAX;
-  const visible = focused ? draft : String(value);
+  const numeric = value ?? (allowEmpty ? null : EXPLORE_GUEST_MIN);
+  const atMin = numeric == null || numeric <= EXPLORE_GUEST_MIN;
+  const atMax = numeric != null && numeric >= EXPLORE_GUEST_MAX;
+  const visible = focused ? draft : value == null ? "" : String(value);
 
   useEffect(() => {
     if (!autoFocus) return;
@@ -61,6 +67,11 @@ export function GuestCountStepper({
   function commitDraft(raw: string) {
     const digits = raw.replace(/\D/g, "");
     if (digits === "") {
+      if (allowEmpty) {
+        onChange(null);
+        setDraft("");
+        return null;
+      }
       onChange(EXPLORE_GUEST_MIN);
       setDraft(String(EXPLORE_GUEST_MIN));
       return EXPLORE_GUEST_MIN;
@@ -68,22 +79,29 @@ export function GuestCountStepper({
 
     const parsed = Number.parseInt(digits, 10);
     if (Number.isNaN(parsed)) {
-      setDraft(String(value));
+      setDraft(value == null ? "" : String(value));
       return value;
     }
 
-    const next = clampGuestCount(parsed);
+    const next = allowEmpty ? parsed : clampGuestCount(parsed);
     onChange(next);
     setDraft(String(next));
     return next;
   }
 
   useImperativeHandle(ref, () => ({
-    commit: () => commitDraft(focused ? draft : String(value)),
+    commit: () => commitDraft(focused ? draft : value == null ? "" : String(value)),
   }));
 
   function stepBy(delta: number) {
     const current = valueRef.current;
+    if (current == null) {
+      if (delta < 0) return;
+      valueRef.current = EXPLORE_GUEST_MIN;
+      onChange(EXPLORE_GUEST_MIN);
+      setDraft(String(EXPLORE_GUEST_MIN));
+      return;
+    }
     const next = clampGuestCount(current + delta);
     if (next === current) return;
     valueRef.current = next;
@@ -128,10 +146,11 @@ export function GuestCountStepper({
           ref={inputRef}
           {...NUMERIC_FIELD_INPUT_PROPS}
           value={visible}
+          placeholder={placeholder}
           onFocus={(event) => {
             const node = event.currentTarget;
             setFocused(true);
-            setDraft(String(value));
+            setDraft(value == null ? "" : String(value));
             scheduleCollapseCaret(node);
           }}
           onMouseUp={(event) => {
@@ -153,7 +172,7 @@ export function GuestCountStepper({
           }}
           aria-label="Numero invitati"
           size={1}
-          className="vibeup-light-field vibeup-numeric-field h-12 w-0 min-w-0 flex-1 rounded-xl bg-paper-deep text-center text-2xl font-black tabular-nums text-ink-inverse outline-none ring-1 ring-primary-black/10 focus:ring-2 focus:ring-brand-teal/40"
+          className="vibeup-light-field vibeup-numeric-field h-12 w-0 min-w-0 flex-1 rounded-xl bg-paper-deep text-center text-2xl font-black tabular-nums text-ink-inverse outline-none ring-1 ring-primary-black/10 placeholder:text-lg placeholder:font-semibold placeholder:text-ink-inverse/35 focus:ring-2 focus:ring-brand-teal/40"
           style={{ colorScheme: "light" }}
         />
 

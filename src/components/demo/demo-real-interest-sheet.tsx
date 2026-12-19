@@ -1,7 +1,6 @@
 "use client";
 
 import { useDemoLanguage } from "@/context/demo-language-context";
-import { formatLongDate } from "@/lib/locale/format";
 import { usePartyCriteria } from "@/context/party-criteria-context";
 import { readDemoSignupId } from "@/lib/demo/signup-gate";
 import { Check } from "lucide-react";
@@ -18,19 +17,17 @@ const CONSENT = {
 export function DemoRealInterestSheet({
   locationName,
   locationId,
-  dateLabel,
   partyDate,
   guestCount,
   onSeeEvent,
 }: {
   locationName: string;
   locationId: string;
-  dateLabel: string | null;
   partyDate: string;
   guestCount: number;
   onSeeEvent: () => void;
 }) {
-  const { lang, t } = useDemoLanguage();
+  const { t } = useDemoLanguage();
   const { criteria } = usePartyCriteria();
   const [channel, setChannel] = useState<Channel>("whatsapp");
   const [consent, setConsent] = useState(false);
@@ -62,7 +59,6 @@ export function DemoRealInterestSheet({
   }, []);
 
   const guests = guestCount || criteria.guestCount || 0;
-  const when = dateLabel ?? (partyDate ? formatLongDate(lang, partyDate) : "");
   const interest = t(
     "Verifichiamo la disponibilità reale di {name} per la tua data e ti scriviamo noi.",
   ).replaceAll("{name}", locationName);
@@ -97,7 +93,7 @@ export function DemoRealInterestSheet({
         sending.current = false;
         setPhase("form");
         if (body.error === "already") {
-          setError("Hai già chiesto questa location per la stessa data.");
+          setPhase("saved");
           return;
         }
         if (body.error === "phone_missing") {
@@ -136,13 +132,10 @@ export function DemoRealInterestSheet({
           <Check className="h-6 w-6" strokeWidth={3} aria-hidden />
         </div>
         <h2 id="demo-request-accepted-title" className="mt-3 text-center font-[family-name:var(--font-brand)] text-xl font-extrabold">
-          {t("Richiesta accettata!")}
+          {t("Richiesta di prova inviata")}
         </h2>
-        <p className="mt-1 break-words text-center text-[13px] text-[#A1A3AB]">
-          {locationName}{when ? ` · ${when}` : ""}
-        </p>
         <p className="mt-2 text-center text-xs text-[#6B6E76]">
-          {t("Questa è una demo: nessuna richiesta è stata inviata al locale.")}
+          {t("In questa demo il locale non riceve nulla.")}
         </p>
 
         {phase === "saved" ? (

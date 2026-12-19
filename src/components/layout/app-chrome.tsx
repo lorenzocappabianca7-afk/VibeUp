@@ -16,8 +16,9 @@ import { requestDemoNudge } from "@/lib/demo/nudge";
 import { useTabNavigation } from "@/context/tab-navigation-context";
 import { prelaunchChromeHideCss } from "@/components/home/prelaunch-critical-css";
 import { isPlatformLive } from "@/lib/platform";
+import { useLocale } from "@/context/locale-context";
 import { usePathname } from "next/navigation";
-import { useLayoutEffect, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useState, type ReactNode } from "react";
 
 function shouldHideBottomNav(pathname: string) {
   return (
@@ -34,18 +35,50 @@ function shouldHideFooter(pathname: string) {
 }
 
 function AppChromeNav() {
+  const { t } = useLocale();
   const { activeTab, setTab, isBusinessUser } = useTabNavigation();
+  const { isDemoMode } = useDemoMode();
   const demoLockedTab = useDemoLockedTab();
+  const [profileHint, setProfileHint] = useState(false);
+
+  useEffect(() => {
+    if (!profileHint) return;
+    const timer = window.setTimeout(() => setProfileHint(false), 2800);
+    return () => window.clearTimeout(timer);
+  }, [profileHint]);
 
   return (
-    <BottomNav
-      activeTab={activeTab}
-      onTabChange={setTab}
-      variant={isBusinessUser ? "business" : "consumer"}
-      tabsLocked={demoLockedTab !== null}
-      guideTab={demoLockedTab}
-      onLockedTab={demoLockedTab === "home" ? () => requestDemoNudge() : undefined}
-    />
+    <>
+      {profileHint ? (
+        <p
+          role="status"
+          className="fixed inset-x-4 z-[60] mx-auto max-w-md rounded-2xl border border-white/10 bg-surface px-4 py-3 text-center text-sm font-semibold text-primary-black shadow-[0_10px_30px_-12px_rgba(0,0,0,0.7)]"
+          style={{
+            bottom: "calc(5.4rem + env(safe-area-inset-bottom, 0px))",
+          }}
+        >
+          {t("Il profilo si sblocca con l'app vera, dal 01.01.2027.")}
+        </p>
+      ) : null}
+      <BottomNav
+        activeTab={activeTab}
+        onTabChange={setTab}
+        variant={isBusinessUser ? "business" : "consumer"}
+        tabsLocked={demoLockedTab !== null}
+        guideTab={demoLockedTab}
+        onLockedTab={
+          isDemoMode
+            ? (tab) => {
+                if (tab === "profile") {
+                  setProfileHint(true);
+                  return;
+                }
+                if (demoLockedTab === "home") requestDemoNudge();
+              }
+            : undefined
+        }
+      />
+    </>
   );
 }
 
@@ -94,7 +127,7 @@ export function AppChrome({ children }: { children: ReactNode }) {
             showTabs && hideAppFooter
               ? {
                   paddingBottom: showDemoRequestBar
-                    ? "max(var(--vu-demo-pad, 0px), calc(12.5rem + env(safe-area-inset-bottom, 0px)))"
+                    ? "max(var(--vu-demo-pad, 0px), calc(15.5rem + env(safe-area-inset-bottom, 0px)))"
                     : "var(--vu-demo-pad, calc(7rem + env(safe-area-inset-bottom, 0px)))",
                 }
               : undefined

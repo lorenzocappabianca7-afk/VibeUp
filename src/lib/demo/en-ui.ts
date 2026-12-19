@@ -418,7 +418,11 @@ export const DEMO_EN_UI: Record<string, string> = {
   "Nessuna location nel tuo budget, ecco le più vicine":
     "No venues within your budget, here are the closest",
   "+{amount} €/testa": "+{amount} €/person",
+  "+{amount} € sul tuo budget": "+{amount} € over your budget",
   "Ciao! Sono Marlon": "Hi! I'm Marlon",
+  "Ciao, sono Marlon!": "Hi, I'm Marlon!",
+  "Tocca «Crea la tua festa»: ti chiedo data, invitati, budget e servizi.":
+    "Tap «Create your party»: I'll ask for the date, guests, budget and services.",
   "Iniziamo da qui: tocca «Crea la tua festa» e dimmi data e invitati. Il resto si sblocca dopo!":
     "Let's start here: tap «Create your party» and tell me the date and guests. The rest unlocks after!",
   "Ottimo!": "Great!",
@@ -471,6 +475,19 @@ export const DEMO_EN_UI: Record<string, string> = {
     "Add a phone at signup for WhatsApp, or choose email.",
   "Spunta il consenso per continuare.": "Tick consent to continue.",
   "Non riesco a salvare la richiesta. Riprova.": "I can't save the request. Try again.",
+  "Richiesta di prova inviata": "Trial request sent",
+  "In questa demo il locale non riceve nulla.": "In this demo the venue receives nothing.",
+  "Es. 80": "E.g. 80",
+  "Inserisci un numero tra 10 e 300.": "Enter a number between 10 and 300.",
+  "Scegli almeno una fascia.": "Pick at least one range.",
+  "Per la richiesta useremo la prima data.": "We'll use the first date for the request.",
+  "Ecco il riepilogo della tua festa di prova.": "Here's the summary of your trial party.",
+  "Evento confermato": "Event confirmed",
+  "Dai un'occhiata al riepilogo, poi continua.": "Take a look at the summary, then continue.",
+  "Vuoi uscire dalla demo?": "Leave the demo?",
+  Resta: "Stay",
+  "Il profilo si sblocca con l'app vera, dal 01.01.2027.":
+    "Profile unlocks with the real app, from 01.01.2027.",
 };
 
 export function demoEnUiBootstrapScript() {

@@ -96,6 +96,19 @@ export function mergeBudgetBandSpans(ids: readonly string[]): BudgetBandSpan[] {
  * Euros above the nearest selected ceiling, when the total is outside every band.
  * A cheaper venue returns 0: it is outside, but not "over".
  */
+/** Euros above the highest selected ceiling. Open-ended bands have no ceiling. */
+export function budgetOverageAboveSelectedMax(
+  total: number,
+  ids: readonly string[],
+) {
+  const bands = budgetBandsInOrder(ids);
+  if (bands.length === 0) return 0;
+  if (bands.some((band) => band.max == null)) return 0;
+  const ceiling = Math.max(...bands.map((band) => band.max as number));
+  const over = total - ceiling;
+  return over > BUDGET_EDGE ? over : 0;
+}
+
 export function budgetOverageTotal(total: number, ids: readonly string[]) {
   const bands = budgetBandsInOrder(ids);
   let nearest = Number.POSITIVE_INFINITY;

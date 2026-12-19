@@ -24,8 +24,6 @@ import { EXPLORE_GUEST_MIN } from "@/types/location";
 import { Loader2 } from "lucide-react";
 import { useState } from "react";
 
-import { formatLongDate } from "@/lib/locale/format";
-
 export function useDemoAvailabilityTarget(): DemoChosenLocation | null {
   const { isDemoMode, session, selectedLocations, bookingConfirmed } =
     useDemoMode();
@@ -40,7 +38,7 @@ export function DemoAvailabilityBar({
 }: {
   location: DemoChosenLocation;
 }) {
-  const { lang, t } = useDemoLanguage();
+  const { t } = useDemoLanguage();
   const { criteria } = usePartyCriteria();
   const { managedListings } = useAppState();
   const { sendAvailabilityRequest } = useAvailabilityRequests();
@@ -52,13 +50,12 @@ export function DemoAvailabilityBar({
   useBodyScrollLock(phase === "accepted");
 
   const chosenDate = criteria.dates[0] ?? criteria.dateFrom ?? "";
-  const dateLabel = chosenDate ? formatLongDate(lang, chosenDate) : null;
 
   async function handleSend() {
     if (phase !== "idle") return;
     setPhase("sending");
     setError("");
-    await new Promise((resolve) => window.setTimeout(resolve, 1200));
+    await new Promise((resolve) => window.setTimeout(resolve, 600));
 
     const catalog = resolveDemoCatalogLocation(location.id, managedListings);
     const eventDate = chosenDate || demoFallbackEventDate();
@@ -122,7 +119,6 @@ export function DemoAvailabilityBar({
       <DemoRealInterestSheet
         locationName={location.name}
         locationId={location.id}
-        dateLabel={dateLabel}
         partyDate={chosenDate || demoFallbackEventDate()}
         guestCount={criteria.guestCount ?? EXPLORE_GUEST_MIN}
         onSeeEvent={() => void openEvent()}
@@ -140,15 +136,15 @@ export function DemoAvailabilityBar({
           bottom: "calc(5.15rem + env(safe-area-inset-bottom, 0px))",
         }}
       >
-        <div className="flex items-center gap-3 rounded-[14px] border border-white/10 bg-surface px-3 py-2 shadow-[0_-8px_28px_rgba(0,0,0,0.35)]">
-          <p className="min-w-0 flex-1 truncate font-[family-name:var(--font-brand)] text-[17px] font-bold text-primary-black">
+        <div className="flex flex-col gap-2 rounded-[14px] border border-white/10 bg-surface px-3 py-2 shadow-[0_-8px_28px_rgba(0,0,0,0.35)]">
+          <p className="min-w-0 truncate font-[family-name:var(--font-brand)] text-[17px] font-bold text-primary-black">
             {location.name}
           </p>
           <button
             type="button"
             onClick={() => void handleSend()}
             disabled={phase !== "idle"}
-            className="flex min-h-[50px] min-w-[44px] max-w-[12.5rem] shrink-0 items-center justify-center rounded-[14px] bg-brand-pink px-3 py-2 text-center text-[17px] font-semibold leading-tight text-ink-inverse disabled:opacity-80"
+            className="flex min-h-[50px] w-full items-center justify-center rounded-[14px] bg-[#F091B2] px-3 py-2 text-center text-[17px] font-semibold leading-tight text-[#0F1115] disabled:opacity-80"
           >
             {phase === "sending" ? (
               <span className="inline-flex items-center gap-2">
