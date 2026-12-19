@@ -70,10 +70,16 @@ export const DEMO_EN_UI: Record<string, string> = {
     "Which services do you want already included in the price?",
   "Cosa vuoi alla tua festa?": "What do you want at your party?",
   "Cosa non può mancare al tuo 18?": "What can't be missing at your 18th?",
+  "Cosa vuoi già incluso nel prezzo?":
+    "What do you want already included in the price?",
   "In che fascia di prezzo vuoi stare per il tuo 18?":
     "What price range are you aiming for your 18th?",
+  "Quanto vuoi spendere per la location?":
+    "How much do you want to spend on the venue?",
   "Sala e drink inclusi. Puoi sceglierne più di una.":
     "Room and drinks included. You can pick more than one.",
+  "Sala, drink e i servizi inclusi dal locale. Puoi scegliere più fasce.":
+    "Room, drinks and the services the venue includes. You can pick more than one range.",
   "fino a 1.000 €": "up to 1,000 €",
   "1.000–2.000 €": "1,000–2,000 €",
   "2.000–3.000 €": "2,000–3,000 €",
@@ -87,10 +93,14 @@ export const DEMO_EN_UI: Record<string, string> = {
     "Pick what you need. We'll show which venues already include it.",
   "Alcune location li includono già nel prezzo. Gli altri li aggiungi a parte.":
     "Some venues already include them in the price. You add the others separately.",
+  "Ti mostriamo prima le location che lo comprendono. Quello che manca lo aggiungi a parte con VibeUp.":
+    "We'll show you the venues that include it first. Anything missing you add separately with VibeUp.",
   "Se la location non li include, potrai prenotarli {brand}, con uno sconto riservato.":
     "If the venue doesn't include them, you can book them {brand}, at a reserved discount.",
   "Quelli non inclusi li prenoti {brand}, con uno sconto riservato: non devi cercarli da solo.":
     "The ones not included you book {brand}, with a reserved discount: no need to search on your own.",
+  "I servizi non inclusi li prenoti {brand}, con uno sconto riservato.":
+    "Services not included you book {brand}, with a reserved discount.",
   "con VibeUp": "with VibeUp",
   "a parte con VibeUp": "separately with VibeUp",
   "Vedi le location →": "See the venues →",
@@ -105,6 +115,8 @@ export const DEMO_EN_UI: Record<string, string> = {
   "+ A parte": "+ Extra",
   "Il prezzo è quello della {venue} (sala e drink). I servizi con {check} sono già compresi; gli altri li aggiungi {extra}.":
     "The price is for the {venue} (room and drinks). Services with {check} are already included; you add the others {extra}.",
+  "Il prezzo è quello della location: sala, drink e i servizi con {check}. Gli altri li aggiungi {extra}.":
+    "The price is for the venue: room, drinks and the services with {check}. You add the others {extra}.",
   location: "venue",
   "prezzo location": "venue price",
   "prezzo location · {n} ospiti": "venue price · {n} guests",
@@ -438,6 +450,8 @@ export const DEMO_EN_UI: Record<string, string> = {
   "Ciao, sono Marlon!": "Hi, I'm Marlon!",
   "Tocca «Crea la tua festa»: ti chiedo data, invitati, budget e servizi.":
     "Tap «Create your party»: I'll ask for the date, guests, budget and services.",
+  "Tocca «Crea la tua festa»: ti chiedo data, invitati, servizi e budget.":
+    "Tap «Create your party»: I'll ask for the date, guests, services and budget.",
   "Iniziamo da qui: tocca «Crea la tua festa» e dimmi data e invitati. Il resto si sblocca dopo!":
     "Let's start here: tap «Create your party» and tell me the date and guests. The rest unlocks after!",
   "Ottimo!": "Great!",

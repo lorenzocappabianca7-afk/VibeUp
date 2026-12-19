@@ -65,7 +65,7 @@ function useConfyRevealed() {
 const STEPS = [
   {
     title: "Ciao, sono Marlon!",
-    body: "Tocca «Crea la tua festa»: ti chiedo data, invitati, budget e servizi.",
+    body: "Tocca «Crea la tua festa»: ti chiedo data, invitati, servizi e budget.",
   },
   {
     title: "Ottimo!",

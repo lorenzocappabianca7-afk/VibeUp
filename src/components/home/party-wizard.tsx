@@ -51,6 +51,8 @@ const STEPS = [
   "services",
 ] as const;
 
+const DEMO_STEPS = ["date", "guests", "services", "budget"] as const;
+
 const STEP_QUESTIONS: Record<(typeof STEPS)[number], string> = {
   date: "Quando vuoi festeggiare?",
   guests: "Quanti siete?",
@@ -95,7 +97,7 @@ export function PartyWizard({ open, onClose, startStep = null }: PartyWizardProp
 
   useBodyScrollLock(open);
 
-  const steps = isDemoMode ? STEPS.filter((id) => id !== "drinks") : STEPS;
+  const steps = isDemoMode ? DEMO_STEPS : STEPS;
 
   if (open !== wasOpen) {
     setWasOpen(open);
@@ -244,21 +246,21 @@ export function PartyWizard({ open, onClose, startStep = null }: PartyWizardProp
                 )}
               >
                 {step === "services" && isDemoMode
-                  ? t("Cosa non può mancare al tuo 18?")
+                  ? t("Cosa vuoi già incluso nel prezzo?")
                   : step === "budget" && isDemoMode
-                    ? t("In che fascia di prezzo vuoi stare per il tuo 18?")
+                    ? t("Quanto vuoi spendere per la location?")
                     : t(STEP_QUESTIONS[step])}
               </h2>
               {step === "budget" ? (
                 <p className="mt-1 break-words text-sm leading-snug text-primary-black/55">
                   {isDemoMode
-                    ? t("Sala e drink inclusi. Puoi sceglierne più di una.")
+                    ? t("Sala, drink e i servizi inclusi dal locale. Puoi scegliere più fasce.")
                     : t("Sala e drink inclusi. Tocca una fascia.")}
                 </p>
               ) : null}
               {step === "services" && isDemoMode ? (
                 <p className="mt-1 text-[14px] leading-snug text-[#A1A3AB]">
-                  {t("Alcune location li includono già nel prezzo. Gli altri li aggiungi a parte.")}
+                  {t("Ti mostriamo prima le location che lo comprendono. Quello che manca lo aggiungi a parte con VibeUp.")}
                 </p>
               ) : step === "services" ? (
                 <p className="mt-1 text-sm text-primary-black/55">
@@ -341,7 +343,7 @@ export function PartyWizard({ open, onClose, startStep = null }: PartyWizardProp
                 onClick={back}
                 className={cn(
                   DEMO_SECONDARY_BUTTON,
-                  step === "services"
+                  isLast
                     ? "h-[50px] w-[110px] shrink-0 px-0 text-[15px]"
                     : "h-[52px] flex-1 text-base",
                 )}
@@ -362,7 +364,7 @@ export function PartyWizard({ open, onClose, startStep = null }: PartyWizardProp
               {t("Indietro")}
             </Button>
             )}
-            {step === "services" && isDemoMode ? (
+            {isDemoMode && isLast ? (
               <button
                 type="button"
                 onClick={next}
@@ -370,7 +372,7 @@ export function PartyWizard({ open, onClose, startStep = null }: PartyWizardProp
               >
                 {t("Vedi le location →")}
               </button>
-            ) : step === "services" && criteria.partyServices.length === 0 ? (
+            ) : !isDemoMode && step === "services" && criteria.partyServices.length === 0 ? (
               <button
                 type="button"
                 onClick={next}
@@ -397,11 +399,13 @@ export function PartyWizard({ open, onClose, startStep = null }: PartyWizardProp
                     : "h-[52px] flex-[1.7] text-base",
                 )}
               >
-                {step === "services"
-                  ? t("Continua")
-                  : isLast
-                    ? t("Cerca location")
-                    : t("Avanti")}
+                {isDemoMode
+                  ? t("Avanti")
+                  : step === "services"
+                    ? t("Continua")
+                    : isLast
+                      ? t("Cerca location")
+                      : t("Avanti")}
               </button>
             )}
           </div>
@@ -744,7 +748,7 @@ function ServicesStep({
 
   if (demo) {
     const note = t(
-      "Quelli non inclusi li prenoti {brand}, con uno sconto riservato: non devi cercarli da solo.",
+      "I servizi non inclusi li prenoti {brand}, con uno sconto riservato.",
     );
     const [noteBefore, noteAfter] = note.split("{brand}");
     return (

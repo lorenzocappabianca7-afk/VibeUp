@@ -29,6 +29,7 @@ import {
   partyServiceLabel,
 } from "@/lib/included-party-services";
 import { splitLocationsByBudget, roundedOverageEuros } from "@/lib/demo/budget-groups";
+import { demoVenueIncludesPartyService } from "@/lib/demo/venue-party-services";
 import { formatBudgetBandsLabel } from "@/lib/demo/budget-label";
 import { estimateLocationFilteredCostRange } from "@/lib/location-preview-price";
 import { rankLocationsByKeywords } from "@/lib/rank-locations-by-keywords";
@@ -663,7 +664,24 @@ export function ExploreScreen({
   const serviceMatch = locationResults.serviceMatch;
   const budgetSplit = useMemo(() => {
     if (!isDemoMode || !hasAppliedCriteria) return null;
-    return splitLocationsByBudget(filteredLocations, criteria);
+    const split = splitLocationsByBudget(filteredLocations, criteria);
+    if (!split || criteria.partyServices.length === 0) return split;
+    const includedCount = (location: (typeof filteredLocations)[number]) =>
+      criteria.partyServices.filter((id) =>
+        demoVenueIncludesPartyService(location, id),
+      ).length;
+    const byIncluded = <T,>(
+      items: readonly T[],
+      locationOf: (item: T) => (typeof filteredLocations)[number],
+    ) =>
+      items
+        .map((item, index) => ({ item, index, count: includedCount(locationOf(item)) }))
+        .sort((left, right) => right.count - left.count || left.index - right.index)
+        .map(({ item }) => item);
+    return {
+      inBudget: byIncluded(split.inBudget, (location) => location),
+      overBudget: byIncluded(split.overBudget, (item) => item.location),
+    };
   }, [criteria, filteredLocations, hasAppliedCriteria, isDemoMode]);
   const noVenueInBudget =
     budgetSplit != null &&
