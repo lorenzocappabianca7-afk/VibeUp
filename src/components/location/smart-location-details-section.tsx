@@ -24,6 +24,8 @@ import type { QuoteShareContent } from "@/lib/quote-share";
 import { VibeUpCalendar } from "@/components/ui/vibeup-calendar";
 import { getDepositCheckoutAmounts } from "@/lib/booking-money";
 import { formatQuoteDisplayPrice } from "@/lib/demo/price";
+import { isDemoMode } from "@/lib/demo/mode";
+import { demoVenuePricesHidden } from "@/lib/demo/price-display";
 import { ONLINE_PAYMENTS_ENABLED } from "@/lib/payments/online-payments";
 import { useDemoLanguage } from "@/context/demo-language-context";
 import { togglePartyDate } from "@/lib/calendar-date";
@@ -316,9 +318,16 @@ export function SmartLocationDetailsSection({
     isPendingAdmin;
   const canRetry =
     requestStatus === "declined" || requestStatus === "cancelled";
+  const hideDemoPrice = isDemoMode() && demoVenuePricesHidden();
+  const hiddenPriceCaption =
+    guestCount >= 1
+      ? t("prezzo indicativo · {n} ospiti").replaceAll("{n}", String(guestCount))
+      : t("prezzo indicativo");
   const locationLine =
     locationPriceLabel ??
-    `${quote.hours} ore × ${formatCurrency(hourlyPrice)}`;
+    (hideDemoPrice
+      ? `${quote.hours} ore`
+      : `${quote.hours} ore × ${formatCurrency(hourlyPrice)}`);
   const depositCheckout = useMemo(
     () => getDepositCheckoutAmounts(quote.depositAmount),
     [quote.depositAmount],
@@ -557,6 +566,11 @@ export function SmartLocationDetailsSection({
             <p className="mt-0.5 text-[1.65rem] font-black leading-none tracking-tight text-[#1c2430]">
               {showLiveTotal ? formatQuoteDisplayPrice(quote.total) : "—"}
             </p>
+            {hideDemoPrice && showLiveTotal ? (
+              <p className="mt-1 text-[12px] leading-snug text-[#A1A3AB]">
+                {hiddenPriceCaption}
+              </p>
+            ) : null}
           </div>
         </div>
         <p className="mt-1 text-[11px] font-medium leading-snug text-[#1c2430]/50">
@@ -674,7 +688,9 @@ export function SmartLocationDetailsSection({
                     <div className="flex justify-between gap-3 text-ink-inverse/70">
                       <dt className="min-w-0">Servizi extra</dt>
                       <dd className="shrink-0 font-bold text-ink-inverse">
-                        {formatCurrency(quote.extrasCost)}
+                        {hideDemoPrice
+                          ? formatQuoteDisplayPrice(quote.extrasCost)
+                          : formatCurrency(quote.extrasCost)}
                       </dd>
                     </div>
                   )}
@@ -948,7 +964,9 @@ export function SmartLocationDetailsSection({
                 <div className="flex justify-between gap-3 text-ink-inverse/70">
                   <dt className="min-w-0">Servizi extra</dt>
                   <dd className="shrink-0 font-bold text-ink-inverse">
-                    {formatCurrency(quote.extrasCost)}
+                    {hideDemoPrice
+                      ? formatQuoteDisplayPrice(quote.extrasCost)
+                      : formatCurrency(quote.extrasCost)}
                   </dd>
                 </div>
               )}
@@ -1264,6 +1282,11 @@ export function SmartLocationDetailsSection({
               {showLiveTotal ? formatQuoteDisplayPrice(quote.total) : "—"}
             </p>
           </div>
+          {hideDemoPrice && showLiveTotal ? (
+            <p className="mt-1 text-right text-[12px] leading-snug text-[#A1A3AB]">
+              {hiddenPriceCaption}
+            </p>
+          ) : null}
 
           {shareContent ? (
             <QuoteShareButton content={shareContent} className="mt-3" />

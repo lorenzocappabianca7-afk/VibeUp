@@ -18,6 +18,10 @@ import { formatLongDate } from "@/lib/locale/format";
 import { formatCurrency, MODAL_SAFE_BOTTOM_STYLE } from "@/lib/utils";
 import { useDemoLanguage } from "@/context/demo-language-context";
 import { useDemoMode } from "@/context/demo-mode-context";
+import {
+  DEMO_HIDDEN_PRICE_LABEL,
+  demoVenuePricesHidden,
+} from "@/lib/demo/price-display";
 import { useBodyScrollLock } from "@/lib/body-scroll-lock";
 import { withDemoShell } from "@/lib/demo/shell";
 import {
@@ -45,7 +49,9 @@ export function EventDashboardView({
   const { getEvent, isStorageHydrated, paymentStates, updateEventSiae } =
     useAppState();
   const { lang } = useDemoLanguage();
+  const { isDemoMode } = useDemoMode();
   const event = getEvent(eventId) ?? initialEvent;
+  const hideDemoPrice = isDemoMode && demoVenuePricesHidden();
   const [refundService, setRefundService] = useState<BookedService | null>(
     null,
   );
@@ -230,7 +236,9 @@ export function EventDashboardView({
                 {service.name} · {service.providerName}
               </span>
               <span className="shrink-0 font-semibold text-primary-black">
-                {formatCurrency(service.amountPaid)}
+                {hideDemoPrice
+                  ? DEMO_HIDDEN_PRICE_LABEL
+                  : formatCurrency(service.amountPaid)}
               </span>
             </li>
           ))}
@@ -239,7 +247,7 @@ export function EventDashboardView({
           <div className="flex justify-between">
             <dt className="font-semibold text-primary-black">Totale evento</dt>
             <dd className="text-lg font-bold text-primary-black">
-              {formatCurrency(totalCost)}
+              {hideDemoPrice ? DEMO_HIDDEN_PRICE_LABEL : formatCurrency(totalCost)}
             </dd>
           </div>
           {ONLINE_PAYMENTS_ENABLED ? (

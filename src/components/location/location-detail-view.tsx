@@ -50,6 +50,7 @@ import {
   writeQuoteSessionDraft,
 } from "@/lib/quote-session-draft";
 import { formatQuoteDisplayPrice } from "@/lib/demo/price";
+import { demoVenuePricesHidden } from "@/lib/demo/price-display";
 import { getFilteredLocationPricePresentation } from "@/lib/location-preview-price";
 import type { ManagedLocationListing } from "@/types/admin";
 import { isManagedListingLive } from "@/types/admin";
@@ -856,18 +857,28 @@ export function LocationDetailView({
             }
             quoteDetail={
               quoteSessionReady
-                ? [
-                    `${guestCount} ${guestCount === 1 ? "ospite" : "ospiti"}`,
-                    drinkMode === "none"
-                      ? null
-                      : getDrinkPackageLabel({
-                          mode: drinkMode,
-                          drinksPerInvitee,
-                        }),
-                  ]
-                    .filter(Boolean)
-                    .join(" · ")
+                ? isDemoMode && demoVenuePricesHidden()
+                  ? guestCount >= 1
+                    ? t("prezzo indicativo · {n} ospiti").replaceAll(
+                        "{n}",
+                        String(guestCount),
+                      )
+                    : t("prezzo indicativo")
+                  : [
+                      `${guestCount} ${guestCount === 1 ? "ospite" : "ospiti"}`,
+                      drinkMode === "none"
+                        ? null
+                        : getDrinkPackageLabel({
+                            mode: drinkMode,
+                            drinksPerInvitee,
+                          }),
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")
                 : undefined
+            }
+            quoteDetailMuted={
+              quoteSessionReady && isDemoMode && demoVenuePricesHidden()
             }
           />
         </div>
@@ -1003,6 +1014,8 @@ function SimilarLocationsCarousel({
   hrefFor: (locationId: string) => string;
 }) {
   const { criteria } = usePartyCriteria();
+  const { isDemoMode } = useDemoMode();
+  const { t } = useLocale();
   if (locations.length === 0) return null;
 
   return (
@@ -1063,7 +1076,14 @@ function SimilarLocationsCarousel({
                     {price.price}
                   </p>
                   <p className="text-[10px] font-bold text-primary-black/45">
-                    {price.detail}
+                    {isDemoMode && demoVenuePricesHidden()
+                      ? criteria.guestCount
+                        ? t("prezzo indicativo · {n} ospiti").replaceAll(
+                            "{n}",
+                            String(criteria.guestCount),
+                          )
+                        : t("prezzo indicativo")
+                      : price.detail}
                   </p>
                 </div>
               </SoftNavLink>

@@ -16,6 +16,7 @@ interface LocationInfoProps {
   location: Location;
   quotePrice?: string;
   quoteDetail?: string;
+  quoteDetailMuted?: boolean;
 }
 
 export function getLocationReviews(_location: Location) {
@@ -76,6 +77,7 @@ export function LocationInfo({
   location,
   quotePrice,
   quoteDetail,
+  quoteDetailMuted = false,
 }: LocationInfoProps) {
   const { technicalDetails: tech } = location;
   const reviews = getLocationReviews(location);
@@ -127,7 +129,13 @@ export function LocationInfo({
             </p>
           ) : null}
           {quoteDetail ? (
-            <p className="mt-1 text-xs font-bold text-brand-teal">
+            <p
+              className={
+                quoteDetailMuted
+                  ? "mt-1 text-[12px] leading-snug text-[#A1A3AB]"
+                  : "mt-1 text-xs font-bold text-brand-teal"
+              }
+            >
               {quoteDetail}
             </p>
           ) : null}

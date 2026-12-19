@@ -446,6 +446,8 @@ export const DEMO_EN_UI: Record<string, string> = {
     "No venues within your budget, here are the closest",
   "+{amount} €/testa": "+{amount} €/person",
   "+{amount} € sul tuo budget": "+{amount} € over your budget",
+  "Sopra il tuo budget": "Above your budget",
+  "prezzo indicativo · {n} ospiti": "indicative price · {n} guests",
   "Ciao! Sono Marlon": "Hi! I'm Marlon",
   "Ciao, sono Marlon!": "Hi, I'm Marlon!",
   "Tocca «Crea la tua festa»: ti chiedo data, invitati, budget e servizi.":

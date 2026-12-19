@@ -16,6 +16,7 @@ import { translatePreviewDetail } from "@/lib/demo/preview-detail";
 import { demoVenueIncludesPartyService } from "@/lib/demo/venue-party-services";
 import { partyServiceLabel } from "@/lib/included-party-services";
 import { getFilteredLocationPricePresentation } from "@/lib/location-preview-price";
+import { demoVenuePricesHidden } from "@/lib/demo/price-display";
 
 interface CompareFavoritesProps {
   locations: Location[];
@@ -142,11 +143,19 @@ export const CompareFavorites = memo(function CompareFavorites({
                   loc,
                   criteria,
                 );
+                const hideDemoPrice = isDemoMode && demoVenuePricesHidden();
+                const guests = criteria.guestCount;
+                const hiddenCaption =
+                  typeof guests === "number" && guests >= 1
+                    ? t("prezzo indicativo · {n} ospiti").replaceAll("{n}", String(guests))
+                    : t("prezzo indicativo");
                 return (
                   <span className="block font-bold leading-tight text-brand-teal">
                     {price.price}
                     <span className="mt-0.5 block text-[9px] font-semibold leading-tight text-primary-black/50 sm:text-[10px]">
-                      {translatePreviewDetail(price.detail, t)}
+                      {hideDemoPrice
+                        ? hiddenCaption
+                        : translatePreviewDetail(price.detail, t)}
                     </span>
                   </span>
                 );

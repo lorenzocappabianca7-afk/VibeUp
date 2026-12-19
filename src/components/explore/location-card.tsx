@@ -12,6 +12,10 @@ import type { DemoLanguage } from "@/lib/demo/language";
 import { useDemoMode } from "@/context/demo-mode-context";
 import { usePartyCriteria } from "@/context/party-criteria-context";
 import { DEMO_PRIMARY_BUTTON, DEMO_SECONDARY_BUTTON } from "@/lib/demo/buttons";
+import {
+  DEMO_HIDDEN_PRICE_LABEL,
+  demoVenuePricesHidden,
+} from "@/lib/demo/price-display";
 import { translatePreviewDetail } from "@/lib/demo/preview-detail";
 import { demoVenueIncludesPartyService } from "@/lib/demo/venue-party-services";
 import { includedPartyServices, partyServiceLabel } from "@/lib/included-party-services";
@@ -71,7 +75,10 @@ export const LocationCard = memo(function LocationCard({
     location.priceModel === "person" && location.personPrice != null
       ? applyVat(location.personPrice, location.vatRate)
       : null;
-  const price = personUnit != null && !guestsChosen
+  const hideDemoPrice = isDemoMode && demoVenuePricesHidden();
+  const price = hideDemoPrice
+    ? { price: DEMO_HIDDEN_PRICE_LABEL, detail: "" }
+    : personUnit != null && !guestsChosen
     ? { price: t("{price} a persona").replaceAll("{price}", formatEuro(lang, personUnit)), detail: "" }
     : personUnit != null && guestsChosen
       ? {
@@ -276,7 +283,7 @@ export const LocationCard = memo(function LocationCard({
 
       {openDetail ? (
         <SoftNavLink href={href} className="block p-4">
-          <CardSummary subtitle={subtitle} name={location.name} price={price.price} detail={price.detail} badges={serviceBadges} budgetTag={budgetTag} demoBadges={isDemoMode} demoPriceLayout={isDemoMode && footerActions} guestCount={criteria.guestCount} />
+          <CardSummary subtitle={subtitle} name={location.name} price={price.price} detail={price.detail} badges={serviceBadges} budgetTag={budgetTag} demoBadges={isDemoMode} demoPriceLayout={isDemoMode && footerActions} guestCount={criteria.guestCount} hideDemoPrice={hideDemoPrice} />
         </SoftNavLink>
       ) : (
         <div
@@ -285,7 +292,7 @@ export const LocationCard = memo(function LocationCard({
           onPointerMove={selectOnTap ? trackPointer : undefined}
           onClick={selectOnTap ? selectFromTap : undefined}
         >
-          <CardSummary subtitle={subtitle} name={location.name} price={price.price} detail={price.detail} badges={serviceBadges} budgetTag={budgetTag} demoBadges={isDemoMode} demoPriceLayout={isDemoMode && footerActions} guestCount={criteria.guestCount} />
+          <CardSummary subtitle={subtitle} name={location.name} price={price.price} detail={price.detail} badges={serviceBadges} budgetTag={budgetTag} demoBadges={isDemoMode} demoPriceLayout={isDemoMode && footerActions} guestCount={criteria.guestCount} hideDemoPrice={hideDemoPrice} />
         </div>
       )}
 
@@ -473,6 +480,7 @@ function CardSummary({
   demoBadges = false,
   demoPriceLayout = false,
   guestCount = null,
+  hideDemoPrice = false,
 }: {
   name: string;
   subtitle: string;
@@ -485,13 +493,17 @@ function CardSummary({
   /** Demo Esplora: larger venue price, with the over-budget note beside it. */
   demoPriceLayout?: boolean;
   guestCount?: number | null;
+  hideDemoPrice?: boolean;
 }) {
   const { t } = useDemoLanguage();
   const guestDetail = translatePreviewDetail(detail, t);
   const includedBadges = badges.filter((badge) => badge.included);
   const missingBadges = badges.filter((badge) => !badge.included);
-  const venuePriceCaption =
-    typeof guestCount === "number" && Number.isFinite(guestCount) && guestCount >= 1
+  const venuePriceCaption = hideDemoPrice
+    ? typeof guestCount === "number" && Number.isFinite(guestCount) && guestCount >= 1
+      ? t("prezzo indicativo · {n} ospiti").replaceAll("{n}", String(guestCount))
+      : t("prezzo indicativo")
+    : typeof guestCount === "number" && Number.isFinite(guestCount) && guestCount >= 1
       ? t("prezzo location · {n} ospiti").replaceAll("{n}", String(guestCount))
       : t("prezzo location");
   const badgeList =
@@ -612,14 +624,22 @@ function CardSummary({
         <span className="rounded-full bg-paper px-3 py-1 text-xs font-bold text-ink-inverse">
           {price}
         </span>
-        {detail ? (
-          <span className="mt-1 block text-[10px] font-bold text-brand-teal">
-            {guestDetail}
+        {hideDemoPrice ? (
+          <span className="mt-1 block text-[10px] font-medium text-[#A1A3AB]">
+            {venuePriceCaption}
           </span>
-        ) : null}
-        <span className="mt-1 block text-[10px] font-medium text-primary-black/45">
-          {t("prezzo indicativo")}
-        </span>
+        ) : (
+          <>
+            {detail ? (
+              <span className="mt-1 block text-[10px] font-bold text-brand-teal">
+                {guestDetail}
+              </span>
+            ) : null}
+            <span className="mt-1 block text-[10px] font-medium text-primary-black/45">
+              {t("prezzo indicativo")}
+            </span>
+          </>
+        )}
       </p>
     </div>
     {demoServiceBlock}

@@ -4,6 +4,11 @@ import {
   getRefundDisabledReason,
   isRefundEligible,
 } from "@/lib/event";
+import { useDemoMode } from "@/context/demo-mode-context";
+import {
+  DEMO_HIDDEN_PRICE_LABEL,
+  demoVenuePricesHidden,
+} from "@/lib/demo/price-display";
 import { cn, formatCurrency } from "@/lib/utils";
 import {
   SERVICE_STATUS_LABELS,
@@ -52,6 +57,8 @@ export const ServiceStatusList = memo(function ServiceStatusList({
   event,
   onRequestRefund,
 }: ServiceStatusListProps) {
+  const { isDemoMode } = useDemoMode();
+  const hideDemoPrice = isDemoMode && demoVenuePricesHidden();
   return (
     <section className="space-y-4">
       <div>
@@ -95,7 +102,9 @@ export const ServiceStatusList = memo(function ServiceStatusList({
                       </p>
                       <p className="mt-0.5 text-xs text-primary-black/50">
                         {service.providerName} ·{" "}
-                        {formatCurrency(service.amountPaid)}
+                        {hideDemoPrice
+                          ? DEMO_HIDDEN_PRICE_LABEL
+                          : formatCurrency(service.amountPaid)}
                       </p>
                     </div>
                   </div>

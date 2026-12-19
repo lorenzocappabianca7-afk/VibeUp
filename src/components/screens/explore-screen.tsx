@@ -30,6 +30,7 @@ import {
 } from "@/lib/included-party-services";
 import { splitLocationsByBudget, roundedOverageEuros } from "@/lib/demo/budget-groups";
 import { demoVenueIncludesPartyService } from "@/lib/demo/venue-party-services";
+import { demoVenuePricesHidden } from "@/lib/demo/price-display";
 import { formatBudgetBandsLabel } from "@/lib/demo/budget-label";
 import { estimateLocationFilteredCostRange } from "@/lib/location-preview-price";
 import { rankLocationsByKeywords } from "@/lib/rank-locations-by-keywords";
@@ -1197,12 +1198,14 @@ export function ExploreScreen({
                                 overageTotal > 0.009
                                   ? {
                                       tone: "over",
-                                      label: t("+{amount} € sul tuo budget").replaceAll(
-                                        "{amount}",
-                                        new Intl.NumberFormat(lang === "en" ? "en-GB" : "it-IT", {
-                                          maximumFractionDigits: 0,
-                                        }).format(roundedOverageEuros(overageTotal)),
-                                      ),
+                                      label: isDemoMode && demoVenuePricesHidden()
+                                        ? t("Sopra il tuo budget")
+                                        : t("+{amount} € sul tuo budget").replaceAll(
+                                            "{amount}",
+                                            new Intl.NumberFormat(lang === "en" ? "en-GB" : "it-IT", {
+                                              maximumFractionDigits: 0,
+                                            }).format(roundedOverageEuros(overageTotal)),
+                                          ),
                                     }
                                   : null
                               }

@@ -1,4 +1,8 @@
 import { isDemoMode } from "@/lib/demo/mode";
+import {
+  DEMO_HIDDEN_PRICE_LABEL,
+  demoVenuePricesHidden,
+} from "@/lib/demo/price-display";
 import { formatCurrency } from "@/lib/utils";
 
 /**
@@ -27,6 +31,7 @@ export function formatQuoteDisplayPrice(
   amount: number,
   locale = "it-IT",
 ): string {
+  if (isDemoMode() && demoVenuePricesHidden()) return DEMO_HIDDEN_PRICE_LABEL;
   return isDemoMode()
     ? formatDemoQuotePriceRange(amount, locale)
     : formatCurrency(amount, locale);
@@ -43,6 +48,7 @@ export function formatQuoteDisplayPriceSpan(
 ): string {
   const low = safeAmount(Math.min(min, max));
   const high = safeAmount(Math.max(min, max));
+  if (isDemoMode() && demoVenuePricesHidden()) return DEMO_HIDDEN_PRICE_LABEL;
   if (!isDemoMode()) {
     return low === high
       ? formatCurrency(low, locale)

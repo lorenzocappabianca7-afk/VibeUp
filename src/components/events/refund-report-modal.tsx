@@ -1,5 +1,10 @@
 "use client";
 
+import { useDemoMode } from "@/context/demo-mode-context";
+import {
+  DEMO_HIDDEN_PRICE_LABEL,
+  demoVenuePricesHidden,
+} from "@/lib/demo/price-display";
 import { formatCurrency } from "@/lib/utils";
 import {
   REFUND_REASON_LABELS,
@@ -26,6 +31,8 @@ export function RefundReportModal({
   service,
   onClose,
 }: RefundReportModalProps) {
+  const { isDemoMode } = useDemoMode();
+  const hideDemoPrice = isDemoMode && demoVenuePricesHidden();
   const [reason, setReason] = useState<RefundReason>("non_conforme");
   const [description, setDescription] = useState("");
   const [submitted, setSubmitted] = useState(false);
@@ -91,7 +98,9 @@ export function RefundReportModal({
             <p className="mt-4 rounded-xl bg-brand-pink/10 px-4 py-3 text-xs text-primary-black/70">
               Importo potenziale da rimborsare:{" "}
               <span className="font-bold text-brand-pink">
-                {formatCurrency(service.amountPaid)}
+                {hideDemoPrice
+                  ? DEMO_HIDDEN_PRICE_LABEL
+                  : formatCurrency(service.amountPaid)}
               </span>
             </p>
             <button

@@ -20,6 +20,10 @@ import { canAccessAdminCatalog } from "@/lib/admin-access";
 import { translateDemoEventTitle } from "@/lib/demo/event-copy";
 import { isDemoEventId } from "@/lib/demo/mode";
 import {
+  DEMO_HIDDEN_PRICE_LABEL,
+  demoVenuePricesHidden,
+} from "@/lib/demo/price-display";
+import {
   buildAdminPreviewEvent,
   getAdminPreviewDepositPaymentKey,
   isAdminPreviewEventId,
@@ -844,7 +848,9 @@ export const ExpandedEventCard = memo(function ExpandedEventCard({
               >
                 <span className="min-w-0 truncate">{t(service.name)}</span>
                 <span className="shrink-0 tabular-nums">
-                  {formatCurrency(service.amountPaid)}
+                  {isDemoMode && demoVenuePricesHidden()
+                    ? DEMO_HIDDEN_PRICE_LABEL
+                    : formatCurrency(service.amountPaid)}
                 </span>
               </li>
             ))}
@@ -875,7 +881,9 @@ export const ExpandedEventCard = memo(function ExpandedEventCard({
                 {t("Totale festa")}
               </dt>
               <dd className="text-base font-extrabold tabular-nums text-[color:var(--postit-ink)]">
-                {formatCurrency(totalCost)}
+                {isDemoMode && demoVenuePricesHidden()
+                  ? DEMO_HIDDEN_PRICE_LABEL
+                  : formatCurrency(totalCost)}
               </dd>
             </div>
           </dl>
@@ -1189,6 +1197,7 @@ const PaymentChoiceModal = memo(function PaymentChoiceModal({
   ) => void;
 }) {
   const { currentUser, isGuest } = useAppState();
+  const { isDemoMode } = useDemoMode();
   const savedCard = currentUser.paymentCard;
   const [showMethods, setShowMethods] = useState(false);
   const selectionKey = selection
@@ -1230,7 +1239,12 @@ const PaymentChoiceModal = memo(function PaymentChoiceModal({
               {service.name}
             </h2>
             <p className="mt-1 truncate text-sm text-primary-black/60">
-              {event.title} · {formatCurrency(service.amountPaid)}
+              {event.title} ·{" "}
+              {isDemoMode &&
+              demoVenuePricesHidden() &&
+              service.category === "location"
+                ? DEMO_HIDDEN_PRICE_LABEL
+                : formatCurrency(service.amountPaid)}
             </p>
           </div>
           <button
