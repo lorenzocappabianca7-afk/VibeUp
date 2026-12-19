@@ -460,11 +460,9 @@ export const DEMO_EN_UI: Record<string, string> = {
   "Perfetto!": "Perfect!",
   "Tocca «Invia richiesta di disponibilità» qui sotto.": "Tap «Send availability request» below.",
   "Ecco la tua festa!": "Here's your party!",
-  "La tua festa è confermata!": "Your party is confirmed!",
-  "Ora prova ad aggiungere un servizio che manca: tocca uno di quelli nel riquadro nero.":
-    "Now try adding a missing service: tap one in the black box.",
-  "Perfetto, ora il tuo 18 è completo!": "Perfect, your 18th is now complete!",
-  "Tocca «Continua» per dirci cosa ne pensi.": "Tap «Continue» to tell us what you think.",
+  "La tua festa è pronta!": "Your party is ready!",
+  "Dai un'occhiata al riepilogo, poi tocca «Continua».":
+    "Take a look at the summary, then tap «Continue».",
   "Scegli un DJ, oppure salta se non ti serve.":
     "Pick a DJ, or skip if you don't need one.",
   "Ora il fotografo: stessa cosa.": "Now the photographer: same thing.",
@@ -487,14 +485,6 @@ export const DEMO_EN_UI: Record<string, string> = {
   "Passo 3 di 5": "Step 3 of 5",
   "Passo 4 di 5": "Step 4 of 5",
   "Passo 5 di 5": "Step 5 of 5",
-  "Potrebbe mancare": "You might still need",
-  "Aggiungi altri servizi alla festa": "Add another service to the party",
-  "Esempio demo": "Demo example",
-  "Scegli un fornitore di esempio.": "Pick one sample supplier.",
-  "Invia richiesta per il tuo evento": "Send request for your event",
-  "Questa è una demo: nessuna richiesta è stata inviata.":
-    "This is a demo: no request was sent.",
-  "Torna al tuo evento": "Back to your event",
   "Prima crea la tua festa 👆": "Create your party first 👆",
   "Prima crea la tua festa": "Create your party first",
   "Passo 1 di 4": "Step 1 of 4",

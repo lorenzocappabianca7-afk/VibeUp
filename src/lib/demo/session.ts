@@ -192,7 +192,6 @@ export function clearDemoAttemptLocalState() {
   clearDemoGuideSkip();
   clearDemoOwner();
   clearDemoPartyCriteria();
-  clearDurable("vibeup-demo-added-service-v1");
   clearDurable("vibeup-demo-vendor-picks-v1");
   if (typeof window !== "undefined") window.__vibeupActivateDemoLang?.();
 }

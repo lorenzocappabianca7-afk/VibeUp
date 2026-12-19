@@ -1,8 +1,6 @@
 import { readFileSync } from "node:fs";
 import { enMessages, itMessages } from "../src/lib/locale/messages.ts";
 import { resolveLocale } from "../src/lib/locale/resolve.ts";
-import { DEMO_SUPPLIERS } from "../src/lib/demo/demo-suppliers.ts";
-
 const itKeys = Object.keys(itMessages);
 const enKeys = Object.keys(enMessages);
 const missingInEn = itKeys.filter((key) => !Object.prototype.hasOwnProperty.call(enMessages, key));
@@ -34,13 +32,6 @@ if (missingCopy.length) {
   console.error("Copy is missing from the English dictionary:");
   for (const line of missingCopy) console.error(line);
   process.exit(1);
-}
-
-for (const supplier of DEMO_SUPPLIERS) {
-  if (!supplier.description.it || !supplier.description.en || !supplier.price.it || !supplier.price.en) {
-    console.error(`Demo supplier ${supplier.id} is missing a language.`);
-    process.exit(1);
-  }
 }
 
 const cases: Array<[Parameters<typeof resolveLocale>[0], "it" | "en"]> = [

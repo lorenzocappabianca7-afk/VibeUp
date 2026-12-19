@@ -6,8 +6,6 @@ import { useDemoLanguage } from "@/context/demo-language-context";
 import { usePartyCriteria } from "@/context/party-criteria-context";
 import { hasVisibleOverlay } from "@/lib/body-scroll-lock";
 import { DEMO_NUDGE_EVENT, requestDemoNudge } from "@/lib/demo/nudge";
-import { DEMO_SERVICE_ADDED_EVENT, readDemoAddedService } from "@/lib/demo/added-service";
-import { demoMissingServiceIds } from "@/lib/demo/missing-services";
 import { demoLocationIncludesVendor } from "@/lib/demo/vendor-picks";
 import { isDemoGuideSkipped, skipDemoGuide } from "@/lib/demo/session";
 import { cn } from "@/lib/utils";
@@ -85,12 +83,8 @@ const STEPS = {
     body: "Ora il fotografo: stessa cosa.",
   },
   event: {
-    title: "La tua festa è confermata!",
-    body: "Ora prova ad aggiungere un servizio che manca: tocca uno di quelli nel riquadro nero.",
-  },
-  rating: {
-    title: "Perfetto, ora il tuo 18 è completo!",
-    body: "Tocca «Continua» per dirci cosa ne pensi.",
+    title: "La tua festa è pronta!",
+    body: "Dai un'occhiata al riepilogo, poi tocca «Continua».",
   },
 } as const;
 
@@ -117,7 +111,7 @@ function guideSteps(input: {
   const steps: GuideStepId[] = ["home", "location", "request"];
   if (!input.djIncluded) steps.push("dj");
   if (!input.photographerIncluded) steps.push("photographer");
-  steps.push("event", "rating");
+  steps.push("event");
   return steps;
 }
 
@@ -125,10 +119,8 @@ function guideStepId(input: {
   bookingConfirmed: boolean;
   hasLocation: boolean;
   hasAppliedCriteria: boolean;
-  serviceReady: boolean;
   vendorKind: "dj" | "photographer" | null;
 }): GuideStepId {
-  if (input.bookingConfirmed && input.serviceReady) return "rating";
   if (input.bookingConfirmed) return "event";
   if (input.vendorKind === "photographer") return "photographer";
   if (input.vendorKind === "dj") return "dj";
@@ -183,7 +175,6 @@ export function DemoConfyGuide() {
     useDemoMode();
   const { managedListings } = useAppState();
   const { hasAppliedCriteria } = usePartyCriteria();
-  const [serviceAdded, setServiceAdded] = useState(false);
   const [skipped, setSkipped] = useState(false);
   const [dismissedStep, setDismissedStep] = useState<number | null>(null);
   const [trackedSessionId, setTrackedSessionId] = useState<string | null>(null);
@@ -192,7 +183,6 @@ export function DemoConfyGuide() {
     setTrackedSessionId(session.id);
     setSkipped(isDemoGuideSkipped(session.id) || (carried && skipped));
     setDismissedStep(readDismissedStep(session.id) ?? (carried ? dismissedStep : null));
-    setServiceAdded(Boolean(readDemoAddedService(session.id)));
   }
   const [nudge, setNudge] = useState(false);
   const [hop, setHop] = useState(0);
@@ -212,9 +202,6 @@ export function DemoConfyGuide() {
         /* the in-memory hide still lasts until the step changes */
       }
     }
-    const onAdded = () => setServiceAdded(true);
-    window.addEventListener(DEMO_SERVICE_ADDED_EVENT, onAdded);
-    return () => window.removeEventListener(DEMO_SERVICE_ADDED_EVENT, onAdded);
   }, [dismissedStep, session, skipped]);
 
   useEffect(() => {
@@ -251,7 +238,7 @@ export function DemoConfyGuide() {
     const compute = () => {
       if (viewport) maxHeight = Math.max(maxHeight, viewport.height);
       const keyboard = viewport ? maxHeight - viewport.height > 120 : false;
-      const onLocation = pathname.startsWith("/location");
+      const onLocation = pathname.startsWith("/location") || pathname.startsWith("/demo/rating");
       const clearance = root.dataset.confyClearance ?? "";
       const nextBlocked =
         keyboard || onLocation || clearance === "hide" || hasVisibleOverlay();
@@ -282,12 +269,6 @@ export function DemoConfyGuide() {
 
   const awaitingSession =
     isDemoMode && !session && landingState !== "error" && landingState !== "completed";
-  const locationId = bookedLocation?.id ?? selectedLocations.at(-1)?.id ?? null;
-  const nothingToAdd =
-    demoMissingServiceIds({
-      locationId,
-      listings: managedListings,
-    }).length === 0;
   const location = bookedLocation ?? selectedLocations.at(-1) ?? null;
   const vendorKind =
     pathname.startsWith("/demo/photographer")
@@ -308,14 +289,13 @@ export function DemoConfyGuide() {
         bookingConfirmed,
         hasLocation: selectedLocations.length > 0,
         hasAppliedCriteria,
-        serviceReady: serviceAdded || nothingToAdd,
         vendorKind,
       })
     : "home";
   const step = Math.max(1, steps.indexOf(stepId) + 1);
   const stepTotal = steps.length;
   const stepRaised =
-    stepId === "event" || stepId === "rating"
+    stepId === "event"
       ? "16rem"
       : stepId === "dj" || stepId === "photographer"
         ? "9.6rem"
