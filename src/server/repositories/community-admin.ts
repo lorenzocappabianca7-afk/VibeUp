@@ -112,6 +112,8 @@ export interface DemoSummary {
   chosenLocation: string;
   customVenue: string;
   addedService: string;
+  djOutcome: string;
+  photographerOutcome: string;
   rating: number | null;
   wouldUse: boolean | null;
   durationMs: number | null;
@@ -241,6 +243,8 @@ export function summarizeDemo(row: DemoDb): DemoSummary {
     chosenLocation: chosenName(payload),
     customVenue: customVenueName(payload),
     addedService: addedServiceLabel(payload),
+    djOutcome: asText(payload.djOutcome),
+    photographerOutcome: asText(payload.photographerOutcome),
     rating,
     wouldUse: typeof payload.wouldUseForEighteenth === "boolean" ? payload.wouldUseForEighteenth : null,
     durationMs: Number.isFinite(start) && Number.isFinite(end) && end >= start ? end - start : null,

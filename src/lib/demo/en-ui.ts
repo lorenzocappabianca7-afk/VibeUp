@@ -450,8 +450,6 @@ export const DEMO_EN_UI: Record<string, string> = {
   "prezzo indicativo · {n} ospiti": "indicative price · {n} guests",
   "Ciao! Sono Marlon": "Hi! I'm Marlon",
   "Ciao, sono Marlon!": "Hi, I'm Marlon!",
-  "Tocca «Crea la tua festa»: ti chiedo data, invitati, budget e servizi.":
-    "Tap «Create your party»: I'll ask for the date, guests, budget and services.",
   "Tocca «Crea la tua festa»: ti chiedo data, invitati, servizi e budget.":
     "Tap «Create your party»: I'll ask for the date, guests, services and budget.",
   "Iniziamo da qui: tocca «Crea la tua festa» e dimmi data e invitati. Il resto si sblocca dopo!":
@@ -467,6 +465,23 @@ export const DEMO_EN_UI: Record<string, string> = {
     "Now try adding a missing service: tap one in the black box.",
   "Perfetto, ora il tuo 18 è completo!": "Perfect, your 18th is now complete!",
   "Tocca «Continua» per dirci cosa ne pensi.": "Tap «Continue» to tell us what you think.",
+  "Scegli un DJ, oppure salta se non ti serve.":
+    "Pick a DJ, or skip if you don't need one.",
+  "Ora il fotografo: stessa cosa.": "Now the photographer: same thing.",
+  "Scegli il tuo DJ": "Pick your DJ",
+  "Scegli il tuo fotografo": "Pick your photographer",
+  "Disponibili il {date}": "Available on {date}",
+  "Profili di esempio": "Sample profiles",
+  "{count} recensioni": "{count} reviews",
+  "a serata": "per night",
+  "✓ Disponibile il {date}": "✓ Available on {date}",
+  "Scegli questo DJ": "Pick this DJ",
+  "Scegli questo fotografo": "Pick this photographer",
+  "Richiesta di prova inviata a {name}. In questa demo non riceve nulla.":
+    "Trial request sent to {name}. In this demo they receive nothing.",
+  "Lo prendi al di fuori di VibeUp? Salta questo passaggio →":
+    "Getting it outside VibeUp? Skip this step →",
+  "Non ti interessa? Vai avanti →": "Not interested? Continue →",
   "Passo 1 di 5": "Step 1 of 5",
   "Passo 2 di 5": "Step 2 of 5",
   "Passo 3 di 5": "Step 3 of 5",

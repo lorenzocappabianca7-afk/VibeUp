@@ -236,7 +236,7 @@ export function EventDashboardView({
                 {service.name} · {service.providerName}
               </span>
               <span className="shrink-0 font-semibold text-primary-black">
-                {hideDemoPrice
+                {hideDemoPrice && service.category === "location"
                   ? DEMO_HIDDEN_PRICE_LABEL
                   : formatCurrency(service.amountPaid)}
               </span>

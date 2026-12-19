@@ -8,6 +8,7 @@ import { hasVisibleOverlay } from "@/lib/body-scroll-lock";
 import { DEMO_NUDGE_EVENT, requestDemoNudge } from "@/lib/demo/nudge";
 import { DEMO_SERVICE_ADDED_EVENT, readDemoAddedService } from "@/lib/demo/added-service";
 import { demoMissingServiceIds } from "@/lib/demo/missing-services";
+import { demoLocationIncludesVendor } from "@/lib/demo/vendor-picks";
 import { isDemoGuideSkipped, skipDemoGuide } from "@/lib/demo/session";
 import { cn } from "@/lib/utils";
 import { X } from "lucide-react";
@@ -62,28 +63,38 @@ function useConfyRevealed() {
   return isDemoMode && revealed;
 }
 
-const STEPS = [
-  {
+const STEPS = {
+  home: {
     title: "Ciao, sono Marlon!",
     body: "Tocca «Crea la tua festa»: ti chiedo data, invitati, servizi e budget.",
   },
-  {
+  location: {
     title: "Ottimo!",
     body: "Ora tocca la location che ti piace di più. Puoi anche confrontarne 2-3 con «Confronta».",
   },
-  {
+  request: {
     title: "Perfetto!",
     body: "Tocca «Invia richiesta di disponibilità» qui sotto.",
   },
-  {
+  dj: {
+    title: "Perfetto!",
+    body: "Scegli un DJ, oppure salta se non ti serve.",
+  },
+  photographer: {
+    title: "Perfetto!",
+    body: "Ora il fotografo: stessa cosa.",
+  },
+  event: {
     title: "La tua festa è confermata!",
     body: "Ora prova ad aggiungere un servizio che manca: tocca uno di quelli nel riquadro nero.",
   },
-  {
+  rating: {
     title: "Perfetto, ora il tuo 18 è completo!",
     body: "Tocca «Continua» per dirci cosa ne pensi.",
   },
-] as const;
+} as const;
+
+type GuideStepId = keyof typeof STEPS;
 
 function dismissedStepKey(sessionId: string) {
   return `vu-confy-dismiss-step:${sessionId}`;
@@ -93,23 +104,37 @@ function readDismissedStep(sessionId: string) {
   if (typeof window === "undefined") return null;
   try {
     const step = Number(window.sessionStorage.getItem(dismissedStepKey(sessionId)));
-    return step >= 1 && step <= 5 ? step : null;
+    return step >= 1 && step <= 7 ? step : null;
   } catch {
     return null;
   }
 }
 
-function guideStep(input: {
+function guideSteps(input: {
+  djIncluded: boolean;
+  photographerIncluded: boolean;
+}): GuideStepId[] {
+  const steps: GuideStepId[] = ["home", "location", "request"];
+  if (!input.djIncluded) steps.push("dj");
+  if (!input.photographerIncluded) steps.push("photographer");
+  steps.push("event", "rating");
+  return steps;
+}
+
+function guideStepId(input: {
   bookingConfirmed: boolean;
   hasLocation: boolean;
   hasAppliedCriteria: boolean;
   serviceReady: boolean;
-}) {
-  if (input.bookingConfirmed && input.serviceReady) return 5;
-  if (input.bookingConfirmed) return 4;
-  if (input.hasLocation) return 3;
-  if (input.hasAppliedCriteria) return 2;
-  return 1;
+  vendorKind: "dj" | "photographer" | null;
+}): GuideStepId {
+  if (input.bookingConfirmed && input.serviceReady) return "rating";
+  if (input.bookingConfirmed) return "event";
+  if (input.vendorKind === "photographer") return "photographer";
+  if (input.vendorKind === "dj") return "dj";
+  if (input.hasLocation) return "request";
+  if (input.hasAppliedCriteria) return "location";
+  return "home";
 }
 
 /** Dims a block until the party exists. A tap asks Confy to remind them. */
@@ -263,24 +288,44 @@ export function DemoConfyGuide() {
       locationId,
       listings: managedListings,
     }).length === 0;
-  const step = session
-    ? guideStep({
+  const location = bookedLocation ?? selectedLocations.at(-1) ?? null;
+  const vendorKind =
+    pathname.startsWith("/demo/photographer")
+      ? "photographer"
+      : pathname.startsWith("/demo/dj")
+        ? "dj"
+        : null;
+  const steps = guideSteps({
+    djIncluded: demoLocationIncludesVendor(location, "dj", managedListings),
+    photographerIncluded: demoLocationIncludesVendor(
+      location,
+      "photographer",
+      managedListings,
+    ),
+  });
+  const stepId = session
+    ? guideStepId({
         bookingConfirmed,
         hasLocation: selectedLocations.length > 0,
         hasAppliedCriteria,
         serviceReady: serviceAdded || nothingToAdd,
+        vendorKind,
       })
-    : 1;
+    : "home";
+  const step = Math.max(1, steps.indexOf(stepId) + 1);
+  const stepTotal = steps.length;
   const stepRaised =
-    step === 5 || step === 4
+    stepId === "event" || stepId === "rating"
       ? "16rem"
-      : step === 3
-        ? "13.75rem"
-        : "5.4rem";
+      : stepId === "dj" || stepId === "photographer"
+        ? "9.6rem"
+        : stepId === "request"
+          ? "13.75rem"
+          : "5.4rem";
   const raised =
-    clearance === "compare" && step < 3
+    clearance === "compare" && (stepId === "home" || stepId === "location")
       ? "8.5rem"
-      : clearance === "compare" && step === 3
+      : clearance === "compare" && stepId === "request"
         ? "13.75rem"
         : stepRaised;
   const guideOpen =
@@ -313,7 +358,7 @@ export function DemoConfyGuide() {
 
   const message = nudge
     ? { title: "Prima crea la tua festa 👆", body: "" }
-    : STEPS[step - 1];
+    : STEPS[stepId];
   const bottom = `calc(${raised} + env(safe-area-inset-bottom, 0px))`;
 
   function hide() {
@@ -336,7 +381,9 @@ export function DemoConfyGuide() {
 
   return (
     <div
-      className="vu-confy-in pointer-events-none fixed inset-x-0 z-[52] mx-auto flex w-full max-w-full items-end overflow-x-clip px-4 sm:max-w-[430px]"
+      className={`vu-confy-in pointer-events-none fixed inset-x-0 ${
+        vendorKind ? "z-[56]" : "z-[52]"
+      } mx-auto flex w-full max-w-full items-end overflow-x-clip px-4 sm:max-w-[430px]`}
       style={{ bottom }}
     >
       <img
@@ -372,7 +419,11 @@ export function DemoConfyGuide() {
         ) : null}
         {nudge ? null : (
           <p className="mt-2 flex items-center justify-between gap-3 text-xs text-[#6B6E76]">
-            <span>{t(`Passo ${step} di 5`)}</span>
+            <span>
+              {t("Passo {n} di {total}")
+                .replaceAll("{n}", String(step))
+                .replaceAll("{total}", String(stepTotal))}
+            </span>
             <button type="button" onClick={hide} className="pointer-events-auto underline">
               {t("Salta la guida")}
             </button>

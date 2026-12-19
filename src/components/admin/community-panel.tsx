@@ -85,6 +85,8 @@ type DemoRow = {
   chosenLocation: string;
   customVenue: string;
   addedService?: string;
+  djOutcome?: string;
+  photographerOutcome?: string;
   rating: number | null;
   wouldUse: boolean | null;
   durationMs: number | null;
@@ -839,6 +841,8 @@ function SignupsTab() {
               <p className="mt-1">Location: {demo.chosenLocation || "—"}</p>
               <p className="mt-1">Posto suggerito: {demo.customVenue || "—"}</p>
               <p className="mt-1">Servizio aggiunto: {demo.addedService || "—"}</p>
+              <p className="mt-1">DJ: {demo.djOutcome || "—"}</p>
+              <p className="mt-1">Fotografo: {demo.photographerOutcome || "—"}</p>
               <p className="mt-1">Voto {demo.rating ?? "—"} · 18esimo {yesNo(demo.wouldUse)} · {minutes(demo.durationMs)}</p>
               <ul className="mt-2 space-y-1 text-xs text-primary-black/55">
                 {Object.entries({

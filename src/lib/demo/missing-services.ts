@@ -23,6 +23,10 @@ export function demoMissingServiceIds(input: {
       : undefined;
   const included = new Set(location ? demoIncludedPartyServiceIds(location) : []);
   return PARTY_SERVICE_OPTIONS.map((option) => option.id).filter(
-    (id) => id !== input.addedServiceId && !included.has(id),
+    (id) =>
+      id !== "dj" &&
+      id !== "photographer" &&
+      id !== input.addedServiceId &&
+      !included.has(id),
   );
 }

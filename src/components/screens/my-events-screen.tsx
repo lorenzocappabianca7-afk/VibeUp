@@ -751,6 +751,27 @@ export const ExpandedEventCard = memo(function ExpandedEventCard({
                   : t("{count} ospiti").replaceAll("{count}", String(event.guestCount))}
               </span>
             </p>
+            {isDemoMode
+              ? event.services
+                  .filter(
+                    (service) =>
+                      service.category === "dj" ||
+                      service.category === "photographer",
+                  )
+                  .map((service) => (
+                    <p
+                      key={service.id}
+                      className="flex min-w-0 items-center justify-between gap-2"
+                    >
+                      <span className="min-w-0 truncate">
+                        {t(service.name)} · {service.providerName}
+                      </span>
+                      <span className="shrink-0 tabular-nums">
+                        {formatCurrency(service.amountPaid)}
+                      </span>
+                    </p>
+                  ))
+              : null}
           </div>
 
           <div className="mt-3 flex flex-col items-start gap-2">
@@ -846,9 +867,15 @@ export const ExpandedEventCard = memo(function ExpandedEventCard({
                 key={service.id}
                 className="flex items-baseline justify-between gap-3 text-sm font-semibold text-[color:var(--postit-ink)]"
               >
-                <span className="min-w-0 truncate">{t(service.name)}</span>
+                <span className="min-w-0 truncate">
+                  {service.category === "dj" || service.category === "photographer"
+                    ? `${t(service.name)} · ${service.providerName}`
+                    : t(service.name)}
+                </span>
                 <span className="shrink-0 tabular-nums">
-                  {isDemoMode && demoVenuePricesHidden()
+                  {isDemoMode &&
+                  demoVenuePricesHidden() &&
+                  service.category === "location"
                     ? DEMO_HIDDEN_PRICE_LABEL
                     : formatCurrency(service.amountPaid)}
                 </span>

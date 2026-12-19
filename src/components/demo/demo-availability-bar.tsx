@@ -18,17 +18,30 @@ import {
 import { scrollDemoPageToTop } from "@/lib/demo/scroll-top";
 import { markDemoStep } from "@/lib/demo/steps";
 import { DEMO_PRIMARY_BUTTON } from "@/lib/demo/buttons";
+import {
+  demoVendorHref,
+  nextDemoVendorKind,
+  recordIncludedDemoVendors,
+  startDemoVendorFlow,
+} from "@/lib/demo/vendor-picks";
 import { APP_SHELL_WIDTH_CLASS, cn } from "@/lib/utils";
 import type { AvailabilityEventPayload } from "@/types/availability-request";
 import type { DemoChosenLocation } from "@/types/demo";
 import { EXPLORE_GUEST_MIN } from "@/types/location";
 import { Loader2 } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 export function useDemoAvailabilityTarget(): DemoChosenLocation | null {
-  const { isDemoMode, session, selectedLocations, bookingConfirmed } =
+  const { isDemoMode, session, selectedLocations, bookingConfirmed, bookedLocation } =
     useDemoMode();
-  if (!isDemoMode || !session || session.completed || bookingConfirmed) {
+  if (
+    !isDemoMode ||
+    !session ||
+    session.completed ||
+    bookingConfirmed ||
+    bookedLocation
+  ) {
     return null;
   }
   return selectedLocations.at(-1) ?? null;
@@ -43,8 +56,9 @@ export function DemoAvailabilityBar({
   const { criteria } = usePartyCriteria();
   const { managedListings } = useAppState();
   const { sendAvailabilityRequest } = useAvailabilityRequests();
-  const { setDemoBookedLocation, markDemoBookingConfirmed } = useDemoMode();
+  const { session, setDemoBookedLocation, markDemoBookingConfirmed } = useDemoMode();
   const { setTab } = useTabNavigation();
+  const router = useRouter();
   const [phase, setPhase] = useState<"idle" | "sending" | "accepted">("idle");
   const [error, setError] = useState("");
 
@@ -100,11 +114,21 @@ export function DemoAvailabilityBar({
     setPhase("accepted");
   }
 
-  async function openEvent() {
+  async function continueAfterInterest() {
     try {
       await setDemoBookedLocation(location);
     } catch {
       // The local event already exists.
+    }
+    if (session) {
+      startDemoVendorFlow(session.id);
+      recordIncludedDemoVendors(session.id, location, managedListings);
+      const next = nextDemoVendorKind(session.id, location, managedListings);
+      if (next) {
+        scrollDemoPageToTop();
+        router.push(demoVendorHref(next));
+        return;
+      }
     }
     try {
       await markDemoBookingConfirmed();
@@ -122,7 +146,7 @@ export function DemoAvailabilityBar({
         locationId={location.id}
         partyDate={chosenDate || demoFallbackEventDate()}
         guestCount={criteria.guestCount ?? EXPLORE_GUEST_MIN}
-        onSeeEvent={() => void openEvent()}
+        onSeeEvent={() => void continueAfterInterest()}
       />
     ) : null;
 

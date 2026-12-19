@@ -102,7 +102,7 @@ export const ServiceStatusList = memo(function ServiceStatusList({
                       </p>
                       <p className="mt-0.5 text-xs text-primary-black/50">
                         {service.providerName} ·{" "}
-                        {hideDemoPrice
+                        {hideDemoPrice && service.category === "location"
                           ? DEMO_HIDDEN_PRICE_LABEL
                           : formatCurrency(service.amountPaid)}
                       </p>

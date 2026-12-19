@@ -41,6 +41,8 @@ interface BottomNavProps {
   onLockedTab?: (tab: TabId) => void;
   /** The demo step tab stays reachable when another tab is open. */
   guideTab?: TabId | null;
+  /** Demo vendor steps: every tab stays locked. */
+  holdAllTabs?: boolean;
 }
 
 export function BottomNav({
@@ -50,6 +52,7 @@ export function BottomNav({
   tabsLocked = false,
   onLockedTab,
   guideTab = null,
+  holdAllTabs = false,
 }: BottomNavProps) {
   const { t } = useLocale();
   const {
@@ -91,7 +94,7 @@ export function BottomNav({
               hasUnreadProfileComms);
 
           const guideStep = guideTab === tab.id;
-          const blocked = tabsLocked && !isActive && !guideStep;
+          const blocked = holdAllTabs || (tabsLocked && !isActive && !guideStep);
 
           return (
             <li key={tab.id} className="flex-1">

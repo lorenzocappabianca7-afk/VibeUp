@@ -98,7 +98,7 @@ export function RefundReportModal({
             <p className="mt-4 rounded-xl bg-brand-pink/10 px-4 py-3 text-xs text-primary-black/70">
               Importo potenziale da rimborsare:{" "}
               <span className="font-bold text-brand-pink">
-                {hideDemoPrice
+                {hideDemoPrice && service.category === "location"
                   ? DEMO_HIDDEN_PRICE_LABEL
                   : formatCurrency(service.amountPaid)}
               </span>

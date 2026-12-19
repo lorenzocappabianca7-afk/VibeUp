@@ -39,6 +39,10 @@ function AppChromeNav() {
   const { activeTab, setTab, isBusinessUser } = useTabNavigation();
   const { isDemoMode } = useDemoMode();
   const demoLockedTab = useDemoLockedTab();
+  const pathname = usePathname() || "/";
+  const vendorHold =
+    isDemoMode &&
+    (pathname.startsWith("/demo/dj") || pathname.startsWith("/demo/photographer"));
   const [profileHint, setProfileHint] = useState(false);
 
   useEffect(() => {
@@ -64,8 +68,9 @@ function AppChromeNav() {
         activeTab={activeTab}
         onTabChange={setTab}
         variant={isBusinessUser ? "business" : "consumer"}
-        tabsLocked={demoLockedTab !== null}
-        guideTab={demoLockedTab}
+        tabsLocked={demoLockedTab !== null || vendorHold}
+        guideTab={vendorHold ? null : demoLockedTab}
+        holdAllTabs={vendorHold}
         onLockedTab={
           isDemoMode
             ? (tab) => {
@@ -89,7 +94,10 @@ export function AppChrome({ children }: { children: ReactNode }) {
   const chromeLocked = useDemoLockedTab() !== null;
   const { isDemoMode, demoEntryReady } = useDemoMode();
   const demoRequestLocation = useDemoAvailabilityTarget();
-  const showDemoRequestBar = !hideNav && demoRequestLocation != null;
+  const vendorStep =
+    pathname.startsWith("/demo/dj") || pathname.startsWith("/demo/photographer");
+  const showDemoRequestBar =
+    !hideNav && demoRequestLocation != null && !vendorStep;
   const demoRoute = pathname === "/demo" || pathname.startsWith("/demo/");
   const [appPreview, setAppPreview] = useState(false);
   useLayoutEffect(() => {
