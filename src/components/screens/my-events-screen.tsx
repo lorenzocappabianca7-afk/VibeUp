@@ -17,6 +17,7 @@ import {
   EVENT_TIPS_TITLE,
 } from "@/lib/event-organizer-guides";
 import { canAccessAdminCatalog } from "@/lib/admin-access";
+import { translateDemoEventTitle } from "@/lib/demo/event-copy";
 import { isDemoEventId } from "@/lib/demo/mode";
 import {
   buildAdminPreviewEvent,
@@ -398,10 +399,10 @@ export const MyEventsScreen = memo(function MyEventsScreen({
       <header className="flex min-w-0 items-start justify-between gap-2">
         <div className="min-w-0 flex-1">
           <h1 className="text-[1.75rem] font-extrabold tracking-tight text-primary-black">
-            I Miei Eventi
+            {t("I Miei Eventi")}
           </h1>
           <p className="mt-1 text-sm text-primary-black/60">
-            Feste che stai organizzando
+            {t("Feste che stai organizzando")}
           </p>
         </div>
         <div className="relative mt-1 shrink-0">
@@ -410,7 +411,7 @@ export const MyEventsScreen = memo(function MyEventsScreen({
               type="button"
               className="fixed inset-0 z-40 cursor-default bg-black/45"
               onClick={closeDiscountBanner}
-              aria-label="Chiudi banner sconti"
+              aria-label={t("Chiudi banner sconti")}
             />
           )}
           <button
@@ -419,7 +420,7 @@ export const MyEventsScreen = memo(function MyEventsScreen({
             className="relative z-50 max-w-[8.5rem] truncate rounded-full bg-brand-pink px-2.5 py-1.5 text-[10px] font-black uppercase tracking-[0.08em] text-white transition-colors hover:bg-brand-pink/90 sm:max-w-none sm:px-3 sm:py-2 sm:text-[11px] sm:tracking-[0.12em]"
             aria-expanded={discountBannerOpen}
           >
-            Ottieni sconti
+            {t("Ottieni sconti")}
           </button>
           {discountBannerOpen && (
             <div className={DISCOUNT_POPOVER_CLASS}>
@@ -507,10 +508,10 @@ export const MyEventsScreen = memo(function MyEventsScreen({
       {activeEvents.length === 0 && visibleOrganizerRequests.length === 0 && (
         <section className="min-w-0 rounded-2xl border border-dashed border-primary-black/15 bg-primary-black/[0.02] px-4 py-8 text-center">
           <p className="text-base font-semibold text-primary-black">
-            Nessun evento ancora
+            {t("Nessun evento ancora")}
           </p>
           <p className="mt-1 text-sm text-primary-black/55">
-            Genera un preventivo da una location per salvarlo qui.
+            {t("Genera un preventivo da una location per salvarlo qui.")}
           </p>
           {onCreateEvent && (
             <button
@@ -518,7 +519,7 @@ export const MyEventsScreen = memo(function MyEventsScreen({
               onClick={onCreateEvent}
               className="mt-4 inline-flex rounded-2xl bg-paper px-4 py-2.5 text-sm font-semibold text-ink-inverse"
             >
-              Esplora location
+              {t("Esplora location")}
             </button>
           )}
         </section>
@@ -532,7 +533,7 @@ export const MyEventsScreen = memo(function MyEventsScreen({
             </p>
           ) : null}
           <h2 className="text-base font-semibold text-primary-black">
-            In programma
+            {t("In programma")}
           </h2>
           <ul className="mx-auto grid min-w-0 max-w-[24rem] gap-5 px-1 sm:max-w-[26.5rem] sm:gap-6">
             {activeEvents.map((event) => (
@@ -595,7 +596,7 @@ export const ExpandedEventCard = memo(function ExpandedEventCard({
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [tipsOpen, setTipsOpen] = useState(false);
   const [checklistOpen, setChecklistOpen] = useState(false);
-  const { lang } = useDemoLanguage();
+  const { lang, t } = useDemoLanguage();
   const { isDemoMode } = useDemoMode();
 
   if (!isActive && (tipsOpen || checklistOpen)) {
@@ -681,7 +682,7 @@ export const ExpandedEventCard = memo(function ExpandedEventCard({
                 />
               ) : isDemoMode ? (
                 <p className="min-w-0 flex-1 cursor-default truncate text-lg font-bold leading-snug text-[color:var(--postit-ink)] sm:text-xl">
-                  {event.title}
+                  {translateDemoEventTitle(event.title, t)}
                 </p>
               ) : (
                 <HardNavLink
@@ -717,7 +718,7 @@ export const ExpandedEventCard = memo(function ExpandedEventCard({
             </div>
             {event.description && (
               <p className="mt-1 line-clamp-2 break-words text-sm font-semibold text-[color:var(--postit-ink-muted)]">
-                {event.description}
+                {t(event.description)}
               </p>
             )}
           </div>
@@ -740,7 +741,11 @@ export const ExpandedEventCard = memo(function ExpandedEventCard({
             </p>
             <p className="flex min-w-0 items-center gap-1.5">
               <Users className="h-4 w-4 shrink-0 text-[#3B6FB6]" aria-hidden />
-              <span className="min-w-0">{event.guestCount} ospiti</span>
+              <span className="min-w-0">
+                {event.guestCount === 1
+                  ? t("1 ospite")
+                  : t("{count} ospiti").replaceAll("{count}", String(event.guestCount))}
+              </span>
             </p>
           </div>
 
@@ -751,12 +756,12 @@ export const ExpandedEventCard = memo(function ExpandedEventCard({
                 onClick={() => setChecklistOpen((open) => !open)}
                 className="w-full justify-between no-underline rounded-[0.85rem] bg-brand-pink px-3 py-2.5 text-ink-inverse hover:opacity-90"
               >
-                {EVENT_CHECKLIST_TITLE}
+                {t(EVENT_CHECKLIST_TITLE)}
               </EventHintLink>
               {checklistOpen ? (
                 <div className="mt-2 rounded-[0.85rem] bg-white p-3.5">
                   <p className="text-xs font-semibold text-[color:var(--postit-ink-muted)]">
-                    {EVENT_CHECKLIST_INTRO}
+                    {t(EVENT_CHECKLIST_INTRO)}
                   </p>
                   <ul className="mt-2 space-y-2">
                     {(ONLINE_PAYMENTS_ENABLED
@@ -796,7 +801,7 @@ export const ExpandedEventCard = memo(function ExpandedEventCard({
                                 checked ? "line-through opacity-55" : undefined
                               }
                             >
-                              {item.label}
+                              {t(item.label)}
                             </span>
                           </button>
                         </li>
@@ -829,7 +834,7 @@ export const ExpandedEventCard = memo(function ExpandedEventCard({
 
         <section className="event-postit-section min-w-0 overflow-hidden border-t px-3 sm:px-4">
           <h3 className="text-sm font-semibold text-[color:var(--postit-ink)]">
-            {ONLINE_PAYMENTS_ENABLED ? "Da pagare" : "Costi della festa"}
+            {ONLINE_PAYMENTS_ENABLED ? t("Da pagare") : t("Costi della festa")}
           </h3>
           <ul className="mt-2 space-y-2">
             {event.services.map((service) => (
@@ -837,7 +842,7 @@ export const ExpandedEventCard = memo(function ExpandedEventCard({
                 key={service.id}
                 className="flex items-baseline justify-between gap-3 text-sm font-semibold text-[color:var(--postit-ink)]"
               >
-                <span className="min-w-0 truncate">{service.name}</span>
+                <span className="min-w-0 truncate">{t(service.name)}</span>
                 <span className="shrink-0 tabular-nums">
                   {formatCurrency(service.amountPaid)}
                 </span>
@@ -867,7 +872,7 @@ export const ExpandedEventCard = memo(function ExpandedEventCard({
             ) : null}
             <div className="flex items-center justify-between gap-3">
               <dt className="font-bold text-[color:var(--postit-ink)]">
-                Totale festa
+                {t("Totale festa")}
               </dt>
               <dd className="text-base font-extrabold tabular-nums text-[color:var(--postit-ink)]">
                 {formatCurrency(totalCost)}
@@ -923,12 +928,12 @@ export const ExpandedEventCard = memo(function ExpandedEventCard({
             onClick={() => setTipsOpen((open) => !open)}
             className="w-full justify-between no-underline rounded-[0.85rem] bg-brand-teal px-3 py-2.5 text-ink-inverse hover:opacity-90"
           >
-            {EVENT_TIPS_TITLE}
+            {t(EVENT_TIPS_TITLE)}
           </EventHintLink>
           {tipsOpen ? (
             <div className="mt-2 rounded-[0.85rem] bg-white p-3.5">
               <p className="text-xs font-semibold text-[color:var(--postit-ink-muted)]">
-                {EVENT_TIPS_INTRO}
+                {t(EVENT_TIPS_INTRO)}
               </p>
               <ol className="mt-2 space-y-2">
                 {EVENT_TIPS.map((tip, index) => (
@@ -939,7 +944,7 @@ export const ExpandedEventCard = memo(function ExpandedEventCard({
                     <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-brand-teal/20 text-[11px] font-black text-brand-teal-strong">
                       {index + 1}
                     </span>
-                    <span>{tip}</span>
+                    <span>{t(tip)}</span>
                   </li>
                 ))}
               </ol>

@@ -4,6 +4,7 @@ import {
   getEventStatusPresentation,
   getRequestStatusPresentation,
 } from "@/lib/availability/request-status-display";
+import { useLocale } from "@/context/locale-context";
 import { cn } from "@/lib/utils";
 import type { AvailabilityRequestStatus } from "@/types/availability-request";
 import type { EventStatus } from "@/types/event";
@@ -25,6 +26,7 @@ type RequestStatusBadgeProps = {
 );
 
 export function RequestStatusBadge(props: RequestStatusBadgeProps) {
+  const { t } = useLocale();
   const presentation =
     props.kind === "event"
       ? getEventStatusPresentation({ status: props.status })
@@ -46,9 +48,9 @@ export function RequestStatusBadge(props: RequestStatusBadgeProps) {
         presentation.badgeClassName,
         props.className,
       )}
-      title={presentation.label}
+      title={t(presentation.label)}
     >
-      <span className="truncate">{presentation.label}</span>
+      <span className="truncate">{t(presentation.label)}</span>
     </span>
   );
 }

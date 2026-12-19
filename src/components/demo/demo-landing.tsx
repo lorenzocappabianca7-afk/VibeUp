@@ -1,8 +1,8 @@
 "use client";
 
-import { Button } from "@/components/ui/button";
 import { useLocale } from "@/context/locale-context";
 import { leaveDemoForSite, useDemoMode } from "@/context/demo-mode-context";
+import { DEMO_PRIMARY_BUTTON } from "@/lib/demo/buttons";
 import { useBodyScrollLock } from "@/lib/body-scroll-lock";
 import { APP_SHELL_WIDTH_CLASS, cn } from "@/lib/utils";
 
@@ -35,15 +35,15 @@ export function DemoLanding() {
               {t("Demo non avviata")}
             </h1>
             <p className="mt-3 text-sm text-primary-black/60">
-              {bootError || t("Non riesco a salvare i dati della demo. Riprova.")}
+              {t(bootError || "Non riesco a salvare i dati della demo. Riprova.")}
             </p>
-            <Button
+            <button
               type="button"
-              className="mt-6 w-full"
+              className={`${DEMO_PRIMARY_BUTTON} mt-6 h-[50px] w-full text-base`}
               onClick={() => window.location.reload()}
             >
               {t("Riprova")}
-            </Button>
+            </button>
             <button
               type="button"
               onClick={leaveDemo}
@@ -70,9 +70,13 @@ export function DemoLanding() {
               </a>
               .
             </p>
-            <Button type="button" className="mt-6 w-full" onClick={leaveDemo}>
+            <button
+              type="button"
+              className={`${DEMO_PRIMARY_BUTTON} mt-6 h-[50px] w-full text-base`}
+              onClick={leaveDemo}
+            >
               {t("Torna al sito")}
-            </Button>
+            </button>
           </div>
         )}
       </div>

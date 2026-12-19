@@ -11,6 +11,8 @@ import { formatEuro } from "@/lib/locale/format";
 import type { DemoLanguage } from "@/lib/demo/language";
 import { useDemoMode } from "@/context/demo-mode-context";
 import { usePartyCriteria } from "@/context/party-criteria-context";
+import { DEMO_PRIMARY_BUTTON, DEMO_SECONDARY_BUTTON } from "@/lib/demo/buttons";
+import { translatePreviewDetail } from "@/lib/demo/preview-detail";
 import { demoVenueIncludesPartyService } from "@/lib/demo/venue-party-services";
 import { includedPartyServices, partyServiceLabel } from "@/lib/included-party-services";
 import { getFilteredLocationPricePresentation } from "@/lib/location-preview-price";
@@ -297,10 +299,14 @@ export const LocationCard = memo(function LocationCard({
             }}
             aria-pressed={isCompareSelected}
             className={cn(
-              "flex h-11 flex-1 items-center justify-center rounded-2xl border px-2 text-sm font-bold",
-              isCompareSelected
-                ? "border-brand-teal text-brand-teal"
-                : "border-white/15 text-primary-black",
+              isDemoMode
+                ? `${DEMO_SECONDARY_BUTTON} h-11 flex-1 px-2 text-sm`
+                : "flex h-11 flex-1 items-center justify-center rounded-2xl border px-2 text-sm font-bold",
+              !isDemoMode &&
+                (isCompareSelected
+                  ? "border-brand-teal text-brand-teal"
+                  : "border-white/15 text-primary-black"),
+              isDemoMode && !isCompareSelected && "border-white/15 text-primary-black",
             )}
           >
             {isCompareSelected ? t("✓ Nel confronto") : t("+ Confronta")}
@@ -313,10 +319,16 @@ export const LocationCard = memo(function LocationCard({
             }}
             aria-pressed={isFavorite}
             className={cn(
-              "flex h-11 flex-1 items-center justify-center rounded-2xl px-2 text-sm font-bold",
-              isFavorite
-                ? "border border-brand-teal bg-brand-teal/15 text-brand-teal"
-                : "bg-[#F5F5F7] text-[#0F1115]",
+              isDemoMode
+                ? isFavorite
+                  ? `${DEMO_SECONDARY_BUTTON} h-11 flex-1 bg-[#3ECFCF]/15 px-2 text-sm`
+                  : `${DEMO_PRIMARY_BUTTON} h-11 flex-1 px-2 text-sm`
+                : cn(
+                    "flex h-11 flex-1 items-center justify-center rounded-2xl px-2 text-sm font-bold",
+                    isFavorite
+                      ? "border border-brand-teal bg-brand-teal/15 text-brand-teal"
+                      : "bg-[#F5F5F7] text-[#0F1115]",
+                  ),
             )}
           >
             {isFavorite ? t("✓ Scelta") : t("Scegli")}
@@ -342,7 +354,7 @@ export const LocationCard = memo(function LocationCard({
             aria-pressed={isCompareSelected}
           >
             <GitCompareArrows className="h-3.5 w-3.5" strokeWidth={2.75} aria-hidden />
-            {isCompareSelected ? "Nel confronto" : "Confronta location"}
+            {isCompareSelected ? t("Nel confronto") : t("Confronta location")}
           </button>
         </div>
       ) : null}
@@ -374,8 +386,8 @@ export const LocationCard = memo(function LocationCard({
                   {contactsBeenHere.count}
                 </span>{" "}
                 {contactsBeenHere.count === 1
-                  ? "tuo contatto è stato qui"
-                  : "tuoi contatti sono stati qui"}
+                  ? t("tuo contatto è stato qui")
+                  : t("tuoi contatti sono stati qui")}
               </span>
             </span>
 
@@ -470,9 +482,7 @@ function CardSummary({
   demoBadges?: boolean;
 }) {
   const { t } = useDemoLanguage();
-  const guestDetail = detail
-    .replace(/\b(\d+) ospiti\b/g, (_, count: string) => t("{n} ospiti").replaceAll("{n}", count))
-    .replace(/\b(\d+) ospite\b/g, (_, count: string) => t("{n} ospite").replaceAll("{n}", count));
+  const guestDetail = translatePreviewDetail(detail, t);
   const includedBadges = badges.filter((badge) => badge.included);
   const missingBadges = badges.filter((badge) => !badge.included);
   const badgeList =

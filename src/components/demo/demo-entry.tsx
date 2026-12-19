@@ -1,6 +1,7 @@
 "use client";
 
 import { MobileShell } from "@/components/layout/mobile-shell";
+import { useLocale } from "@/context/locale-context";
 import { isDemoExitToSite, useDemoMode } from "@/context/demo-mode-context";
 import { brandTokens } from "@/lib/brand-tokens";
 import { markDemoFreshEntry } from "@/lib/demo/session";
@@ -79,8 +80,9 @@ const bootCss = `
 `.trim();
 
 function DemoBootScreen() {
+  const { t } = useLocale();
   return (
-    <div className="vu-demo-boot" role="status" aria-label="Caricamento">
+    <div className="vu-demo-boot" role="status" aria-label={t("Caricamento")}>
       <style>{bootCss}</style>
       <div className="vu-demo-boot-mark">
         <span className="vu-demo-boot-word">

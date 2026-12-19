@@ -2,6 +2,7 @@
 
 import { useDemoLanguage } from "@/context/demo-language-context";
 import { useDemoMode } from "@/context/demo-mode-context";
+import { DEMO_PRIMARY_BUTTON } from "@/lib/demo/buttons";
 import { scrollDemoPageToTop } from "@/lib/demo/scroll-top";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
@@ -35,7 +36,7 @@ export function DemoEventsContinueBar() {
             scrollDemoPageToTop();
             router.push("/demo/rating", { scroll: true });
           }}
-          className="mt-3 flex w-full items-center justify-center rounded-full bg-[#F091B2] px-6 py-3 text-sm font-bold text-[#0F1115]"
+          className={`${DEMO_PRIMARY_BUTTON} mt-3 w-full px-6 py-3 text-sm`}
         >
           {t("Continua")}
         </button>

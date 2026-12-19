@@ -12,6 +12,7 @@ import { useLocale } from "@/context/locale-context";
 import { usePartyCriteria } from "@/context/party-criteria-context";
 import { useTabNavigation } from "@/context/tab-navigation-context";
 import { pushHomeHref } from "@/lib/home-navigation";
+import { DEMO_PRIMARY_BUTTON } from "@/lib/demo/buttons";
 import { withDemoShell } from "@/lib/demo/shell";
 import {
   buildLocationHref,
@@ -833,9 +834,9 @@ export function LocationDetailView({
             selectDemoLocation({ id: location.id, name: location.name });
             pushHomeHref(router, withDemoShell("/?tab=explore", true));
           }}
-          className="flex h-[50px] w-full items-center justify-center rounded-[14px] bg-brand-pink px-4 text-[17px] font-semibold text-ink-inverse"
+          className={`${DEMO_PRIMARY_BUTTON} h-[50px] w-full px-4 text-[17px]`}
         >
-          Scegli questa location
+          {t("Scegli questa location")}
         </button>
       ) : null}
       {chatError ? (

@@ -490,6 +490,155 @@ export const DEMO_EN_UI: Record<string, string> = {
     "Profile unlocks with the real app, from 01.01.2027.",
   "Tocca «Scegli» sulla location che preferisci.":
     "Tap «Choose» on the venue you prefer.",
+  "Com’è andata?": "How did it go?",
+  "Un attimo per dirci cosa ne pensi. Poi la demo è conclusa.":
+    "A moment to tell us what you think. Then the demo is over.",
+  "Valuta la tua esperienza demo di VibeUp da 1 a 5 stelle":
+    "Rate your VibeUp demo experience from 1 to 5 stars",
+  "1 stella": "1 star",
+  "{count} stelle": "{count} stars",
+  "La useresti per organizzare il tuo diciottesimo?":
+    "Would you use it to plan your 18th?",
+  Invia: "Send",
+  "Invio…": "Sending…",
+  "Non riesco a inviare il feedback. Riprova.":
+    "I couldn't send the feedback. Try again.",
+  "Sessione demo non trovata.": "Demo session not found.",
+  "{name}, con noi": "{name}, with us",
+  "Con noi": "With us",
+  "Prenotazione lampo": "Lightning booking",
+  "{greeting} ci hai messo {duration}.": "{greeting} it took you {duration}.",
+  "Quanto ci avresti messo da solo? Giorni di chat, chiamate e “ti faccio sapere” — qui l’hai chiusa in un soffio.":
+    "How long would it have taken you alone? Days of chats, calls and “I'll let you know” — here you closed it in a flash.",
+  Invitati: "Guests",
+  "Tocca il campo e digita il numero esatto":
+    "Tap the field and type the exact number",
+  "Riduci numero invitati": "Fewer guests",
+  "Numero invitati": "Number of guests",
+  "Aumenta numero invitati": "More guests",
+  "±1 a tap · tieni premuto per accelerare": "±1 per tap · hold to go faster",
+  "fino a {n} ospiti": "up to {n} guests",
+  "1 ospite": "1 guest",
+  "{count} ospiti": "{count} guests",
+  "secondo la data": "depending on the date",
+  "open bar": "open bar",
+  Caricamento: "Loading",
+  "Festa da {name}": "Party at {name}",
+  "Preventivo richiesto dalla demo.": "Quote requested from the demo.",
+  "Feste che stai organizzando": "Parties you're planning",
+  "Ottieni sconti": "Get discounts",
+  "Chiudi banner sconti": "Close discount banner",
+  "Da pagare": "To pay",
+  "Costi della festa": "Party costs",
+  "Totale festa": "Party total",
+  "Cosa devi ricordarti di fare": "What you need to remember to do",
+  "Una lista pratica da spuntare prima del giorno X.":
+    "A practical list to tick off before the big day.",
+  "Paga la caparra entro 36 ore per tenere bloccato il locale.":
+    "Pay the deposit within 36 hours to hold the venue.",
+  "Decidi come gestire il documento SIAE: fai da te (tariffa ufficiale ~148€), locale o VibeUp (+20€ di gestione).":
+    "Decide how to handle the SIAE document: do it yourself (official fee ~€148), the venue, or VibeUp (+€20 handling).",
+  "Rivedi il numero di invitati e avvisa il gestore se cambia.":
+    "Review the guest count and tell the venue if it changes.",
+  "Aggiorna allergie e intolleranze se qualcuno si aggiunge o rinuncia.":
+    "Update allergies and intolerances if someone joins or drops out.",
+  "Controlla parcheggio, mezzi e come si arriva al locale.":
+    "Check parking, transport and how to get to the venue.",
+  "Conferma orario di ingresso, allestimento e ritiro materiale.":
+    "Confirm arrival time, setup and pickup.",
+  "Salva il contatto del locale e porta un documento il giorno della festa.":
+    "Save the venue contact and bring ID on the day of the party.",
+  "I nostri consigli": "Our tips",
+  "Piccole cose che di solito fanno la differenza il giorno della festa.":
+    "Small things that usually make a difference on the day of the party.",
+  "Conferma con il locale l’orario di fine e se la musica può andare avanti dopo mezzanotte.":
+    "Confirm the end time with the venue and whether music can continue after midnight.",
+  "Se c’è una zona esterna, chiedi un piano B coperto in caso di pioggia o freddo.":
+    "If there is an outdoor area, ask for a covered plan B in case of rain or cold.",
+  "Arriva 20–30 minuti prima per il check-in, le consegne e le foto di gruppo.":
+    "Arrive 20–30 minutes early for check-in, deliveries and group photos.",
+  "Indica un referente sul posto: chi accoglie gli invitati e chi parla con lo staff.":
+    "Name someone on site: who greets guests and who talks to the staff.",
+  "Per menu o catering, conferma i numeri definitivi 3–4 giorni prima.":
+    "For a menu or catering, confirm final numbers 3–4 days before.",
+  "Prepara una playlist di riserva e un caricabatterie: succede sempre.":
+    "Prepare a backup playlist and a charger: it always happens.",
+  "Manca all'evento": "Time until the event",
+  "Aggiornato in tempo reale": "Updated in real time",
+  "Countdown all'evento": "Countdown to the event",
+  Giorni: "Days",
+  Ore: "Hours",
+  Min: "Min",
+  Sec: "Sec",
+  "L'evento è passato": "The event has passed",
+  "Puoi richiedere un rimborso per i servizi non soddisfacenti":
+    "You can request a refund for unsatisfactory services",
+  "Dettagli principali": "Main details",
+  "Confronta location": "Compare venues",
+  "Confronta {count} location": "Compare {count} venues",
+  "Nessun servizio corrisponde alla ricerca.": "No service matches the search.",
+  "Resetta ricerca": "Reset search",
+  "Nessuna location corrisponde ai criteri selezionati.":
+    "No venue matches the selected criteria.",
+  "Mostra tutto il catalogo": "Show the full catalog",
+  Confermato: "Confirmed",
+  Confermata: "Confirmed",
+  Bozza: "Draft",
+  "In organizzazione": "Being planned",
+  Completato: "Completed",
+  "In attesa": "Pending",
+  "In attesa di risposta": "Waiting for a reply",
+  "Accettata - in attesa di conferma": "Accepted - waiting for confirmation",
+  Rifiutata: "Rejected",
+  Scaduta: "Expired",
+  Annullata: "Cancelled",
+  "tuo contatto è stato qui": "of your contacts has been here",
+  "tuoi contatti sono stati qui": "of your contacts have been here",
+  "Sconto location": "Venue discount",
+  "Non trovi il tuo servizio (es. DJ, fotografo, pasticceria ecc.)? Invitalo da VibeUp":
+    "Can't find your service (e.g. DJ, photographer, bakery, etc.)? Invite them from VibeUp",
+  "Non trovi il tuo {category}? Invitalo da VibeUp":
+    "Can't find your {category}? Invite them from VibeUp",
+  "Inserisci un contatto Instagram, TikTok o numero di telefono e noi contatteremo {target}. Quando entrerà in VibeUp otterrai uno sconto sul primo evento che organizzi.":
+    "Enter an Instagram, TikTok or phone contact and we'll reach {target}. When they join VibeUp you'll get a discount on the first event you plan.",
+  "il DJ o fotografo": "the DJ or photographer",
+  "chi si occupa delle decorazioni": "whoever handles decorations",
+  "il fornitore": "the supplier",
+  "@profilo, link social o numero": "@profile, social link or number",
+  "Invita e sblocca sconto": "Invite and unlock a discount",
+  "Richiesta preparata: il servizio riceverà l'invito a entrare in VibeUp per questo evento.":
+    "Request ready: the service will get an invite to join VibeUp for this event.",
+  "Utilizzo delle sale": "Use of the rooms",
+  "Chiusura alle 01:30": "Closes at 01:30",
+  "Wi-Fi": "Wi-Fi",
+  "Parcheggio privato": "Private parking",
+  "Cucina per il catering": "Kitchen for catering",
+  Parco: "Park",
+  "Aperitivo: 6 antipastini e primo caldo": "Aperitif: 6 starters and a hot first course",
+  "1 consumazione a scelta": "1 drink of your choice",
+  "Tavolo riservato fino alle 23:30": "Reserved table until 23:30",
+  "Location 18:30–02:00 oppure 14:00–20:00": "Venue 18:30–02:00 or 14:00–20:00",
+  "Uso esclusivo della location": "Exclusive use of the venue",
+  "Spazio all’aperto, in base alla stagione": "Outdoor space, depending on the season",
+  "Cucina per cibi freddi e finger food": "Kitchen for cold food and finger food",
+  "Pulizia durante l’evento": "Cleaning during the event",
+  "Impianto audio Bose": "Bose sound system",
+  "Luci per la zona dance e il bar": "Lights for the dance floor and the bar",
+  "Frigorifero con congelatore": "Fridge with freezer",
+  "Tavoli per il buffet": "Tables for the buffet",
+  "Sedie e tavolini": "Chairs and small tables",
+  "Location in esclusiva fino alle 02:00": "Exclusive venue until 02:00",
+  "Allestimento della sala": "Room setup",
+  Personale: "Staff",
+  "Addetto alla sicurezza": "Security staff",
+  "Ingresso pedonale": "Pedestrian entrance",
+  "Opzione Soft": "Soft option",
+  "Acqua e caffè": "Water and coffee",
+  "Vino: 1 bottiglia ogni 4 persone": "Wine: 1 bottle every 4 people",
+  "Aperitivo reale": "Royal aperitif",
+  "1 primo a passaggio": "1 first course served around the tables",
+  "Bevande illimitate": "Unlimited drinks",
+  "Location inclusa nel prezzo": "Venue included in the price",
 };
 
 export function demoEnUiBootstrapScript() {

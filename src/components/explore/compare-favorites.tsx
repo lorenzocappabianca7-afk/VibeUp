@@ -7,6 +7,8 @@ import { SafeImage } from "@/components/ui/safe-image";
 import { useDemoLanguage } from "@/context/demo-language-context";
 import { useDemoMode } from "@/context/demo-mode-context";
 import { usePartyCriteria } from "@/context/party-criteria-context";
+import { DEMO_PRIMARY_BUTTON, DEMO_SECONDARY_BUTTON } from "@/lib/demo/buttons";
+import { translatePreviewDetail } from "@/lib/demo/preview-detail";
 import { demoVenueIncludesPartyService } from "@/lib/demo/venue-party-services";
 import { partyServiceLabel } from "@/lib/included-party-services";
 import { getFilteredLocationPricePresentation } from "@/lib/location-preview-price";
@@ -113,7 +115,7 @@ export const CompareFavorites = memo(function CompareFavorites({
                 colSpan={locations.length + 1}
                 className="bg-brand-teal/8 px-1.5 py-1.5 text-left text-[10px] font-black uppercase tracking-[0.12em] text-brand-teal sm:px-3 sm:py-2 sm:text-[11px] sm:tracking-[0.18em]"
               >
-                Dettagli principali
+                {t("Dettagli principali")}
               </th>
             </tr>
             <CompareRow
@@ -128,7 +130,7 @@ export const CompareFavorites = memo(function CompareFavorites({
                   <span className="block font-bold leading-tight text-brand-teal">
                     {price.price}
                     <span className="mt-0.5 block text-[9px] font-semibold leading-tight text-primary-black/50 sm:text-[10px]">
-                      {price.detail}
+                      {translatePreviewDetail(price.detail, t)}
                     </span>
                   </span>
                 );
@@ -195,7 +197,7 @@ export const CompareFavorites = memo(function CompareFavorites({
             {allServices.map((service) => (
               <tr key={service} className="group">
                 <th className="min-w-0 break-words border-b border-r border-primary-black/8 bg-background px-1 py-2 text-left text-[10px] font-bold leading-tight text-primary-black/70 group-hover:bg-primary-black/[0.02] sm:px-2 sm:py-3 sm:text-[11px]">
-                  {service}
+                  {t(service)}
                 </th>
                 {locations.map((loc) => {
                   const isIncluded = loc.includedServices.includes(service);
@@ -238,8 +240,8 @@ export const CompareFavorites = memo(function CompareFavorites({
                         onClick={() => onChoose(location)}
                         className={
                           chosen
-                            ? "flex min-h-11 w-full items-center justify-center rounded-2xl border border-[#3ECFCF] bg-[#3ECFCF]/15 px-1 text-[11px] font-bold text-[#3ECFCF] sm:text-sm"
-                            : "flex min-h-11 w-full items-center justify-center rounded-2xl bg-[#F091B2] px-1 text-[11px] font-bold text-[#0F1115] sm:text-sm"
+                            ? `${DEMO_SECONDARY_BUTTON} min-h-11 w-full bg-[#3ECFCF]/15 px-1 text-[11px] sm:text-sm`
+                            : `${DEMO_PRIMARY_BUTTON} min-h-11 w-full px-1 text-[11px] sm:text-sm`
                         }
                       >
                         {chosen ? t("✓ Scelta") : t("Scegli")}

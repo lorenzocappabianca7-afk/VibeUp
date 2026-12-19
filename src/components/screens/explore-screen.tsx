@@ -892,7 +892,7 @@ export function ExploreScreen({
                     aria-hidden
                   />
                   <span className="whitespace-nowrap text-xs font-semibold leading-none sm:text-sm">
-                    {category.label}
+                    {t(category.label)}
                   </span>
                 </button>
               );
@@ -992,7 +992,7 @@ export function ExploreScreen({
                 : "text-primary-black/50",
             )}
           >
-            Location
+            {t("Location")}
           </button>
           <button
             type="button"
@@ -1012,7 +1012,7 @@ export function ExploreScreen({
               strokeWidth={2.75}
               aria-hidden
             />
-            Confronta
+            {t("Confronta")}
             {compareLocationIds.length > 0 && (
               <span
                 className={cn(
@@ -1066,14 +1066,14 @@ export function ExploreScreen({
             <div className="space-y-3">
               <div className="rounded-2xl border border-dashed border-primary-black/15 bg-primary-black/[0.02] p-8 text-center">
                 <p className="text-sm text-primary-black/60">
-                  Nessun servizio corrisponde alla ricerca.
+                  {t("Nessun servizio corrisponde alla ricerca.")}
                 </p>
                 <button
                   type="button"
                   onClick={() => setQuery("")}
                   className="mt-3 text-sm font-medium text-brand-teal"
                 >
-                  Resetta ricerca
+                  {t("Resetta ricerca")}
                 </button>
               </div>
             </div>
@@ -1220,7 +1220,7 @@ export function ExploreScreen({
                   className="flex w-full items-center justify-center gap-2 rounded-2xl bg-brand-teal px-4 py-3 text-sm font-black text-ink-inverse shadow-[0_10px_30px_-12px_rgba(62,207,207,0.9)]"
                 >
                   <GitCompareArrows className="h-4 w-4" strokeWidth={2.75} aria-hidden />
-                  Confronta {compareLocationIds.length} location
+                  {t("Confronta {count} location").replaceAll("{count}", String(compareLocationIds.length))}
                 </button>
               </div>
             ) : null}
@@ -1228,7 +1228,7 @@ export function ExploreScreen({
           ) : (
             <div className="rounded-2xl border border-dashed border-primary-black/15 bg-primary-black/[0.02] p-8 text-center">
               <p className="text-sm text-primary-black/60">
-                Nessuna location corrisponde ai criteri selezionati.
+                {t("Nessuna location corrisponde ai criteri selezionati.")}
               </p>
               <button
                 type="button"
@@ -1238,7 +1238,7 @@ export function ExploreScreen({
                 }}
                 className="mt-3 text-sm font-medium text-brand-teal"
               >
-                Mostra tutto il catalogo
+                {t("Mostra tutto il catalogo")}
               </button>
             </div>
           )}
@@ -1247,7 +1247,7 @@ export function ExploreScreen({
         <section className="space-y-4">
           <div>
             <h2 className="text-lg font-bold text-primary-black">
-              Confronta location
+              {t("Confronta location")}
             </h2>
           </div>
 

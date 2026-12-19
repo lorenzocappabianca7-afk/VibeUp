@@ -1,5 +1,6 @@
 "use client";
 
+import { useDemoLanguage } from "@/context/demo-language-context";
 import { getCountdown, getEventDateTime } from "@/lib/event";
 import type { UserEvent } from "@/types/event";
 import { useEffect, useMemo, useState } from "react";
@@ -17,6 +18,7 @@ export function EventCountdown({
   embedded = false,
   active = true,
 }: EventCountdownProps) {
+  const { t } = useDemoLanguage();
   const target = useMemo(() => getEventDateTime(event), [event]);
   const [countdown, setCountdown] = useState(() => getCountdown(target));
 
@@ -80,7 +82,7 @@ export function EventCountdown({
               : "text-sm font-medium text-white"
           }
         >
-          L&apos;evento è passato
+          {t("L'evento è passato")}
         </p>
         {!embedded && (
           <>
@@ -88,7 +90,7 @@ export function EventCountdown({
               {event.title}
             </p>
             <p className="mt-2 text-xs text-brand-teal">
-              Puoi richiedere un rimborso per i servizi non soddisfacenti
+              {t("Puoi richiedere un rimborso per i servizi non soddisfacenti")}
             </p>
           </>
         )}
@@ -97,10 +99,10 @@ export function EventCountdown({
   }
 
   const units = [
-    { value: countdown.days, label: "Giorni" },
-    { value: countdown.hours, label: "Ore" },
-    { value: countdown.minutes, label: "Min" },
-    { value: countdown.seconds, label: "Sec" },
+    { value: countdown.days, label: t("Giorni") },
+    { value: countdown.hours, label: t("Ore") },
+    { value: countdown.minutes, label: t("Min") },
+    { value: countdown.seconds, label: t("Sec") },
   ];
 
   return (
@@ -118,11 +120,11 @@ export function EventCountdown({
             : "text-center text-xs font-semibold uppercase tracking-widest text-brand-teal"
         }
       >
-        {embedded ? "Manca all'evento" : "Countdown all'evento"}
+        {embedded ? t("Manca all'evento") : t("Countdown all'evento")}
       </p>
       {embedded && (
         <p className="mt-0.5 text-xs font-semibold text-[color:var(--postit-ink-muted)]">
-          Aggiornato in tempo reale
+          {t("Aggiornato in tempo reale")}
         </p>
       )}
 

@@ -36,6 +36,32 @@ async function requireDemoWrite(options?: { alreadyAuthorized?: boolean }) {
   return getSupabaseAdmin();
 }
 
+async function withSignupIdentity(
+  admin: NonNullable<Awaited<ReturnType<typeof requireDemoWrite>>>,
+  payload: DemoSubmissionPayload,
+): Promise<DemoSubmissionPayload> {
+  const signupId = typeof payload.signup_id === "string" ? payload.signup_id : "";
+  if (!UUID_RE.test(signupId)) return payload;
+  const { data, error } = await admin
+    .from("waitlist_signups")
+    .select("first_name, last_name, email")
+    .eq("id", signupId)
+    .maybeSingle();
+  if (error) throw new Error(error.message);
+  const row = data as {
+    first_name?: string | null;
+    last_name?: string | null;
+    email?: string | null;
+  } | null;
+  if (!row) return payload;
+  return {
+    ...payload,
+    firstName: typeof row.first_name === "string" ? row.first_name.trim() : "",
+    lastName: typeof row.last_name === "string" ? row.last_name.trim() : "",
+    email: typeof row.email === "string" ? row.email.trim().toLowerCase() : "",
+  };
+}
+
 /** Inserts only into `demo_submissions`. No-op when demo mode is off. */
 export async function createDemoSubmission(
   payload: DemoSubmissionPayload = {},
@@ -43,9 +69,10 @@ export async function createDemoSubmission(
   const admin = await requireDemoWrite();
   if (!admin) return null;
 
+  const stored = await withSignupIdentity(admin, payload);
   const { data, error } = await admin
     .from(TABLE)
-    .insert({ payload })
+    .insert({ payload: stored })
     .select("id, payload, created_at, updated_at")
     .single();
 
@@ -77,7 +104,20 @@ export async function patchDemoSubmission(
   if (!current) return null;
 
   const row = current as DemoSubmissionRow;
-  const payload = { ...(row.payload ?? {}), ...patch };
+  const currentPayload = row.payload ?? {};
+  const payload = { ...currentPayload, ...patch };
+  for (const key of ["firstName", "lastName", "email"] as const) {
+    const incoming = typeof patch[key] === "string" ? patch[key].trim() : "";
+    const existing =
+      typeof currentPayload[key] === "string" ? currentPayload[key].trim() : "";
+    if (!incoming && existing) payload[key] = existing;
+  }
+  if (
+    !(typeof payload.email === "string" && payload.email.trim()) ||
+    !(typeof payload.firstName === "string" && payload.firstName.trim())
+  ) {
+    Object.assign(payload, await withSignupIdentity(admin, payload));
+  }
 
   const { data, error } = await admin
     .from(TABLE)

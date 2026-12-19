@@ -17,6 +17,7 @@ import {
 } from "@/lib/demo/book";
 import { scrollDemoPageToTop } from "@/lib/demo/scroll-top";
 import { markDemoStep } from "@/lib/demo/steps";
+import { DEMO_PRIMARY_BUTTON } from "@/lib/demo/buttons";
 import { APP_SHELL_WIDTH_CLASS, cn } from "@/lib/utils";
 import type { AvailabilityEventPayload } from "@/types/availability-request";
 import type { DemoChosenLocation } from "@/types/demo";
@@ -144,7 +145,7 @@ export function DemoAvailabilityBar({
             type="button"
             onClick={() => void handleSend()}
             disabled={phase !== "idle"}
-            className="flex min-h-[50px] w-full items-center justify-center rounded-[14px] bg-[#F091B2] px-3 py-2 text-center text-[17px] font-semibold leading-tight text-[#0F1115] disabled:opacity-80"
+            className={`${DEMO_PRIMARY_BUTTON} min-h-[50px] w-full px-3 py-2 text-center text-[17px] leading-tight disabled:opacity-80`}
           >
             {phase === "sending" ? (
               <span className="inline-flex items-center gap-2">
@@ -161,7 +162,7 @@ export function DemoAvailabilityBar({
         </div>
         {error ? (
           <p className="mt-1 px-1 text-center text-xs font-semibold text-brand-pink">
-            {error}
+            {t(error)}
           </p>
         ) : null}
       </div>

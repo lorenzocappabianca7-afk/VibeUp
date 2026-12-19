@@ -14,6 +14,7 @@ import { useDemoMode } from "@/context/demo-mode-context";
 import { usePartyCriteria } from "@/context/party-criteria-context";
 import { useTabNavigation } from "@/context/tab-navigation-context";
 import { useBodyScrollLock } from "@/lib/body-scroll-lock";
+import { DEMO_PRIMARY_BUTTON, DEMO_SECONDARY_BUTTON } from "@/lib/demo/buttons";
 import { partyServiceLabel } from "@/lib/included-party-services";
 import { cn } from "@/lib/utils";
 import {
@@ -334,13 +335,25 @@ export function PartyWizard({ open, onClose, startStep = null }: PartyWizardProp
             </p>
           ) : null}
           <div className="flex gap-3">
+            {isDemoMode ? (
+              <button
+                type="button"
+                onClick={back}
+                className={cn(
+                  DEMO_SECONDARY_BUTTON,
+                  step === "services"
+                    ? "h-[50px] w-[110px] shrink-0 px-0 text-[15px]"
+                    : "h-[52px] flex-1 text-base",
+                )}
+              >
+                {t("Indietro")}
+              </button>
+            ) : (
             <Button
               variant="outline"
               className={cn(
                 "rounded-2xl",
-                step === "services" && isDemoMode
-                  ? "h-[50px] w-[110px] shrink-0 px-0"
-                  : step === "services"
+                step === "services"
                     ? "h-[50px] shrink-0 px-4"
                     : "h-[52px] flex-1",
               )}
@@ -348,11 +361,12 @@ export function PartyWizard({ open, onClose, startStep = null }: PartyWizardProp
             >
               {t("Indietro")}
             </Button>
+            )}
             {step === "services" && isDemoMode ? (
               <button
                 type="button"
                 onClick={next}
-                className="ml-auto flex h-auto min-h-[50px] min-w-0 flex-1 items-center justify-center whitespace-normal rounded-full bg-[#F091B2] px-4 text-center text-[15px] font-bold leading-tight text-[#0F1115] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+                className={`${DEMO_PRIMARY_BUTTON} ml-auto h-auto min-h-[50px] min-w-0 flex-1 whitespace-normal px-4 text-center text-[15px] leading-tight focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-background`}
               >
                 {t("Vedi le location →")}
               </button>
@@ -374,7 +388,10 @@ export function PartyWizard({ open, onClose, startStep = null }: PartyWizardProp
                 type="button"
                 onClick={next}
                 className={cn(
-                  "rounded-2xl bg-brand-pink font-bold text-[#0F1115] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:opacity-40",
+                  isDemoMode
+                    ? DEMO_PRIMARY_BUTTON
+                    : "rounded-2xl bg-brand-pink font-bold text-[#0F1115] disabled:opacity-40",
+                  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-background",
                   step === "services"
                     ? "h-[50px] min-w-0 flex-1 text-[15px]"
                     : "h-[52px] flex-[1.7] text-base",

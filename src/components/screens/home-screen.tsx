@@ -13,6 +13,7 @@ import { usePartyCriteria } from "@/context/party-criteria-context";
 import { useProfileCommunications } from "@/context/profile-communications-context";
 import { useTabNavigation } from "@/context/tab-navigation-context";
 import { getRequestStatusShortLabel } from "@/lib/availability/request-status-display";
+import { DEMO_PRIMARY_BUTTON } from "@/lib/demo/buttons";
 import { withDemoShell } from "@/lib/demo/shell";
 import { replaceHomeHref } from "@/lib/home-navigation";
 import { buildLocationHrefFromCriteria } from "@/lib/location-href";
@@ -301,7 +302,11 @@ export function HomeScreen() {
               setWizardStart(null);
               setWizardOpen(true);
             }}
-            className="mt-4 flex h-[60px] w-full items-center justify-between rounded-2xl bg-brand-pink px-5 text-lg font-bold text-[#0F1115]"
+            className={
+              isDemoMode
+                ? `${DEMO_PRIMARY_BUTTON} mt-4 flex h-[60px] w-full justify-between px-5 text-lg`
+                : "mt-4 flex h-[60px] w-full items-center justify-between rounded-2xl bg-brand-pink px-5 text-lg font-bold text-[#0F1115]"
+            }
           >
             {t("Crea la tua festa")}
             <ArrowRight className="h-5 w-5" aria-hidden />

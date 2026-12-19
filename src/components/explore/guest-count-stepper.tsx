@@ -11,6 +11,7 @@ import {
   scheduleCollapseCaret,
 } from "@/lib/numeric-field";
 import { HoldStepButton } from "@/components/ui/hold-step-button";
+import { useDemoLanguage } from "@/context/demo-language-context";
 import { cn } from "@/lib/utils";
 import { Minus, Plus } from "lucide-react";
 import { useEffect, useImperativeHandle, useRef, useState, type Ref } from "react";
@@ -46,6 +47,7 @@ export function GuestCountStepper({
   placeholder,
   ref,
 }: GuestCountStepperProps) {
+  const { t } = useDemoLanguage();
   const [draft, setDraft] = useState(value == null ? "" : String(value));
   const [focused, setFocused] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -119,17 +121,17 @@ export function GuestCountStepper({
       {showHeading ? (
         <>
           <label className="block text-sm font-semibold text-ink-inverse">
-            Invitati
+            {t("Invitati")}
           </label>
           <p className="mt-0.5 text-[11px] font-medium text-ink-inverse/50">
-            Tocca il campo e digita il numero esatto
+            {t("Tocca il campo e digita il numero esatto")}
           </p>
         </>
       ) : null}
 
       <div className={cn("flex items-center gap-3", showHeading && "mt-3")}>
         <HoldStepButton
-          label="Riduci numero invitati"
+          label={t("Riduci numero invitati")}
           disabled={atMin}
           onStep={() => stepBy(-EXPLORE_GUEST_STEP)}
           className={cn(
@@ -170,14 +172,14 @@ export function GuestCountStepper({
             commitDraft(draft);
             setFocused(false);
           }}
-          aria-label="Numero invitati"
+          aria-label={t("Numero invitati")}
           size={1}
           className="vibeup-light-field vibeup-numeric-field h-12 w-0 min-w-0 flex-1 rounded-xl bg-paper-deep text-center text-2xl font-black tabular-nums text-ink-inverse outline-none ring-1 ring-primary-black/10 placeholder:text-lg placeholder:font-semibold placeholder:text-ink-inverse/35 focus:ring-2 focus:ring-brand-teal/40"
           style={{ colorScheme: "light" }}
         />
 
         <HoldStepButton
-          label="Aumenta numero invitati"
+          label={t("Aumenta numero invitati")}
           disabled={atMax}
           onStep={() => stepBy(EXPLORE_GUEST_STEP)}
           className={cn(
@@ -192,7 +194,7 @@ export function GuestCountStepper({
       </div>
       {showHeading ? (
         <p className="mt-2 text-center text-[10px] font-medium text-ink-inverse/40">
-          ±1 a tap · tieni premuto per accelerare
+          {t("±1 a tap · tieni premuto per accelerare")}
         </p>
       ) : null}
     </div>

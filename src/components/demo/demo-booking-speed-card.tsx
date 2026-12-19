@@ -6,6 +6,7 @@ import {
   formatDemoDuration,
   pad2,
 } from "@/lib/demo/booking-speed";
+import { useDemoLanguage } from "@/context/demo-language-context";
 import { Zap } from "lucide-react";
 import { useMemo, useState } from "react";
 
@@ -18,16 +19,19 @@ export function DemoBookingSpeedCard({
   startedAt: string;
   endedAt: string | null;
 }) {
+  const { lang, t } = useDemoLanguage();
   const [frozenNow] = useState(() => new Date().toISOString());
   const duration = useMemo(() => {
     const ms = demoBookingDurationMs(startedAt, endedAt ?? frozenNow);
-    return ms === null ? null : formatDemoDuration(ms);
-  }, [endedAt, frozenNow, startedAt]);
+    return ms === null ? null : formatDemoDuration(ms, lang);
+  }, [endedAt, frozenNow, lang, startedAt]);
 
   if (!duration) return null;
 
   const name = firstName.trim();
-  const greeting = name ? `${name}, con noi` : "Con noi";
+  const greeting = name
+    ? t("{name}, con noi").replaceAll("{name}", name)
+    : t("Con noi");
   const underOneHour = duration.hours === 0;
   const major = underOneHour ? duration.minutes : duration.hours;
   const minor = underOneHour ? duration.seconds : duration.minutes;
@@ -48,7 +52,7 @@ export function DemoBookingSpeedCard({
         style={{ color: DEMO_SPEED_AZZURRO }}
       >
         <Zap className="h-3 w-3" strokeWidth={2.75} aria-hidden />
-        Prenotazione lampo
+        {t("Prenotazione lampo")}
       </p>
 
       <div
@@ -67,15 +71,12 @@ export function DemoBookingSpeedCard({
       </div>
 
       <p className="mt-3 text-sm font-bold leading-snug text-primary-black">
-        {greeting} ci hai messo{" "}
-        <span className="whitespace-nowrap" style={{ color: DEMO_SPEED_AZZURRO }}>
-          {duration.label}
-        </span>
-        .
+        {t("{greeting} ci hai messo {duration}.")
+          .replaceAll("{greeting}", greeting)
+          .replaceAll("{duration}", duration.label)}
       </p>
       <p className="mt-1 text-xs leading-snug text-primary-black/62">
-        Quanto ci avresti messo da solo? Giorni di chat, chiamate e “ti faccio
-        sapere” — qui l’hai chiusa in un soffio.
+        {t("Quanto ci avresti messo da solo? Giorni di chat, chiamate e “ti faccio sapere” — qui l’hai chiusa in un soffio.")}
       </p>
     </section>
   );

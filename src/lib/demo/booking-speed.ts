@@ -22,22 +22,35 @@ export function demoBookingDurationMs(
   return end - start;
 }
 
-export function formatDemoDuration(ms: number): DemoDurationParts {
+export function formatDemoDuration(
+  ms: number,
+  locale: "it" | "en" = "it",
+): DemoDurationParts {
   const totalSeconds = Math.max(1, Math.round(ms / 1000));
   const hours = Math.floor(totalSeconds / 3600);
   const minutes = Math.floor((totalSeconds % 3600) / 60);
   const seconds = totalSeconds % 60;
+  const hourWord =
+    locale === "en" ? (hours === 1 ? "hour" : "hours") : hours === 1 ? "ora" : "ore";
+  const secondWord =
+    locale === "en"
+      ? seconds === 1
+        ? "second"
+        : "seconds"
+      : seconds === 1
+        ? "secondo"
+        : "secondi";
 
   let label: string;
   if (hours > 0) {
     label =
       minutes > 0
         ? `${hours} h ${minutes} min`
-        : `${hours} ${hours === 1 ? "ora" : "ore"}`;
+        : `${hours} ${hourWord}`;
   } else if (minutes > 0) {
     label = seconds > 0 ? `${minutes} min ${seconds} sec` : `${minutes} min`;
   } else {
-    label = `${seconds} ${seconds === 1 ? "secondo" : "secondi"}`;
+    label = `${seconds} ${secondWord}`;
   }
 
   return { hours, minutes, seconds, label };

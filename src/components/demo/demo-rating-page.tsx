@@ -1,8 +1,9 @@
 "use client";
 
-import { Button } from "@/components/ui/button";
 import { DemoBookingSpeedCard } from "@/components/demo/demo-booking-speed-card";
+import { useDemoLanguage } from "@/context/demo-language-context";
 import { useDemoMode } from "@/context/demo-mode-context";
+import { DEMO_PRIMARY_BUTTON, DEMO_SECONDARY_BUTTON } from "@/lib/demo/buttons";
 import { scrollDemoPageToTop } from "@/lib/demo/scroll-top";
 import { APP_SHELL_WIDTH_CLASS, cn } from "@/lib/utils";
 import { Star } from "lucide-react";
@@ -21,6 +22,7 @@ export function DemoRatingPage() {
   const [wouldUse, setWouldUse] = useState<boolean | null>(null);
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const { t } = useDemoLanguage();
 
   useLayoutEffect(() => {
     scrollDemoPageToTop();
@@ -46,7 +48,7 @@ export function DemoRatingPage() {
       setError(
         err instanceof Error
           ? err.message
-          : "Non riesco a inviare il feedback. Riprova.",
+          : t("Non riesco a inviare il feedback. Riprova."),
       );
       setSubmitting(false);
     }
@@ -60,10 +62,10 @@ export function DemoRatingPage() {
       )}
     >
       <h1 className="text-2xl font-bold text-primary-black">
-        Com’è andata?
+        {t("Com’è andata?")}
       </h1>
       <p className="mt-2 text-sm text-primary-black/60">
-        Un attimo per dirci cosa ne pensi. Poi la demo è conclusa.
+        {t("Un attimo per dirci cosa ne pensi. Poi la demo è conclusa.")}
       </p>
 
       <DemoBookingSpeedCard
@@ -74,7 +76,7 @@ export function DemoRatingPage() {
 
       <fieldset className="mt-8">
         <legend className="text-base font-bold leading-snug text-primary-black">
-          Valuta la tua esperienza demo di VibeUp da 1 a 5 stelle
+          {t("Valuta la tua esperienza demo di VibeUp da 1 a 5 stelle")}
         </legend>
         <div
           className="mt-4 flex items-center justify-center gap-1.5 sm:gap-2"
@@ -90,7 +92,11 @@ export function DemoRatingPage() {
                 onPointerEnter={() => setHoverRating(value)}
                 className="flex h-12 w-12 items-center justify-center rounded-full touch-feedback"
                 style={{ color: filled ? "#f091b2" : "rgba(245, 245, 247, 0.28)" }}
-                aria-label={`${value} ${value === 1 ? "stella" : "stelle"}`}
+                aria-label={
+                  value === 1
+                    ? t("1 stella")
+                    : t("{count} stelle").replaceAll("{count}", String(value))
+                }
                 aria-pressed={rating !== null && value <= rating}
               >
                 <Star
@@ -108,54 +114,52 @@ export function DemoRatingPage() {
 
       <fieldset className="mt-8">
         <legend className="text-sm font-semibold text-primary-black">
-          La useresti per organizzare il tuo diciottesimo?
+          {t("La useresti per organizzare il tuo diciottesimo?")}
         </legend>
         <div className="mt-3 grid grid-cols-2 gap-2">
           <button
             type="button"
             onClick={() => setWouldUse(true)}
             className={cn(
-              "rounded-2xl py-3 text-sm font-bold transition-colors",
-              wouldUse === true
-                ? "bg-brand-teal text-ink-inverse"
-                : "bg-surface text-primary-black/70 ring-1 ring-primary-black/10",
+              DEMO_PRIMARY_BUTTON,
+              "py-3 text-sm",
+              wouldUse === true ? "ring-2 ring-[#0F1115]" : "",
             )}
             aria-pressed={wouldUse === true}
           >
-            Sì
+            {t("Sì")}
           </button>
           <button
             type="button"
             onClick={() => setWouldUse(false)}
             className={cn(
-              "rounded-2xl py-3 text-sm font-bold transition-colors",
-              wouldUse === false
-                ? "bg-paper text-ink-inverse"
-                : "bg-surface text-primary-black/70 ring-1 ring-primary-black/10",
+              DEMO_SECONDARY_BUTTON,
+              "py-3 text-sm",
+              wouldUse === false ? "bg-[#3ECFCF]/15" : "",
             )}
             aria-pressed={wouldUse === false}
           >
-            No
+            {t("No")}
           </button>
         </div>
       </fieldset>
 
       {error ? (
-        <p className="mt-4 text-xs font-medium text-brand-pink">{error}</p>
+        <p className="mt-4 text-xs font-medium text-brand-pink">{t(error)}</p>
       ) : null}
 
-      <Button
+      <button
         type="button"
-        className="mt-8 w-full"
+        className={cn(DEMO_PRIMARY_BUTTON, "mt-8 h-[50px] w-full text-base")}
         disabled={!canSubmit || !session}
         onClick={handleSubmit}
       >
-        {submitting ? "Invio…" : "Invia"}
-      </Button>
+        {submitting ? t("Invio…") : t("Invia")}
+      </button>
 
       {!session ? (
         <p className="mt-4 text-center text-xs text-primary-black/45">
-          Sessione demo non trovata.
+          {t("Sessione demo non trovata.")}
         </p>
       ) : null}
     </div>

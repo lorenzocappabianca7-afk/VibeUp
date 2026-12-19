@@ -4,6 +4,7 @@ import { DemoLanguageSwitch } from "@/components/demo/demo-language-switch";
 import { DemoLanding } from "@/components/demo/demo-landing";
 import { useLocale } from "@/context/locale-context";
 import { leaveDemoForSite, useDemoMode } from "@/context/demo-mode-context";
+import { DEMO_PRIMARY_BUTTON, DEMO_SECONDARY_BUTTON } from "@/lib/demo/buttons";
 import { useBodyScrollLock } from "@/lib/body-scroll-lock";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
@@ -101,14 +102,14 @@ function DemoExitControl() {
                 <button
                   type="button"
                   onClick={() => setConfirmOpen(false)}
-                  className="mt-5 flex h-[50px] w-full items-center justify-center rounded-[14px] bg-[#F091B2] text-[17px] font-bold text-[#0F1115]"
+                  className={`${DEMO_PRIMARY_BUTTON} mt-5 h-[50px] w-full text-[17px]`}
                 >
                   {t("Resta")}
                 </button>
                 <button
                   type="button"
                   onClick={() => leaveDemoForSite()}
-                  className="mt-3 flex h-[50px] w-full items-center justify-center rounded-[14px] border border-[#3ECFCF] text-[17px] font-bold text-[#3ECFCF]"
+                  className={`${DEMO_SECONDARY_BUTTON} mt-3 h-[50px] w-full text-[17px]`}
                 >
                   {t("Esci")}
                 </button>

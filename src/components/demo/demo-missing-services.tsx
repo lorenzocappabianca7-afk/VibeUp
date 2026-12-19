@@ -13,6 +13,7 @@ import {
 } from "@/lib/demo/added-service";
 import { demoSuppliersFor, type DemoSupplier } from "@/lib/demo/demo-suppliers";
 import { partyServiceLabel } from "@/lib/included-party-services";
+import { DEMO_PRIMARY_BUTTON } from "@/lib/demo/buttons";
 import { demoMissingServiceIds } from "@/lib/demo/missing-services";
 import { cn } from "@/lib/utils";
 import type { PartyServicePick } from "@/types/party-criteria";
@@ -46,7 +47,7 @@ export function DemoMissingServices({
   locationId: string | null;
   active: boolean;
 }) {
-  const { lang } = useDemoLanguage();
+  const { lang, t } = useDemoLanguage();
   const { session } = useDemoMode();
   const { managedListings } = useAppState();
   const [added, setAdded] = useState<DemoAddedService | null>(null);
@@ -158,10 +159,10 @@ export function DemoMissingServices({
         >
           <div className="event-postit-dark p-3.5">
             <p className="text-sm font-bold text-white">
-              {lang === "en" ? "You might still need" : "Potrebbe mancare"}
+              {t("Potrebbe mancare")}
             </p>
             <p className="event-postit-dark-muted mt-0.5 text-xs font-semibold">
-              {lang === "en" ? "Add another service to the party" : "Aggiungi altri servizi alla festa"}
+              {t("Aggiungi altri servizi alla festa")}
             </p>
             <div
               ref={rowRef}
@@ -340,7 +341,7 @@ function DemoSupplierSheet({
                 type="button"
                 disabled={phase === "saving"}
                 onClick={() => send(selected)}
-                className="mt-4 flex min-h-[50px] w-full items-center justify-center gap-2 rounded-[14px] bg-[#F091B2] px-3 py-2.5 text-center text-[15px] font-bold leading-tight text-[#0F1115] disabled:opacity-70"
+                className={`${DEMO_PRIMARY_BUTTON} mt-4 min-h-[50px] w-full gap-2 px-3 py-2.5 text-center text-[15px] leading-tight disabled:opacity-70`}
               >
                 {phase === "saving" ? (
                   <Loader2 className="vu-demo-spin h-5 w-5 animate-spin motion-reduce:animate-none" aria-hidden />

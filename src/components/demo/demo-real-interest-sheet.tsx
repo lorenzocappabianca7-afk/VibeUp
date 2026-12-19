@@ -2,6 +2,7 @@
 
 import { useDemoLanguage } from "@/context/demo-language-context";
 import { usePartyCriteria } from "@/context/party-criteria-context";
+import { DEMO_PRIMARY_BUTTON } from "@/lib/demo/buttons";
 import { readDemoSignupId } from "@/lib/demo/signup-gate";
 import { Check } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -146,7 +147,7 @@ export function DemoRealInterestSheet({
             <button
               type="button"
               onClick={onSeeEvent}
-              className="mt-4 flex h-[50px] w-full items-center justify-center rounded-[14px] bg-[#F091B2] font-[family-name:var(--font-brand)] text-[17px] font-bold text-[#0F1115]"
+              className={`${DEMO_PRIMARY_BUTTON} mt-4 h-[50px] w-full font-[family-name:var(--font-brand)] text-[17px]`}
             >
               {t("Vedi il tuo evento")}
             </button>
@@ -201,7 +202,7 @@ export function DemoRealInterestSheet({
               type="button"
               disabled={!consent || phase === "saving"}
               onClick={() => void submit()}
-              className="mt-4 flex h-[50px] w-full items-center justify-center rounded-[14px] bg-[#F091B2] font-[family-name:var(--font-brand)] text-[17px] font-bold text-[#0F1115] disabled:opacity-40"
+              className={`${DEMO_PRIMARY_BUTTON} mt-4 h-[50px] w-full font-[family-name:var(--font-brand)] text-[17px]`}
             >
               {phase === "saving" ? t("Invio in corso…") : t("Sì, contattatemi")}
             </button>

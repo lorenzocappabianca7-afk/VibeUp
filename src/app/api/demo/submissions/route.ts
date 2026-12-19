@@ -12,7 +12,7 @@ import {
 import { getProfileRole } from "@/server/repositories/bookings";
 import { rateLimit } from "@/server/http/rate-limit";
 import { rejectLargeRequest } from "@/server/http/request-limits";
-import type { DemoSubmissionPayload } from "@/types/demo";
+import type { DemoSubmission, DemoSubmissionPayload } from "@/types/demo";
 import { after, NextResponse, type NextRequest } from "next/server";
 
 export const runtime = "nodejs";
@@ -68,6 +68,16 @@ export async function GET(request: NextRequest) {
 
 function isPayload(value: unknown): value is DemoSubmissionPayload {
   return !!value && typeof value === "object" && !Array.isArray(value);
+}
+
+/** Keep signup name and email on the server row, off the demo client. */
+function withoutDemoIdentity(submission: DemoSubmission): DemoSubmission {
+  const payload = { ...submission.payload };
+  delete payload.firstName;
+  delete payload.lastName;
+  delete payload.email;
+  delete payload.phone;
+  return { ...submission, payload };
 }
 
 export async function POST(request: NextRequest) {
@@ -141,7 +151,7 @@ export async function POST(request: NextRequest) {
     }
 
     return NextResponse.json(
-      { data },
+      { data: withoutDemoIdentity(data) },
       { headers: { "Cache-Control": "no-store" } },
     );
   } catch (error) {
