@@ -5,7 +5,10 @@
 import {
   PARTY_DATE_HORIZON_YEARS,
   birthDateIssue,
+  birthDateYears,
   dateFromCalendarValue,
+  daysInMonth,
+  isoFromParts,
   parseIsoDate,
   shiftIsoYears,
   todayIso,
@@ -79,6 +82,16 @@ const boundsMax = shiftIsoYears(todayIso(leapNow), -14);
 const boundsMin = shiftIsoYears(todayIso(leapNow), -100);
 check("picker max matches the 14-year rule", birthDateIssue(boundsMax ?? "", leapNow), null);
 check("picker min matches the 100-year rule", birthDateIssue(boundsMin ?? "", leapNow), null);
+check("february in a leap year", daysInMonth(2012, 2), 29);
+check("february in a common year", daysInMonth(2011, 2), 28);
+check("april has 30 days", daysInMonth(2012, 4), 30);
+check("31 february is rejected", isoFromParts(2011, 2, 31), null);
+check("29 february leap stays on that day", isoFromParts(2012, 2, 29), "2012-02-29");
+check("composed birthday keeps the local day", isoFromParts(2012, 10, 3), "2012-10-03");
+const years = birthDateYears(new Date(2026, 11, 19, 12, 0, 0));
+check("newest birth year is 14 years ago", years[0], 2012);
+check("oldest birth year is 100 years ago", years[years.length - 1], 1926);
+check("birth years run newest first", years[0] > years[1], true);
 
 if (failures.length) {
   console.error(failures.join("\n"));

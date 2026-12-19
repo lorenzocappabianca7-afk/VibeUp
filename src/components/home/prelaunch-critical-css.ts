@@ -1234,6 +1234,75 @@ html.vu-reveal-on [data-vu-reveal].vu-reveal-item.vu-now {
   font-size: 13px;
   line-height: 1.35;
 }
+.vu-birth {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+.vu-birth-row {
+  display: flex;
+  gap: 6px;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+.vu-birth-select {
+  display: block;
+  box-sizing: border-box;
+  flex: 1 1 0;
+  width: 0;
+  min-width: 0;
+  max-width: 100%;
+  height: 52px;
+  margin: 0;
+  padding: 0 22px 0 8px;
+  border: 1px solid #2A2C33;
+  border-radius: 14px;
+  background-color: #0F1115;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath fill='none' stroke='%23A1A3AB' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round' d='M1.5 1.5 6 6l4.5-4.5'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 8px center;
+  background-size: 10px 7px;
+  color: ${text};
+  font: inherit;
+  font-size: 16px;
+  line-height: 1.2;
+  color-scheme: dark;
+  -webkit-appearance: none;
+  appearance: none;
+}
+.vu-birth-day { flex: 0.78 1 0; }
+.vu-birth-month { flex: 1.42 1 0; }
+.vu-birth-year { flex: 0.9 1 0; }
+.vu-birth-select:focus,
+.vu-birth-select:focus-visible {
+  outline: none;
+  border-color: #3ECFCF;
+}
+.vu-birth.is-invalid .vu-birth-select { border-color: #F091B2; }
+.vu-birth-select option {
+  background: #0F1115;
+  color: ${text};
+}
+.vu-birth-chosen {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 28px;
+  margin: 8px 0 0;
+  padding-right: 28px;
+  color: ${text};
+  font-size: 16px;
+  line-height: 1.3;
+}
+.vu-birth-chosen .vu-sheet-mark {
+  top: 50%;
+  right: 0;
+  transform: translateY(-50%);
+}
+.vu-birth-chosen.is-invalid { color: #F091B2; }
 .vu-sheet .vu-field.is-valid .vu-input { padding-right: 44px; }
 .vu-sheet .vu-field.is-invalid .vu-input { border-color: #F091B2; }
 .vu-sheet .vu-input:focus,

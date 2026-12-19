@@ -34,6 +34,31 @@ export function todayIso(now = new Date()): string {
   return toIsoDate(now);
 }
 
+/** Days in a month. February has 29 only in leap years. A missing year keeps 29 so 29 February can still be chosen. */
+export function daysInMonth(year: number, month: number): number {
+  if (!Number.isInteger(month) || month < 1 || month > 12) return 31;
+  if (month === 2 && (!Number.isInteger(year) || year < 1)) return 29;
+  const safeYear = Number.isInteger(year) && year > 0 ? year : 2024;
+  return new Date(safeYear, month, 0).getDate();
+}
+
+/** Build `YYYY-MM-DD` from local parts. Impossible days such as 31 February return null. */
+export function isoFromParts(year: number, month: number, day: number): string | null {
+  if (!Number.isInteger(year) || !Number.isInteger(month) || !Number.isInteger(day)) return null;
+  const iso = `${String(year).padStart(4, "0")}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+  return parseIsoDate(iso)?.iso ?? null;
+}
+
+/** Birth years from the most recent allowed year down to the oldest. Rule: 14 to 100 years ago. */
+export function birthDateYears(now = new Date()): number[] {
+  const today = todayIso(now);
+  const newest = Number((shiftIsoYears(today, -14) ?? today).slice(0, 4));
+  const oldest = Number((shiftIsoYears(today, -100) ?? today).slice(0, 4));
+  const years: number[] = [];
+  for (let year = newest; year >= oldest; year -= 1) years.push(year);
+  return years;
+}
+
 /** Local noon-free date. Date-only strings stay on the day that was picked. */
 export function dateFromCalendarValue(value: string | Date): Date | null {
   if (value instanceof Date) {

@@ -5,7 +5,6 @@ import { consentText } from "@/content/legal";
 import { signupCopy as signupMessages } from "@/content/signup";
 import { useLocalized, useSignupCopy } from "@/lib/locale/use-localized";
 import { DemoEntryLink } from "@/components/demo/demo-entry-link";
-import { VibeUpCalendar } from "@/components/ui/vibeup-calendar";
 import { SignupMemberCard } from "@/components/home/signup-share";
 import { DEMO_SIGNUP_ID_STORAGE_KEY, readVerifiedMember } from "@/lib/demo/signup-gate";
 import {
@@ -16,7 +15,7 @@ import {
   type SignupDraft,
 } from "@/lib/launch/draft";
 import { suggestEmail } from "@/lib/launch/email-hint";
-import { birthDateIssue, parseIsoDate, shiftIsoYears, todayIso } from "@/lib/calendar-date";
+import { birthDateIssue, birthDateYears, daysInMonth, isoFromParts, parseIsoDate } from "@/lib/calendar-date";
 import { formatLongDate } from "@/lib/locale/format";
 import {
   cleanDreamVenue,
@@ -40,14 +39,6 @@ const STEP_VENUE = 2;
 const STEP_PROFILE = 3;
 const TOTAL_STEPS = 4;
 const verifyInflight = new Set<string>();
-
-function birthDateBounds(now = new Date()) {
-  const today = todayIso(now);
-  return {
-    min: shiftIsoYears(today, -100) ?? today,
-    max: shiftIsoYears(today, -14) ?? today,
-  };
-}
 
 function focusWithoutScroll(node: HTMLElement) {
   try {
@@ -1096,7 +1087,6 @@ function fieldsFor(
       <label className="vu-sheet-lead" htmlFor="signup-birth">{signupCopy.birthLabel}</label>
       <BirthDateField
         value={draft.birthDate}
-        placeholder={signupCopy.birthPlaceholder}
         hint={signupCopy.birthRange}
         invalid={Boolean(draft.birthDate) && !birthdayReady}
         onChange={(birthDate) => patch({ birthDate })}
@@ -1161,55 +1151,115 @@ function titleFor(step: number, signupCopy: typeof signupMessages) {
   return signupCopy.consentTitle;
 }
 
+function birthMonthName(lang: "it" | "en", month: number) {
+  return new Intl.DateTimeFormat(lang === "en" ? "en-GB" : "it-IT", { month: "long" }).format(new Date(2024, month - 1, 1));
+}
+
 function BirthDateField({
   value,
-  placeholder,
   hint,
   invalid,
   onChange,
 }: {
   value: string;
-  placeholder: string;
   hint: string;
   invalid: boolean;
   onChange: (value: string) => void;
 }) {
-  const { lang } = useDemoLanguage();
-  const [open, setOpen] = useState(false);
-  const [bounds, setBounds] = useState<{ min: string; max: string } | null>(null);
+  const { lang, t } = useDemoLanguage();
+  const saved = parseIsoDate(value);
+  const [day, setDay] = useState(saved ? String(saved.day) : "");
+  const [month, setMonth] = useState(saved ? String(saved.month) : "");
+  const [year, setYear] = useState(saved ? String(saved.year) : "");
+  const years = birthDateYears();
+  const dayCount = daysInMonth(Number(year), Number(month));
   const selected = parseIsoDate(value)?.iso ?? null;
-  const face = selected ? formatLongDate(lang, selected) : placeholder;
+
+  useEffect(() => {
+    const next = parseIsoDate(value);
+    if (!next) return;
+    setDay(String(next.day));
+    setMonth(String(next.month));
+    setYear(String(next.year));
+  }, [value]);
+
+  function commit(nextDay: string, nextMonth: string, nextYear: string) {
+    const iso = isoFromParts(Number(nextYear), Number(nextMonth), Number(nextDay));
+    onChange(iso ?? "");
+  }
+
+  function chooseDay(nextDay: string) {
+    setDay(nextDay);
+    commit(nextDay, month, year);
+  }
+
+  function chooseMonth(nextMonth: string) {
+    const maxDay = daysInMonth(Number(year), Number(nextMonth));
+    const nextDay = day && Number(day) > maxDay ? "" : day;
+    setMonth(nextMonth);
+    if (nextDay !== day) setDay("");
+    commit(nextDay, nextMonth, year);
+  }
+
+  function chooseYear(nextYear: string) {
+    const maxDay = daysInMonth(Number(nextYear), Number(month));
+    const nextDay = day && Number(day) > maxDay ? "" : day;
+    setYear(nextYear);
+    if (nextDay !== day) setDay("");
+    commit(nextDay, month, nextYear);
+  }
 
   return (
-    <Field valid={Boolean(selected) && !invalid} invalid={invalid}>
-      <span className="vu-date-field">
-        <button
+    <div className={`vu-birth${invalid ? " is-invalid" : ""}`}>
+      <div className="vu-birth-row">
+        <select
           id="signup-birth"
-          type="button"
-          className={`vu-date-face${selected ? "" : " is-empty"}`}
-          aria-expanded={open}
-          onClick={() => {
-            setBounds((current) => current ?? birthDateBounds());
-            setOpen((current) => !current);
-          }}
+          className="vu-birth-select vu-birth-day"
+          aria-label={t("Giorno")}
+          autoComplete="bday-day"
+          value={day}
+          onChange={(event) => chooseDay(event.target.value)}
         >
-          {face}
-        </button>
-        {open && bounds ? (
-          <VibeUpCalendar
-            className="mt-3"
-            selectedStart={selected}
-            minDate={bounds.min}
-            maxDate={bounds.max}
-            onSelectDate={(iso) => {
-              onChange(iso);
-              setOpen(false);
-            }}
-          />
-        ) : null}
-        <p className="vu-date-note">{hint}</p>
-      </span>
-    </Field>
+          <option value="">{t("Giorno")}</option>
+          {Array.from({ length: dayCount }, (_, index) => {
+            const option = String(index + 1);
+            return <option key={option} value={option}>{option}</option>;
+          })}
+        </select>
+        <select
+          className="vu-birth-select vu-birth-month"
+          aria-label={t("Mese")}
+          autoComplete="bday-month"
+          value={month}
+          onChange={(event) => chooseMonth(event.target.value)}
+        >
+          <option value="">{t("Mese")}</option>
+          {Array.from({ length: 12 }, (_, index) => {
+            const option = String(index + 1);
+            return <option key={option} value={option}>{birthMonthName(lang, index + 1)}</option>;
+          })}
+        </select>
+        <select
+          className="vu-birth-select vu-birth-year"
+          aria-label={t("Anno")}
+          autoComplete="bday-year"
+          value={year}
+          onChange={(event) => chooseYear(event.target.value)}
+        >
+          <option value="">{t("Anno")}</option>
+          {years.map((option) => (
+            <option key={option} value={String(option)}>{option}</option>
+          ))}
+        </select>
+      </div>
+      {selected ? (
+        <p className={`vu-birth-chosen${invalid ? " is-invalid" : ""}`}>
+          <span>{formatLongDate(lang, selected)}</span>
+          {invalid ? null : <span className="vu-sheet-mark" aria-hidden><CheckMark /></span>}
+        </p>
+      ) : null}
+      <p className="vu-date-note">{hint}</p>
+    </div>
   );
 }
 
