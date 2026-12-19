@@ -654,6 +654,16 @@ export const DEMO_EN_UI: Record<string, string> = {
   "1 primo a passaggio": "1 first course served around the tables",
   "Bevande illimitate": "Unlimited drinks",
   "Location inclusa nel prezzo": "Venue included in the price",
+  Caratteristiche: "Features",
+  "Fino a che ora": "Until what time",
+  "Location in esclusiva": "Exclusive venue",
+  "Audio e luci": "Sound and lights",
+  "Cibo incluso": "Food included",
+  "Da chiedere": "Ask the venue",
+  Aperitivo: "Aperitif",
+  Buffet: "Buffet",
+  Cena: "Dinner",
+  "Solo drink": "Drinks only",
 };
 
 export function demoEnUiBootstrapScript() {

@@ -8,6 +8,10 @@ import { useDemoLanguage } from "@/context/demo-language-context";
 import { useDemoMode } from "@/context/demo-mode-context";
 import { usePartyCriteria } from "@/context/party-criteria-context";
 import { DEMO_PRIMARY_BUTTON, DEMO_SECONDARY_BUTTON } from "@/lib/demo/buttons";
+import {
+  DEMO_COMPARE_FEATURE_ROWS,
+  demoCompareFeatureValue,
+} from "@/lib/demo/compare-features";
 import { translatePreviewDetail } from "@/lib/demo/preview-detail";
 import { demoVenueIncludesPartyService } from "@/lib/demo/venue-party-services";
 import { partyServiceLabel } from "@/lib/included-party-services";
@@ -35,10 +39,12 @@ export const CompareFavorites = memo(function CompareFavorites({
     isDemoMode && hasAppliedCriteria ? criteria.partyServices : [];
   const allServices = useMemo(
     () =>
-      Array.from(
-        new Set(locations.flatMap((loc) => loc.includedServices)),
-      ).sort((a, b) => a.localeCompare(b, "it")),
-    [locations],
+      isDemoMode
+        ? []
+        : Array.from(
+            new Set(locations.flatMap((loc) => loc.includedServices)),
+          ).sort((a, b) => a.localeCompare(b, "it")),
+    [isDemoMode, locations],
   );
   if (locations.length === 0) {
     return (
@@ -196,45 +202,78 @@ export const CompareFavorites = memo(function CompareFavorites({
                 })}
               </tr>
             ))}
-            <tr>
-              <th
-                colSpan={locations.length + 1}
-                className="bg-brand-pink/10 px-1.5 py-1.5 text-left text-[10px] font-black uppercase tracking-[0.12em] text-primary-black sm:px-3 sm:py-2 sm:text-[11px] sm:tracking-[0.18em]"
-              >
-                {t("Servizi inclusi nel prezzo")}
-              </th>
-            </tr>
-            {allServices.map((service) => (
-              <tr key={service} className="group">
-                <th className="min-w-0 break-words border-b border-r border-primary-black/8 bg-background px-1 py-2 text-left text-[10px] font-bold leading-tight text-primary-black/70 group-hover:bg-primary-black/[0.02] sm:px-2 sm:py-3 sm:text-[11px]">
-                  {t(service)}
-                </th>
-                {locations.map((loc) => {
-                  const isIncluded = loc.includedServices.includes(service);
+            {isDemoMode ? (
+              <>
+                <tr>
+                  <th
+                    colSpan={locations.length + 1}
+                    className="bg-brand-pink/10 px-1.5 py-1.5 text-left text-[10px] font-black uppercase tracking-[0.12em] text-primary-black sm:px-3 sm:py-2 sm:text-[11px] sm:tracking-[0.18em]"
+                  >
+                    {t("Caratteristiche")}
+                  </th>
+                </tr>
+                {DEMO_COMPARE_FEATURE_ROWS.map((row) => (
+                  <tr key={row.id} className="group">
+                    <th className="min-w-0 break-words border-b border-r border-primary-black/8 bg-background px-1 py-1.5 text-left text-[10px] font-bold leading-tight text-primary-black/70 group-hover:bg-primary-black/[0.02] sm:px-2 sm:py-2 sm:text-[11px]">
+                      {t(row.label)}
+                    </th>
+                    {locations.map((loc) => {
+                      const value = demoCompareFeatureValue(loc, row.id);
+                      return (
+                        <td
+                          key={loc.id}
+                          className="min-w-0 border-b border-r border-primary-black/8 px-1 py-1.5 text-center last:border-r-0 group-hover:bg-primary-black/[0.02] sm:px-2 sm:py-2"
+                        >
+                          <DemoCompareFeatureCell value={value} t={t} />
+                        </td>
+                      );
+                    })}
+                  </tr>
+                ))}
+              </>
+            ) : (
+              <>
+                <tr>
+                  <th
+                    colSpan={locations.length + 1}
+                    className="bg-brand-pink/10 px-1.5 py-1.5 text-left text-[10px] font-black uppercase tracking-[0.12em] text-primary-black sm:px-3 sm:py-2 sm:text-[11px] sm:tracking-[0.18em]"
+                  >
+                    {t("Servizi inclusi nel prezzo")}
+                  </th>
+                </tr>
+                {allServices.map((service) => (
+                  <tr key={service} className="group">
+                    <th className="min-w-0 break-words border-b border-r border-primary-black/8 bg-background px-1 py-2 text-left text-[10px] font-bold leading-tight text-primary-black/70 group-hover:bg-primary-black/[0.02] sm:px-2 sm:py-3 sm:text-[11px]">
+                      {t(service)}
+                    </th>
+                    {locations.map((loc) => {
+                      const isIncluded = loc.includedServices.includes(service);
 
-                  return (
-                    <td
-                      key={loc.id}
-                      className="min-w-0 border-b border-r border-primary-black/8 px-1 py-2 text-center last:border-r-0 group-hover:bg-primary-black/[0.02] sm:px-3 sm:py-3"
-                    >
-                      {isIncluded ? (
-                        <span className="inline-flex items-center justify-center gap-1 rounded-full bg-brand-teal/12 px-1.5 py-0.5 text-[10px] font-black text-brand-teal sm:gap-1.5 sm:px-2.5 sm:py-1 sm:text-[11px]">
-                          <Check className="h-3 w-3 sm:h-3.5 sm:w-3.5" aria-hidden />
-                          <span className="sr-only sm:not-sr-only">{t("Incluso")}</span>
-                        </span>
-                      ) : (
-                        <span className="inline-flex items-center justify-center rounded-full bg-primary-black/[0.04] px-1.5 py-0.5 text-[10px] font-bold text-primary-black/30 sm:px-2.5 sm:py-1 sm:text-[11px]">
-                          <span className="sm:hidden" aria-hidden>
-                            —
-                          </span>
-                          <span className="sr-only sm:not-sr-only">{t("Non incluso")}</span>
-                        </span>
-                      )}
-                    </td>
-                  );
-                })}
-              </tr>
-            ))}
+                      return (
+                        <td
+                          key={loc.id}
+                          className="min-w-0 border-b border-r border-primary-black/8 px-1 py-2 text-center last:border-r-0 group-hover:bg-primary-black/[0.02] sm:px-3 sm:py-3"
+                        >
+                          {isIncluded ? (
+                            <span className="inline-flex items-center justify-center gap-1 rounded-full bg-brand-teal/12 px-1.5 py-0.5 text-[10px] font-black text-brand-teal sm:gap-1.5 sm:px-2.5 sm:py-1 sm:text-[11px]">
+                              <Check className="h-3 w-3 sm:h-3.5 sm:w-3.5" aria-hidden />
+                              <span className="sr-only sm:not-sr-only">{t("Incluso")}</span>
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center justify-center rounded-full bg-primary-black/[0.04] px-1.5 py-0.5 text-[10px] font-bold text-primary-black/30 sm:px-2.5 sm:py-1 sm:text-[11px]">
+                              <span className="sm:hidden" aria-hidden>
+                                —
+                              </span>
+                              <span className="sr-only sm:not-sr-only">{t("Non incluso")}</span>
+                            </span>
+                          )}
+                        </td>
+                      );
+                    })}
+                  </tr>
+                ))}
+              </>
+            )}
             {chooseEnabled && onChoose ? (
               <tr>
                 <th className="min-w-0 border-r border-primary-black/8 bg-background px-1 py-2 sm:px-2 sm:py-3" />
@@ -277,6 +316,42 @@ interface CompareRowProps {
   label: string;
   locations: Location[];
   renderValue: (location: Location) => React.ReactNode;
+}
+
+function DemoCompareFeatureCell({
+  value,
+  t,
+}: {
+  value: ReturnType<typeof demoCompareFeatureValue>;
+  t: (text: string) => string;
+}) {
+  if (value.kind === "unknown") {
+    return (
+      <span className="block break-words text-[10px] font-semibold leading-tight text-[#A1A3AB] sm:text-[11px]">
+        {t("Da chiedere")}
+      </span>
+    );
+  }
+  if (value.kind === "missing") {
+    return (
+      <span className="block break-words text-[10px] font-semibold leading-tight text-primary-black/40 sm:text-[11px]">
+        {t("Non incluso")}
+      </span>
+    );
+  }
+  if (value.kind === "included") {
+    return (
+      <span className="block break-words text-[10px] font-bold leading-tight text-[#3ECFCF] sm:text-[11px]">
+        {t("Incluso")}
+      </span>
+    );
+  }
+  const label = /^\d{2}:\d{2}$/.test(value.text) ? value.text : t(value.text);
+  return (
+    <span className="block break-words text-[10px] font-bold leading-tight text-primary-black sm:text-[11px]">
+      {label}
+    </span>
+  );
 }
 
 const CompareRow = memo(function CompareRow({
