@@ -76,13 +76,14 @@ export function PartyCriteriaProvider({ children }: { children: ReactNode }) {
 
   const applyCriteria = useCallback(
     (next: PartyCriteria) => {
+      if (isDemoMode && session?.bookingConfirmed) return;
       const normalized = normalizePartyCriteria({
         ...next,
         freeText: next.freeText.trim(),
       });
       setCriteria(normalized);
       setHasAppliedCriteria(true);
-      if (isDemoMode && session && !session.completed) {
+      if (isDemoMode && session && !session.completed && !session.bookingConfirmed) {
         writeDemoPartyCriteria(session.id, normalized);
         markDemoStep("criteria", {
           partyCriteria: {

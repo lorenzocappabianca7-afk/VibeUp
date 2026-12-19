@@ -3,6 +3,7 @@
 import { DemoCustomVenueBox } from "@/components/demo/demo-custom-venue";
 import { ExploreResultHeading } from "@/components/demo/demo-explore-picker";
 import { CompareFavorites } from "@/components/explore/compare-favorites";
+import { PartyWizard } from "@/components/home/party-wizard";
 import { DiscountInviteBanner } from "@/components/discount-invite-banner";
 import { ExploreSearchBar } from "@/components/explore/explore-search-bar";
 import { LocationCard } from "@/components/explore/location-card";
@@ -427,20 +428,34 @@ export function ExploreScreen({
   const { criteria, hasAppliedCriteria, clearCriteria, requestServicesStep } =
     usePartyCriteria();
   const { lang, t } = useDemoLanguage();
-  const { isDemoMode, selectedLocations, session, toggleDemoLocation } =
-    useDemoMode();
+  const {
+    isDemoMode,
+    selectedLocations,
+    session,
+    bookingConfirmed,
+    toggleDemoLocation,
+    selectDemoLocation,
+  } = useDemoMode();
   const demoPicking =
     isDemoMode &&
     hasAppliedCriteria &&
     !!session &&
     !session.completed;
+  const demoCanChoose = demoPicking && !bookingConfirmed;
   const demoSelectedId = selectedLocations.at(-1)?.id ?? "";
   const locationNameByIdRef = useRef(new Map<string, string>());
+  const [partyEditOpen, setPartyEditOpen] = useState(false);
 
   function handleToggleFavoriteLocation(id: string) {
     if (demoPicking) {
+      if (!demoCanChoose) return;
       const name = locationNameByIdRef.current.get(id);
-      if (name) toggleDemoLocation({ id, name });
+      if (!name) return;
+      if (demoSelectedId && demoSelectedId !== id) {
+        selectDemoLocation({ id, name });
+        return;
+      }
+      toggleDemoLocation({ id, name });
       return;
     }
 
@@ -493,8 +508,9 @@ export function ExploreScreen({
   useEffect(() => {
     if (!isDemoMode) return;
     const root = document.documentElement;
-    if (view === "compare") root.dataset.confyClearance = "hide";
-    else if (compareLocationIds.length > 0) root.dataset.confyClearance = "compare";
+    if (view === "compare" || compareLocationIds.length > 0) {
+      root.dataset.confyClearance = "compare";
+    }
     else delete root.dataset.confyClearance;
     return () => {
       delete root.dataset.confyClearance;
@@ -756,6 +772,9 @@ export function ExploreScreen({
       ? formatBudgetBandsLabel(criteria.budgetBands, lang)
       : "";
     if (budgetLabel) chips.push(budgetLabel);
+    for (const serviceId of criteria.partyServices) {
+      chips.push(partyServiceLabel(serviceId, lang));
+    }
     return chips;
   }, [criteria, hasAppliedCriteria, lang, t]);
 
@@ -1093,7 +1112,11 @@ export function ExploreScreen({
               onEdit={requestServicesStep}
             />
           ) : null}
-          <ExploreResultHeading count={filteredLocations.length} chips={filterChips} />
+          <ExploreResultHeading
+            count={filteredLocations.length}
+            chips={filterChips}
+            onEdit={demoCanChoose ? () => setPartyEditOpen(true) : undefined}
+          />
           {filteredLocations.length > 0 ? (
             <>
               {budgetSplit ? (
@@ -1115,7 +1138,7 @@ export function ExploreScreen({
                             onToggleFavorite={handleToggleFavoriteLocation}
                             onToggleCompare={handleToggleCompareLocation}
                             href={locationHrefById.get(location.id)}
-                            selectOnTap={demoPicking}
+                            selectOnTap={demoCanChoose}
                             budgetTag={{ tone: "in", label: t("Nel tuo budget") }}
                           />
                         </li>
@@ -1145,7 +1168,7 @@ export function ExploreScreen({
                               onToggleFavorite={handleToggleFavoriteLocation}
                               onToggleCompare={handleToggleCompareLocation}
                               href={locationHrefById.get(location.id)}
-                              selectOnTap={demoPicking}
+                              selectOnTap={demoCanChoose}
                               budgetTag={
                                 overageTotal > 0.009
                                   ? {
@@ -1183,7 +1206,7 @@ export function ExploreScreen({
                     onToggleFavorite={handleToggleFavoriteLocation}
                     onToggleCompare={handleToggleCompareLocation}
                     href={locationHrefById.get(location.id)}
-                    selectOnTap={demoPicking}
+                    selectOnTap={demoCanChoose}
                   />
                 </li>
               ))}
@@ -1231,9 +1254,21 @@ export function ExploreScreen({
           <CompareFavorites
             locations={compareLocations}
             onRemove={removeCompareLocation}
+            chooseEnabled={demoCanChoose}
+            selectedId={demoSelectedId}
+            onChoose={(location) => {
+              selectDemoLocation({ id: location.id, name: location.name });
+              setView("list");
+            }}
           />
         </section>
       )}
+      {isDemoMode ? (
+        <PartyWizard
+          open={partyEditOpen}
+          onClose={() => setPartyEditOpen(false)}
+        />
+      ) : null}
     </div>
   );
 }

@@ -488,6 +488,8 @@ export const DEMO_EN_UI: Record<string, string> = {
   Resta: "Stay",
   "Il profilo si sblocca con l'app vera, dal 01.01.2027.":
     "Profile unlocks with the real app, from 01.01.2027.",
+  "Tocca «Scegli» sulla location che preferisci.":
+    "Tap «Choose» on the venue you prefer.",
 };
 
 export function demoEnUiBootstrapScript() {

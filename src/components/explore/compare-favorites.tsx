@@ -14,11 +14,17 @@ import { getFilteredLocationPricePresentation } from "@/lib/location-preview-pri
 interface CompareFavoritesProps {
   locations: Location[];
   onRemove: (id: string) => void;
+  chooseEnabled?: boolean;
+  selectedId?: string;
+  onChoose?: (location: Location) => void;
 }
 
 export const CompareFavorites = memo(function CompareFavorites({
   locations,
   onRemove,
+  chooseEnabled = false,
+  selectedId = "",
+  onChoose,
 }: CompareFavoritesProps) {
   const { criteria, hasAppliedCriteria } = usePartyCriteria();
   const { isDemoMode } = useDemoMode();
@@ -217,9 +223,40 @@ export const CompareFavorites = memo(function CompareFavorites({
                 })}
               </tr>
             ))}
+            {chooseEnabled && onChoose ? (
+              <tr>
+                <th className="min-w-0 border-r border-primary-black/8 bg-background px-1 py-2 sm:px-2 sm:py-3" />
+                {locations.map((location) => {
+                  const chosen = location.id === selectedId;
+                  return (
+                    <td
+                      key={location.id}
+                      className="min-w-0 border-r border-primary-black/8 px-1 py-2 last:border-r-0 sm:px-2 sm:py-3"
+                    >
+                      <button
+                        type="button"
+                        onClick={() => onChoose(location)}
+                        className={
+                          chosen
+                            ? "flex min-h-11 w-full items-center justify-center rounded-2xl border border-[#3ECFCF] bg-[#3ECFCF]/15 px-1 text-[11px] font-bold text-[#3ECFCF] sm:text-sm"
+                            : "flex min-h-11 w-full items-center justify-center rounded-2xl bg-[#F091B2] px-1 text-[11px] font-bold text-[#0F1115] sm:text-sm"
+                        }
+                      >
+                        {chosen ? t("✓ Scelta") : t("Scegli")}
+                      </button>
+                    </td>
+                  );
+                })}
+              </tr>
+            ) : null}
           </tbody>
         </table>
       </div>
+      {chooseEnabled ? (
+        <p className="px-4 py-3 text-center text-sm font-semibold text-primary-black/70">
+          {t("Tocca «Scegli» sulla location che preferisci.")}
+        </p>
+      ) : null}
     </div>
   );
 });

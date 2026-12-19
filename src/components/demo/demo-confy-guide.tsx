@@ -271,14 +271,18 @@ export function DemoConfyGuide() {
         serviceReady: serviceAdded || nothingToAdd,
       })
     : 1;
+  const stepRaised =
+    step === 5 || step === 4
+      ? "16rem"
+      : step === 3
+        ? "13.75rem"
+        : "5.4rem";
   const raised =
-    clearance === "compare"
-      ? "13rem"
-      : step === 5 || step === 4
-        ? "16rem"
-        : step === 3
-          ? "13.75rem"
-          : "5.4rem";
+    clearance === "compare" && step < 3
+      ? "8.5rem"
+      : clearance === "compare" && step === 3
+        ? "13.75rem"
+        : stepRaised;
   const guideOpen =
     isDemoMode &&
     !blocked &&
