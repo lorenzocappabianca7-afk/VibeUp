@@ -69,6 +69,8 @@ export async function saveRealInterest(input: {
   channel: RealInterestChannel;
   consent: boolean;
   partyServices?: string[];
+  djOutcome?: string;
+  photographerOutcome?: string;
   ipHash: string | null;
   userAgent: string | null;
 }): Promise<{ ok: true; id: string } | { ok: false; error: RealInterestError }> {
@@ -104,6 +106,8 @@ export async function saveRealInterest(input: {
     .filter(Boolean)
     .slice(0, 8)
     .join(", ");
+  const djOutcome = (input.djOutcome ?? "").trim().slice(0, 120);
+  const photographerOutcome = (input.photographerOutcome ?? "").trim().slice(0, 120);
   const row = {
     signup_id: signup.id,
     location_id: locationId,
@@ -116,11 +120,18 @@ export async function saveRealInterest(input: {
     consent_text_version: version,
     status: "nuova",
     ...(services ? { party_services: services } : {}),
+    ...(djOutcome ? { dj_outcome: djOutcome } : {}),
+    ...(photographerOutcome ? { photographer_outcome: photographerOutcome } : {}),
   };
   let inserted = await client.from(TABLE).insert(row).select("id").single();
-  if (inserted.error && services && /party_services/i.test(inserted.error.message)) {
-    const { party_services: _ignored, ...withoutServices } = row;
-    inserted = await client.from(TABLE).insert(withoutServices).select("id").single();
+  if (inserted.error && /party_services|dj_outcome|photographer_outcome/i.test(inserted.error.message)) {
+    const {
+      party_services: _services,
+      dj_outcome: _dj,
+      photographer_outcome: _photo,
+      ...legacy
+    } = row;
+    inserted = await client.from(TABLE).insert(legacy).select("id").single();
   }
   const { data, error } = inserted;
   if (error) {
@@ -150,6 +161,8 @@ export type RealInterestRow = {
   partyDate: string;
   guestCount: number;
   services: string;
+  djOutcome: string;
+  photographerOutcome: string;
   status: RealInterestStatus;
 };
 
@@ -161,6 +174,8 @@ type InterestDb = {
   party_date: string;
   guest_count: number;
   party_services?: string | null;
+  dj_outcome?: string | null;
+  photographer_outcome?: string | null;
   channel: RealInterestChannel;
   contact_value: string;
   status: RealInterestStatus;
@@ -181,6 +196,8 @@ function mapInterest(row: InterestDb): RealInterestRow {
     partyDate: row.party_date,
     guestCount: row.guest_count,
     services: row.party_services?.trim() ?? "",
+    djOutcome: row.dj_outcome?.trim() ?? "",
+    photographerOutcome: row.photographer_outcome?.trim() ?? "",
     status: row.status,
   };
 }
@@ -201,12 +218,12 @@ export async function listRealInterest(status?: RealInterestStatus | "all") {
   if (!client) return [];
   let query = client
     .from(TABLE)
-    .select("id, created_at, signup_id, location_name, party_date, guest_count, party_services, channel, contact_value, status, waitlist_signups(first_name, last_name)")
+    .select("id, created_at, signup_id, location_name, party_date, guest_count, party_services, dj_outcome, photographer_outcome, channel, contact_value, status, waitlist_signups(first_name, last_name)")
     .order("created_at", { ascending: false })
     .limit(500);
   if (status && status !== "all") query = query.eq("status", status);
   const { data, error } = await query;
-  if (error && /party_services/i.test(error.message)) {
+  if (error && /party_services|dj_outcome|photographer_outcome/i.test(error.message)) {
     return listRealInterestLegacy(status);
   }
   if (error) throw new Error(error.message);
@@ -231,14 +248,14 @@ export async function listRealInterestForSignup(signupId: string) {
   const client = admin();
   if (!client || !isUuid(signupId)) return [];
   const columns =
-    "id, created_at, signup_id, location_name, party_date, guest_count, party_services, channel, contact_value, status";
+    "id, created_at, signup_id, location_name, party_date, guest_count, party_services, dj_outcome, photographer_outcome, channel, contact_value, status";
   const first = await client
     .from(TABLE)
     .select(columns)
     .eq("signup_id", signupId)
     .order("created_at", { ascending: false });
   const result =
-    first.error && /party_services/i.test(first.error.message)
+    first.error && /party_services|dj_outcome|photographer_outcome/i.test(first.error.message)
       ? await client
           .from(TABLE)
           .select("id, created_at, signup_id, location_name, party_date, guest_count, channel, contact_value, status")

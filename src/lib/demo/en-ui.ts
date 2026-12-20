@@ -517,9 +517,10 @@ export const DEMO_EN_UI: Record<string, string> = {
   "Richiesta di prova inviata ✓": "Trial request sent ✓",
   "Vuoi organizzarla davvero con VibeUp?": "Want to plan it for real with VibeUp?",
   "Sì, aiutatemi": "Yes, help me",
-  "Toccando, accetti di essere contattato da VibeUp per organizzare questa festa.":
-    "By tapping, you agree to be contacted by VibeUp to plan this party.",
-  "Perfetto, ti scriviamo noi!": "Perfect, we'll write to you!",
+  "Toccando, accetti di essere contattato da VibeUp e che i dati della festa vengano condivisi con il locale scelto per verificarne la disponibilità.":
+    "By tapping, you agree to be contacted by VibeUp and to share the party details with the chosen venue to check availability.",
+  "Perfetto! Ti scriviamo noi su WhatsApp entro 24 ore.":
+    "Great! We'll message you on WhatsApp within 24 hours.",
   "In questa demo il locale non riceve nulla.": "In this demo the venue receives nothing.",
   "Es. 80": "E.g. 80",
   "Inserisci un numero tra 10 e 300.": "Enter a number between 10 and 300.",

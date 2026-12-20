@@ -15,6 +15,8 @@ type InterestRow = {
   partyDate: string;
   guestCount: number;
   services?: string;
+  djOutcome?: string;
+  photographerOutcome?: string;
   status: Status;
 };
 
@@ -121,12 +123,14 @@ export function RealInterestTab() {
               <th className="py-2 pr-3 font-semibold">Festa</th>
               <th className="py-2 pr-3 font-semibold">Invitati</th>
               <th className="py-2 pr-3 font-semibold">Servizi</th>
+              <th className="py-2 pr-3 font-semibold">DJ</th>
+              <th className="py-2 pr-3 font-semibold">Fotografo</th>
               <th className="py-2 font-semibold">Stato</th>
             </tr>
           </thead>
           <tbody>
             {rows.map((row) => (
-              <tr key={row.id} className="border-t border-white/10">
+              <tr key={row.id} id={row.id} className="border-t border-white/10">
                 <td className="py-3 pr-3">{formatWhen(row.createdAt)}</td>
                 <td className="py-3 pr-3">{row.name || "—"}</td>
                 <td className="py-3 pr-3">{row.contact}</td>
@@ -134,6 +138,8 @@ export function RealInterestTab() {
                 <td className="py-3 pr-3">{row.partyDate}</td>
                 <td className="py-3 pr-3">{row.guestCount}</td>
                 <td className="py-3 pr-3">{row.services || "—"}</td>
+                <td className="py-3 pr-3">{row.djOutcome || "—"}</td>
+                <td className="py-3 pr-3">{row.photographerOutcome || "—"}</td>
                 <td className="py-3">
                   <select
                     value={row.status}

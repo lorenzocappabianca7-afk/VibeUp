@@ -10,12 +10,15 @@ import {
   launchOk,
   readJsonObject,
 } from "@/server/launch/request";
+import { sendRealInterestAdminEmail } from "@/server/launch/real-interest-mail";
 import {
   maskedSignupContact,
   readSignupContact,
   saveRealInterest,
   type RealInterestChannel,
 } from "@/server/repositories/real-interest";
+import { getSupabaseAdmin } from "@/lib/supabase/admin";
+import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { type NextRequest } from "next/server";
 
 export const runtime = "nodejs";
@@ -60,6 +63,9 @@ export async function POST(request: NextRequest) {
   const partyServices = Array.isArray(body.partyServices)
     ? body.partyServices.filter((item): item is string => typeof item === "string").slice(0, 8)
     : [];
+  const savedVendors = await readSavedVendorOutcomes(signupId);
+  const djOutcome = savedVendors.dj || clip(body.djOutcome, 120);
+  const photographerOutcome = savedVendors.photographer || clip(body.photographerOutcome, 120);
   const signup = await readSignupContact(signupId);
   const channel =
     asChannel(body.channel) ?? (signup?.phone?.trim() ? "whatsapp" : "email");
@@ -75,6 +81,8 @@ export async function POST(request: NextRequest) {
     channel,
     consent: body.consent === true,
     partyServices,
+    djOutcome,
+    photographerOutcome,
     ipHash: ip ? hashClientIp(ip) : null,
     userAgent: clientUserAgent(request),
   });
@@ -82,5 +90,43 @@ export async function POST(request: NextRequest) {
     const status = result.error === "not_found" ? 404 : result.error === "already" ? 409 : 400;
     return launchError(status, result.error);
   }
+  if (signup) {
+    try {
+      await sendRealInterestAdminEmail({
+        requestId: result.id,
+        name: `${signup.first_name} ${signup.last_name}`.trim(),
+        phone: signup.phone ?? "",
+        email: signup.email,
+        location: locationName,
+        partyDate,
+        guestCount: Number.isFinite(guestCount) ? Math.round(guestCount) : 0,
+        services: partyServices.join(", "),
+        djOutcome,
+        photographerOutcome,
+      });
+    } catch (error) {
+      console.error("[real-interest]", error instanceof Error ? error.message : "mail admin non inviata");
+    }
+  }
   return launchOk({ id: result.id });
+}
+
+async function readSavedVendorOutcomes(signupId: string) {
+  if (!isSupabaseConfigured()) return { dj: "", photographer: "" };
+  const { data, error } = await getSupabaseAdmin()
+    .from("demo_submissions")
+    .select("payload")
+    .filter("payload->>signup_id", "eq", signupId)
+    .limit(20);
+  if (error || !data) return { dj: "", photographer: "" };
+  let dj = "";
+  let photographer = "";
+  for (const row of data as { payload?: { djOutcome?: unknown; photographerOutcome?: unknown } }[]) {
+    const nextDj = typeof row.payload?.djOutcome === "string" ? row.payload.djOutcome.trim() : "";
+    const nextPhoto =
+      typeof row.payload?.photographerOutcome === "string" ? row.payload.photographerOutcome.trim() : "";
+    if (nextDj) dj = nextDj;
+    if (nextPhoto) photographer = nextPhoto;
+  }
+  return { dj, photographer };
 }

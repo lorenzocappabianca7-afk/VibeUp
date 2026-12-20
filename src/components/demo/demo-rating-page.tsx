@@ -7,6 +7,8 @@ import { usePartyCriteria } from "@/context/party-criteria-context";
 import { DEMO_PRIMARY_BUTTON, DEMO_SECONDARY_BUTTON } from "@/lib/demo/buttons";
 import { demoFallbackEventDate } from "@/lib/demo/book";
 import { readDemoSignupId } from "@/lib/demo/signup-gate";
+import { readDemoSession } from "@/lib/demo/session";
+import { demoVendorAdminLabel, readDemoVendorPicks } from "@/lib/demo/vendor-picks";
 import { markDemoStep } from "@/lib/demo/steps";
 import { scrollDemoPageToTop } from "@/lib/demo/scroll-top";
 import { APP_SHELL_WIDTH_CLASS, cn } from "@/lib/utils";
@@ -67,6 +69,10 @@ export function DemoRatingPage() {
           guestCount: criteria.guestCount ?? EXPLORE_GUEST_MIN,
           partyServices: criteria.partyServices.map(
             (id) => PARTY_SERVICE_OPTIONS.find((item) => item.id === id)?.label ?? id,
+          ),
+          djOutcome: demoVendorAdminLabel(readDemoVendorPicks(readDemoSession()?.id ?? "")?.dj),
+          photographerOutcome: demoVendorAdminLabel(
+            readDemoVendorPicks(readDemoSession()?.id ?? "")?.photographer,
           ),
           consent: true,
         }),
@@ -169,7 +175,7 @@ export function DemoRatingPage() {
         </h2>
         {helpPhase === "saved" ? (
           <p className="mt-3 text-sm font-semibold text-brand-teal">
-            {t("Perfetto, ti scriviamo noi!")}
+            {t("Perfetto! Ti scriviamo noi su WhatsApp entro 24 ore.")}
           </p>
         ) : (
           <>
@@ -182,7 +188,7 @@ export function DemoRatingPage() {
               {helpPhase === "saving" ? t("Invio in corso…") : t("Sì, aiutatemi")}
             </button>
             <p className="mt-3 text-xs leading-snug text-primary-black/55">
-              {t("Toccando, accetti di essere contattato da VibeUp per organizzare questa festa.")}
+              {t("Toccando, accetti di essere contattato da VibeUp e che i dati della festa vengano condivisi con il locale scelto per verificarne la disponibilità.")}
             </p>
             {helpError ? (
               <p className="mt-2 text-xs font-medium text-brand-pink">{t(helpError)}</p>

@@ -14,6 +14,17 @@ function listedAdminEmails(): Set<string> {
   return emails;
 }
 
+/** Addresses in ADMIN_EMAILS, for server mail only. */
+export function adminNotifyEmails(): string[] {
+  const emails: string[] = [];
+  const raw = process.env.ADMIN_EMAILS ?? "";
+  for (const part of raw.split(",")) {
+    const email = part.trim().toLowerCase();
+    if (email.includes("@") && !emails.includes(email)) emails.push(email);
+  }
+  return emails;
+}
+
 /** info@ or a mailbox listed in ADMIN_EMAILS. The client bundle only sees info@. */
 export function isListedAdminEmail(email: string | null | undefined): boolean {
   if (!email) return false;

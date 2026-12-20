@@ -945,7 +945,6 @@ export function SignupFlow({
               </button>
             </div>
             <DemoEntryLink className="vu-btn vu-cta vu-signup-demo" href={done.demoPath ?? "/demo"}>{signupCopy.tryDemo}</DemoEntryLink>
-            <SignupReturnLink />
             <button type="button" className="vu-text-btn" onClick={dismiss}>{signupCopy.backToSite}</button>
           </div>
         ) : (
@@ -995,7 +994,7 @@ export function SignupFlow({
               <button type="submit" className="vu-btn vu-cta" disabled={!canContinue || busy}>
                 {busy ? signupCopy.wait : signupCopy.continue}
               </button>
-              {draft.step === STEP_PROFILE ? <SignupReturnLink /> : null}
+              {draft.step === STEP_NAME ? <SignupReturnLink /> : null}
             </div>
           </form>
         )}

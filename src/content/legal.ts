@@ -8,7 +8,7 @@ export const LEGAL_VERSIONS = {
   marketing: "marketing-v1",
   realInterestWhatsapp: "real-interest-whatsapp-v1",
   realInterestEmail: "real-interest-email-v1",
-  realInterest: "real-interest-v2",
+  realInterest: "real-interest-v3",
 } as const;
 
 export const consentText = {

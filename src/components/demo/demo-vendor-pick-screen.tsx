@@ -344,8 +344,6 @@ function VendorProfileSheet({
           {formatEuro(lang, profile.price)}{" "}
           <span className="text-sm font-medium text-[#A1A3AB]">{t("a serata")}</span>
         </p>
-        <p className="mt-2 text-sm text-[#A1A3AB]">{profile.instagram}</p>
-        <p className="mt-1 text-sm text-[#A1A3AB]">{profile.phoneMasked}</p>
         <button
           type="button"
           onClick={onChoose}
