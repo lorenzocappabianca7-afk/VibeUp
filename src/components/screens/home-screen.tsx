@@ -389,13 +389,14 @@ export function HomeScreen() {
         </h2>
         <HorizontalTouchScroll className="pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           <div className="flex w-max gap-3">
-          {suggestedLocations.map((location) => (
+          {suggestedLocations.map((location, index) => (
             <div
               key={location.id}
               className="w-[16.5rem] shrink-0"
             >
               <LocationCard
                 location={location}
+                priority={index === 0}
                 href={buildLocationHrefFromCriteria(location.id, criteria)}
                 isFavorite={favoriteLocationIds.includes(location.id)}
                 isCompareSelected={false}

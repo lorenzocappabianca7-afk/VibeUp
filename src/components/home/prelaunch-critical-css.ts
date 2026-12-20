@@ -44,6 +44,9 @@ ${prelaunchChromeHideCss}
   box-sizing: border-box;
 }
 [data-prelaunch-landing] button,
+[data-prelaunch-landing] .vu-btn:active {
+  transform: scale(0.98);
+}
 [data-prelaunch-landing] .vu-btn {
   appearance: none;
   margin: 0;
@@ -108,6 +111,9 @@ html.vu-reveal-on [data-vu-reveal].vu-reveal-item.vu-now {
   .vu-in, .vu-dot, .vu-track {
     animation: none;
     opacity: 1;
+    transform: none;
+  }
+  [data-prelaunch-landing] .vu-btn:active {
     transform: none;
   }
   html.vu-reveal-on [data-vu-reveal] .vu-reveal-item,

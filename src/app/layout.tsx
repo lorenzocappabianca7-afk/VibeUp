@@ -66,6 +66,7 @@ const brandDisplay = localFont({
   ],
   variable: "--font-brand",
   display: "swap",
+  adjustFontFallback: "Arial",
 });
 
 /** Irregular italic for the Home “events” wordmark. Self-hosted like Montserrat. */
@@ -75,6 +76,7 @@ const eventsScript = localFont({
   style: "normal",
   variable: "--font-events-script",
   display: "swap",
+  adjustFontFallback: "Arial",
 });
 
 const SITE_TITLE = "VibeUp — Organizza feste senza stress";

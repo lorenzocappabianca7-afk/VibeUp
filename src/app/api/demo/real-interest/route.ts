@@ -87,7 +87,8 @@ export async function POST(request: NextRequest) {
     userAgent: clientUserAgent(request),
   });
   if (!result.ok) {
-    const status = result.error === "not_found" ? 404 : result.error === "already" ? 409 : 400;
+    if (result.error === "already") return launchOk({ already: true });
+    const status = result.error === "not_found" ? 404 : 400;
     return launchError(status, result.error);
   }
   if (signup) {

@@ -118,6 +118,7 @@ export const EXTRA_EN: Record<string, string> = {
   "Se sei iscritto, ti abbiamo mandato un link. Controlla anche lo spam.":
     "If you're signed up, we've sent you a link. Check your spam too.",
   "Inserisci l’email dell’iscrizione.": "Enter the signup email.",
+  "Non riesco a mandare il link. Riprova.": "I can't send the link. Try again.",
   regolamento: "rules",
   "Voglio ricevere novità e offerte da VibeUp via email, SMS o WhatsApp":
     "I want news and offers from VibeUp by email, SMS or WhatsApp",

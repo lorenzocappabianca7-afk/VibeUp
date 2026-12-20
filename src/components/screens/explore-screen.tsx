@@ -1148,10 +1148,11 @@ export function ExploreScreen({
                 <>
                   {budgetSplit.inBudget.length > 0 ? (
                     <ul className="grid min-w-0 gap-4 md:grid-cols-2 lg:grid-cols-3">
-                      {budgetSplit.inBudget.map((location) => (
+                      {budgetSplit.inBudget.map((location, index) => (
                         <li key={location.id} className="min-w-0 h-full">
                           <LocationCard
                             location={location}
+                            priority={index === 0}
                             isFavorite={
                               demoPicking
                                 ? location.id === demoSelectedId
@@ -1218,10 +1219,11 @@ export function ExploreScreen({
                 </>
               ) : (
               <ul className="grid min-w-0 gap-4 md:grid-cols-2 lg:grid-cols-3">
-              {filteredLocations.map((location) => (
+              {filteredLocations.map((location, index) => (
                 <li key={location.id} className="min-w-0 h-full">
                   <LocationCard
                     location={location}
+                    priority={index === 0}
                     isFavorite={
                       demoPicking
                         ? location.id === demoSelectedId

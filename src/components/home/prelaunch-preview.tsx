@@ -7,12 +7,14 @@ function PhoneShot({
   frame,
   sizes,
   loading,
+  priority = false,
 }: {
   src: string;
   alt: string;
   frame: "left" | "right" | "center";
   sizes: string;
   loading: "lazy" | "eager";
+  priority?: boolean;
 }) {
   return (
     <div className={`vu-phone vu-phone-${frame}`}>
@@ -23,6 +25,7 @@ function PhoneShot({
           fill
           sizes={sizes}
           loading={loading}
+          priority={priority}
           className="vu-phone-img"
           style={frame === "center" ? { objectFit: "cover", objectPosition: "top center" } : undefined}
         />
@@ -57,6 +60,7 @@ export function PrelaunchPreview() {
           frame="center"
           sizes="(min-width: 1024px) 300px, 210px"
           loading="eager"
+          priority
         />
         <div className="vu-sticker">
           <svg width="84" height="84" viewBox="0 0 96 96" aria-hidden="true">

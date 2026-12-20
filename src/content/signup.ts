@@ -81,6 +81,7 @@ export const signupCopy = {
   returnSend: "Mandami il link",
   returnSent: "Se sei iscritto, ti abbiamo mandato un link. Controlla anche lo spam.",
   returnEmailInvalid: "Inserisci l’email dell’iscrizione.",
+  returnSendFailed: "Non riesco a mandare il link. Riprova.",
   shareMessage:
     "Mi sono iscritto a VibeUp, l'app per organizzare il 18! Iscriviti col mio codice CODICE: LINK",
 } as const;

@@ -33,13 +33,20 @@ function SignupReturnSheet({ onClose }: { onClose: () => void }) {
     setBusy(true);
     setError("");
     try {
-      await fetch("/api/launch/return-link", {
+      const response = await fetch("/api/launch/return-link", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email }),
       });
+      if (!response.ok) {
+        setBusy(false);
+        setError(copy.returnSendFailed);
+        return;
+      }
     } catch {
-      /* The screen stays the same even if the send fails. */
+      setBusy(false);
+      setError(copy.returnSendFailed);
+      return;
     }
     setBusy(false);
     setSent(true);
