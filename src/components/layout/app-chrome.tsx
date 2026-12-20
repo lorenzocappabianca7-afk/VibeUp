@@ -137,6 +137,7 @@ export function AppChrome({ children }: { children: ReactNode }) {
                   paddingBottom: showDemoRequestBar
                     ? "max(var(--vu-demo-pad, 0px), calc(15.5rem + env(safe-area-inset-bottom, 0px)))"
                     : "var(--vu-demo-pad, calc(7rem + env(safe-area-inset-bottom, 0px)))",
+                  backgroundColor: "#0F1115",
                 }
               : undefined
           }

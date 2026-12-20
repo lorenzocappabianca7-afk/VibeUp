@@ -28,6 +28,7 @@ import { APP_SHELL_WIDTH_CLASS, cn } from "@/lib/utils";
 import { Star } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+
 import { createPortal } from "react-dom";
 
 export function DemoVendorPickScreen({ kind }: { kind: DemoVendorKind }) {
@@ -41,7 +42,6 @@ export function DemoVendorPickScreen({ kind }: { kind: DemoVendorKind }) {
   const { setTab } = useTabNavigation();
   const [openId, setOpenId] = useState<string | null>(null);
   const [sentName, setSentName] = useState("");
-  const [ready, setReady] = useState(false);
   const location = bookedLocation ?? selectedLocations.at(-1) ?? null;
   const profiles = demoVendorProfilesFor(kind);
   const partyDate =
@@ -49,6 +49,12 @@ export function DemoVendorPickScreen({ kind }: { kind: DemoVendorKind }) {
   const dateLabel = formatLongDate(lang, partyDate);
   const wanted = criteria.partyServices.includes(kind);
   const openProfile = profiles.find((profile) => profile.id === openId) ?? null;
+
+  useEffect(() => {
+    router.prefetch("/demo/photographer");
+    router.prefetch("/demo?tab=events");
+    void import("@/components/screens/my-events-screen");
+  }, [router]);
 
   useEffect(() => {
     if (!isDemoMode || !session || session.completed) {
@@ -70,7 +76,9 @@ export function DemoVendorPickScreen({ kind }: { kind: DemoVendorKind }) {
       router.replace(next ? demoVendorHref(next) : "/demo?tab=events");
       return;
     }
-    setReady(true);
+    scrollDemoPageToTop();
+    if (kind === "dj") router.prefetch("/demo/photographer");
+    router.prefetch("/demo?tab=events");
   }, [
     bookingConfirmed,
     isDemoMode,
@@ -93,9 +101,11 @@ export function DemoVendorPickScreen({ kind }: { kind: DemoVendorKind }) {
       : null;
     if (next) {
       scrollDemoPageToTop();
+      router.prefetch(demoVendorHref(next));
       router.push(demoVendorHref(next));
       return;
     }
+    router.prefetch("/demo?tab=events");
     try {
       await markDemoBookingConfirmed();
     } catch {
@@ -135,13 +145,23 @@ export function DemoVendorPickScreen({ kind }: { kind: DemoVendorKind }) {
     void finishFlow();
   }
 
-  if (!isDemoMode || !session || !location || bookingConfirmed || !ready) {
-    return null;
+  const expected =
+    session && location && !bookingConfirmed
+      ? nextDemoVendorKind(session.id, location, managedListings)
+      : null;
+  if (
+    !isDemoMode ||
+    !session ||
+    !location ||
+    bookingConfirmed ||
+    expected !== kind
+  ) {
+    return <div className="min-h-[70dvh] bg-[#0F1115]" aria-hidden />;
   }
 
   return (
     <div
-      className={cn(APP_SHELL_WIDTH_CLASS, "mx-auto min-w-0 px-4 pt-4")}
+      className={cn(APP_SHELL_WIDTH_CLASS, "vu-demo-screen-in mx-auto min-w-0 px-4 pt-4")}
       style={{
         paddingBottom: "calc(9.25rem + env(safe-area-inset-bottom, 0px))",
       }}

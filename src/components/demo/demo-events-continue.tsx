@@ -4,8 +4,10 @@ import { useDemoLanguage } from "@/context/demo-language-context";
 import { useDemoMode } from "@/context/demo-mode-context";
 import { DEMO_PRIMARY_BUTTON } from "@/lib/demo/buttons";
 import { scrollDemoPageToTop } from "@/lib/demo/scroll-top";
+import { APP_SHELL_WIDTH_CLASS, cn } from "@/lib/utils";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
+import { createPortal } from "react-dom";
 
 export function DemoEventsContinueBar() {
   const { t } = useDemoLanguage();
@@ -20,15 +22,21 @@ export function DemoEventsContinueBar() {
   if (!isDemoMode || !session || session.completed || !bookingConfirmed) {
     return null;
   }
+  if (typeof document === "undefined") return null;
 
-  return (
-    <div className="sticky bottom-24 z-20 sm:bottom-28">
+  return createPortal(
+    <div
+      className={cn(
+        "fixed inset-x-0 z-20 mx-auto w-full px-4",
+        APP_SHELL_WIDTH_CLASS,
+      )}
+      style={{
+        bottom: "calc(13.9rem + env(safe-area-inset-bottom, 0px))",
+      }}
+    >
       <div className="rounded-2xl border border-brand-teal/30 bg-surface/95 px-4 py-3 shadow-[0_10px_30px_-12px_rgba(62,207,207,0.9)] backdrop-blur-md">
         <p className="text-center text-sm font-bold text-primary-black">
           {t("Evento confermato")}
-        </p>
-        <p className="mt-1 text-center text-xs text-primary-black/55">
-          {t("Dai un'occhiata al riepilogo, poi continua.")}
         </p>
         <button
           type="button"
@@ -41,6 +49,7 @@ export function DemoEventsContinueBar() {
           {t("Continua")}
         </button>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

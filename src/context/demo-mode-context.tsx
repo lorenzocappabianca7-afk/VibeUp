@@ -10,10 +10,12 @@ import {
   clearDemoAttemptLocalState,
   clearDemoPartyCriteria,
   consumeDemoFreshEntry,
+  demoIdleExpired,
   dismissDemoHomeTip,
   isDemoHomeTipDismissed,
   readDemoOwner,
   readDemoSession,
+  touchDemoActivity,
   writeDemoOwner,
   writeDemoSession,
   writeDemoVisitId,
@@ -47,6 +49,7 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -159,7 +162,17 @@ async function startDemoAttempt(identity: DemoEntryIdentity): Promise<DemoSessio
   writeDemoVisitId(next.id);
   if (identity.signupId) writeDemoOwner(identity.signupId);
   clearDemoPartyCriteria();
+  touchDemoActivity();
   return next;
+}
+
+function restartDemoAfterIdle() {
+  if (exitingToSite || typeof window === "undefined") return;
+  clearDemoAttemptLocalState();
+  dispatchDemoLocalReset();
+  clearStoredCompareSelections();
+  demoBoot = null;
+  window.location.replace("/demo");
 }
 
 function createDemoAttempt(identity: DemoEntryIdentity) {
@@ -268,11 +281,14 @@ export function DemoModeProvider({ children }: { children: ReactNode }) {
       const existing = readDemoSession();
       const owner = readDemoOwner();
       const samePerson = !owner || owner === identity.signupId;
-      // A finished visit stays on screen until they leave. The next open starts clean.
-      if (!fresh && existing && samePerson && !existing.completed) {
+      const idle = demoIdleExpired();
+      // Under 5 minutes, resume the visit. A finished visit keeps the thank-you screen.
+      // After 5 minutes away, the old admin row stays and this open starts a new one.
+      if (!fresh && existing && samePerson && !idle) {
+        touchDemoActivity();
         setSession(existing);
         setHomeTipDismissed(isDemoHomeTipDismissed(existing.id));
-        setLandingState("ready");
+        setLandingState(existing.completed ? "completed" : "ready");
         return;
       }
       clearDemoAttemptLocalState();
@@ -330,6 +346,39 @@ export function DemoModeProvider({ children }: { children: ReactNode }) {
       boot();
     });
   }, [demoActive, pathname]);
+
+  useEffect(() => {
+    if (!demoActive) return;
+
+    const onAction = () => {
+      if (document.visibilityState === "hidden") return;
+      touchDemoActivity();
+    };
+    const onReturn = (event: Event) => {
+      if (exitingToSite || document.visibilityState === "hidden") return;
+      const fromCache =
+        event.type === "pageshow" && "persisted" in event && event.persisted === true;
+      const fromHidden = event.type === "visibilitychange";
+      if ((fromCache || fromHidden) && demoIdleExpired()) {
+        restartDemoAfterIdle();
+        return;
+      }
+      if (!demoIdleExpired()) touchDemoActivity();
+    };
+
+    window.addEventListener("pointerdown", onAction, true);
+    window.addEventListener("keydown", onAction, true);
+    window.addEventListener("touchstart", onAction, true);
+    document.addEventListener("visibilitychange", onReturn);
+    window.addEventListener("pageshow", onReturn);
+    return () => {
+      window.removeEventListener("pointerdown", onAction, true);
+      window.removeEventListener("keydown", onAction, true);
+      window.removeEventListener("touchstart", onAction, true);
+      document.removeEventListener("visibilitychange", onReturn);
+      window.removeEventListener("pageshow", onReturn);
+    };
+  }, [demoActive]);
 
   const selectDemoLocation = useCallback(
     (location: DemoChosenLocation | null) => {
@@ -500,6 +549,7 @@ export function DemoModeProvider({ children }: { children: ReactNode }) {
       };
       writeDemoSession(next);
       writeDemoVisitId(next.id);
+      touchDemoActivity();
       setSession(next);
       setLandingState("completed");
     },

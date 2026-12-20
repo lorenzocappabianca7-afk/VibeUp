@@ -13,7 +13,9 @@ const ExploreScreen = dynamic(
 );
 const MyEventsScreen = dynamic(
   () => import("@/components/screens/my-events-screen").then((mod) => mod.MyEventsScreen),
-  { loading: () => null },
+  {
+    loading: () => <div className="min-h-[70dvh] bg-[#0F1115]" aria-hidden />,
+  },
 );
 const MessagesScreen = dynamic(
   () => import("@/components/screens/messages-screen").then((mod) => mod.MessagesScreen),

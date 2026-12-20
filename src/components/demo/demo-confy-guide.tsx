@@ -295,13 +295,11 @@ export function DemoConfyGuide() {
   const step = Math.max(1, steps.indexOf(stepId) + 1);
   const stepTotal = steps.length;
   const stepRaised =
-    stepId === "event"
-      ? "16rem"
-      : stepId === "dj" || stepId === "photographer"
-        ? "9.6rem"
-        : stepId === "request"
-          ? "13.75rem"
-          : "5.4rem";
+    stepId === "dj" || stepId === "photographer"
+      ? "9.6rem"
+      : stepId === "request"
+        ? "13.75rem"
+        : "5.4rem";
   const raised =
     clearance === "compare" && (stepId === "home" || stepId === "location")
       ? "8.5rem"
@@ -323,16 +321,17 @@ export function DemoConfyGuide() {
       root.style.removeProperty("--vu-demo-pad");
       return;
     }
-    // `raised` is the bubble's bottom edge. The stack is about 8.5rem tall;
-    // the rest lets the last row scroll fully clear of it, with a little air.
-    root.style.setProperty(
-      "--vu-demo-pad",
-      `calc(${raised} + 11rem + env(safe-area-inset-bottom, 0px))`,
-    );
+    // `raised` is the bubble's bottom edge. The stack is about 8.5rem tall.
+    // Eventi also keeps the Continue card above Marlon, so that step needs more air.
+    const clearancePad =
+      stepId === "event"
+        ? "calc(21.5rem + env(safe-area-inset-bottom, 0px))"
+        : `calc(${raised} + 9.25rem + env(safe-area-inset-bottom, 0px))`;
+    root.style.setProperty("--vu-demo-pad", clearancePad);
     return () => {
       root.style.removeProperty("--vu-demo-pad");
     };
-  }, [guideOpen, raised]);
+  }, [guideOpen, raised, stepId]);
 
   if (!guideOpen) return null;
 

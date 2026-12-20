@@ -321,7 +321,7 @@ export default async function RootLayout({
             id="vibeup-app-shell"
             className="flex min-h-dvh min-w-0 max-w-full flex-col overflow-x-clip bg-background"
             style={{
-              backgroundColor: "#000000",
+              backgroundColor: "#0F1115",
               position: "relative",
               zIndex: 1,
             }}

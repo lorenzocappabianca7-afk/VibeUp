@@ -2,12 +2,13 @@
 
 import { DemoLanguageSwitch } from "@/components/demo/demo-language-switch";
 import { DemoLanding } from "@/components/demo/demo-landing";
+import { DemoScreenFrame } from "@/components/demo/demo-screen-frame";
 import { useLocale } from "@/context/locale-context";
 import { leaveDemoForSite, useDemoMode } from "@/context/demo-mode-context";
 import { DEMO_PRIMARY_BUTTON, DEMO_SECONDARY_BUTTON } from "@/lib/demo/buttons";
 import { useBodyScrollLock } from "@/lib/body-scroll-lock";
 import { usePathname } from "next/navigation";
-import { useEffect, useState, type ReactNode } from "react";
+import { Suspense, useEffect, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 
 /**
@@ -22,9 +23,15 @@ export function DemoLayer({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!isDemoMode || isAdminRoute) return;
-    document.documentElement.dataset.demoMode = "true";
+    const root = document.documentElement;
+    const body = document.body;
+    root.dataset.demoMode = "true";
+    root.style.setProperty("background-color", "#0F1115", "important");
+    body.style.setProperty("background-color", "#0F1115", "important");
     return () => {
-      delete document.documentElement.dataset.demoMode;
+      delete root.dataset.demoMode;
+      root.style.setProperty("background-color", "#000000", "important");
+      body.style.setProperty("background-color", "#000000", "important");
     };
   }, [isAdminRoute, isDemoMode]);
 
@@ -41,7 +48,9 @@ export function DemoLayer({ children }: { children: ReactNode }) {
         aria-hidden={!appUnlocked}
         inert={!appUnlocked || undefined}
       >
-        {children}
+        <Suspense fallback={children}>
+          <DemoScreenFrame>{children}</DemoScreenFrame>
+        </Suspense>
       </div>
       <DemoLanding />
     </>

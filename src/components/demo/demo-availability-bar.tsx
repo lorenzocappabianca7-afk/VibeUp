@@ -30,7 +30,7 @@ import type { DemoChosenLocation } from "@/types/demo";
 import { EXPLORE_GUEST_MIN } from "@/types/location";
 import { Loader2 } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 export function useDemoAvailabilityTarget(): DemoChosenLocation | null {
   const { isDemoMode, session, selectedLocations, bookingConfirmed, bookedLocation } =
@@ -65,6 +65,14 @@ export function DemoAvailabilityBar({
   useBodyScrollLock(phase === "accepted");
 
   const chosenDate = criteria.dates[0] ?? criteria.dateFrom ?? "";
+
+  useEffect(() => {
+    router.prefetch("/demo/dj");
+    router.prefetch("/demo/photographer");
+    router.prefetch("/demo?tab=events");
+    void import("@/components/demo/demo-vendor-pick-screen");
+    void import("@/components/screens/my-events-screen");
+  }, [router]);
 
   async function handleSend() {
     if (phase !== "idle") return;

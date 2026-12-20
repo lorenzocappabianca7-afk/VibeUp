@@ -47,17 +47,18 @@ html {
   max-width: 100%;
   /* clip (not hidden): hidden promotes overflow-y to auto and traps desktop wheel scroll */
   overflow-x: clip;
-  /* Black base — prevents white overscroll / cold-start flash; app surfaces use bg-background */
-  background: #000000;
+  /* App canvas. Splash CSS still paints the cold start black until the app is ready. */
+  background: #0f1115;
+  overscroll-behavior: none;
 }
 
 body {
-  background: #000000;
+  background: #0f1115;
   color: var(--foreground);
   font-family: var(--font-sans), system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
-  overscroll-behavior-y: none;
+  overscroll-behavior: none;
   -ms-overflow-style: none;
   scrollbar-width: none;
   width: 100%;
@@ -317,13 +318,38 @@ input[type="number"]::-webkit-outer-spin-button {
   animation: vu-demo-create-pulse 1.8s ease-in-out infinite;
 }
 
+@keyframes vu-demo-screen-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.vu-demo-screen-in {
+  animation: vu-demo-screen-in 220ms ease both;
+  background-color: #0f1115;
+}
+
+html[data-demo-mode],
+html[data-demo-mode] body,
+html[data-demo-mode] #vibeup-app-shell {
+  background: #0f1115 !important;
+  background-color: #0f1115 !important;
+  overscroll-behavior: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .vu-demo-request-bar,
   .vu-demo-check-pop,
   .vu-confy-in,
   .vu-confy-hop,
   .vu-demo-create-ring,
-  .vu-demo-spin {
+  .vu-demo-spin,
+  .vu-demo-screen-in {
     animation: none;
   }
 

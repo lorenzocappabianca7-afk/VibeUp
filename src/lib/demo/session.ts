@@ -13,6 +13,9 @@ export const DEMO_OWNER_KEY = "vibeup-demo-owner-v1";
 const DEMO_FRESH_ENTRY_KEY = "vu-demo-fresh-entry";
 export const DEMO_CRITERIA_STORAGE_KEY = "vibeup-demo-party-criteria-v1";
 export const DEMO_SESSION_COOKIE = "vibeup-demo-session";
+export const DEMO_LAST_ACTIVITY_KEY = "vibeup-demo-last-activity-v1";
+/** Away for this long, the next look starts a new visit. */
+export const DEMO_IDLE_MS = 5 * 60 * 1000;
 /** One location per demo visit. Kept for older imports. */
 export const DEMO_PICK_LIMIT = 1;
 
@@ -192,6 +195,7 @@ export function clearDemoAttemptLocalState() {
   clearDemoGuideSkip();
   clearDemoOwner();
   clearDemoPartyCriteria();
+  clearDemoLastActivity();
   clearDurable("vibeup-demo-vendor-picks-v1");
   if (typeof window !== "undefined") window.__vibeupActivateDemoLang?.();
 }
@@ -316,4 +320,40 @@ export function clearDemoPartyCriteria() {
   } catch {
     /* private mode / quota */
   }
+}
+
+export function touchDemoActivity(at = Date.now()) {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(DEMO_LAST_ACTIVITY_KEY, String(at));
+  } catch {
+    /* private mode / quota */
+  }
+}
+
+export function readDemoLastActivity(): number | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = window.localStorage.getItem(DEMO_LAST_ACTIVITY_KEY);
+    const at = raw ? Number(raw) : NaN;
+    return Number.isFinite(at) && at > 0 ? at : null;
+  } catch {
+    return null;
+  }
+}
+
+export function clearDemoLastActivity() {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.removeItem(DEMO_LAST_ACTIVITY_KEY);
+  } catch {
+    /* private mode / quota */
+  }
+}
+
+/** True when the last action, or the last time the page was shown, is at least 5 minutes old. */
+export function demoIdleExpired(now = Date.now()) {
+  const last = readDemoLastActivity();
+  if (last == null) return false;
+  return now - last >= DEMO_IDLE_MS;
 }
