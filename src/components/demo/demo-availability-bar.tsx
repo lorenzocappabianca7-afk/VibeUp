@@ -5,7 +5,6 @@ import { useAvailabilityRequests } from "@/context/availability-request-context"
 import { useDemoLanguage } from "@/context/demo-language-context";
 import { useDemoMode } from "@/context/demo-mode-context";
 import { usePartyCriteria } from "@/context/party-criteria-context";
-import { useTabNavigation } from "@/context/tab-navigation-context";
 import {
   DEMO_EVENT_END_TIME,
   DEMO_EVENT_START_TIME,
@@ -56,7 +55,6 @@ export function DemoAvailabilityBar({
   const { managedListings } = useAppState();
   const { sendAvailabilityRequest } = useAvailabilityRequests();
   const { session, setDemoBookedLocation, markDemoBookingConfirmed } = useDemoMode();
-  const { setTab } = useTabNavigation();
   const router = useRouter();
   const [phase, setPhase] = useState<"idle" | "sending" | "accepted">("idle");
   const [error, setError] = useState("");
@@ -141,7 +139,7 @@ export function DemoAvailabilityBar({
       // Continua on Eventi still needs the flag when the table write fails.
     }
     scrollDemoPageToTop();
-    setTab("events");
+    router.push("/demo?tab=events");
   }
 
   useEffect(() => {

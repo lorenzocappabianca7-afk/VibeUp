@@ -334,12 +334,21 @@ input[type="number"]::-webkit-outer-spin-button {
   background-color: #0f1115;
 }
 
+.vu-demo-screen-in.vu-demo-screen-in-done {
+  animation: none;
+  transform: none;
+}
+
 html[data-demo-mode],
 html[data-demo-mode] body,
 html[data-demo-mode] #vibeup-app-shell {
   background: #0f1115 !important;
   background-color: #0f1115 !important;
   overscroll-behavior: none;
+}
+
+html[data-demo-mode] #vibeup-app-shell {
+  overscroll-behavior-y: contain;
 }
 
 @media (prefers-reduced-motion: reduce) {

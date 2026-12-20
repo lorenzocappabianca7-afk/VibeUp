@@ -82,10 +82,6 @@ const STEPS = {
     title: "Perfetto!",
     body: "Ora il fotografo: stessa cosa.",
   },
-  event: {
-    title: "La tua festa è pronta!",
-    body: "Dai un'occhiata al riepilogo, poi tocca «Continua».",
-  },
 } as const;
 
 type GuideStepId = keyof typeof STEPS;
@@ -111,17 +107,14 @@ function guideSteps(input: {
   const steps: GuideStepId[] = ["home", "location", "request"];
   if (!input.djIncluded) steps.push("dj");
   if (!input.photographerIncluded) steps.push("photographer");
-  steps.push("event");
   return steps;
 }
 
 function guideStepId(input: {
-  bookingConfirmed: boolean;
   hasLocation: boolean;
   hasAppliedCriteria: boolean;
   vendorKind: "dj" | "photographer" | null;
 }): GuideStepId {
-  if (input.bookingConfirmed) return "event";
   if (input.vendorKind === "photographer") return "photographer";
   if (input.vendorKind === "dj") return "dj";
   if (input.hasLocation) return "request";
@@ -238,7 +231,10 @@ export function DemoConfyGuide() {
     const compute = () => {
       if (viewport) maxHeight = Math.max(maxHeight, viewport.height);
       const keyboard = viewport ? maxHeight - viewport.height > 120 : false;
-      const onLocation = pathname.startsWith("/location") || pathname.startsWith("/demo/rating");
+      const onLocation =
+        pathname.startsWith("/location") ||
+        pathname.startsWith("/demo/rating") ||
+        bookingConfirmed;
       const clearance = root.dataset.confyClearance ?? "";
       const nextBlocked =
         keyboard || onLocation || clearance === "hide" || hasVisibleOverlay();
@@ -265,7 +261,7 @@ export function DemoConfyGuide() {
       observer.disconnect();
       viewport?.removeEventListener("resize", compute);
     };
-  }, [pathname]);
+  }, [bookingConfirmed, pathname]);
 
   const awaitingSession =
     isDemoMode && !session && landingState !== "error" && landingState !== "completed";
@@ -286,7 +282,6 @@ export function DemoConfyGuide() {
   });
   const stepId = session
     ? guideStepId({
-        bookingConfirmed,
         hasLocation: selectedLocations.length > 0,
         hasAppliedCriteria,
         vendorKind,
@@ -296,7 +291,7 @@ export function DemoConfyGuide() {
   const stepTotal = steps.length;
   const stepRaised =
     stepId === "dj" || stepId === "photographer"
-      ? "9.6rem"
+      ? "12.4rem"
       : stepId === "request"
         ? "13.75rem"
         : "5.4rem";
@@ -309,6 +304,7 @@ export function DemoConfyGuide() {
   const guideOpen =
     isDemoMode &&
     !blocked &&
+    !bookingConfirmed &&
     !session?.completed &&
     (Boolean(session) || awaitingSession) &&
     !(skipped && !nudge) &&
@@ -322,11 +318,7 @@ export function DemoConfyGuide() {
       return;
     }
     // `raised` is the bubble's bottom edge. The stack is about 8.5rem tall.
-    // Eventi also keeps the Continue card above Marlon, so that step needs more air.
-    const clearancePad =
-      stepId === "event"
-        ? "calc(21.5rem + env(safe-area-inset-bottom, 0px))"
-        : `calc(${raised} + 9.25rem + env(safe-area-inset-bottom, 0px))`;
+    const clearancePad = `calc(${raised} + 9.25rem + env(safe-area-inset-bottom, 0px))`;
     root.style.setProperty("--vu-demo-pad", clearancePad);
     return () => {
       root.style.removeProperty("--vu-demo-pad");

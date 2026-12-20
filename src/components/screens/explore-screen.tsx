@@ -871,7 +871,7 @@ export function ExploreScreen({
   );
 
   return (
-    <div className="min-w-0 space-y-5 lg:space-y-6">
+    <div className={`min-w-0 space-y-5 lg:space-y-6${isDemoMode ? " vu-demo-screen-in" : ""}`}>
       <Suspense fallback={null}>
         <ExploreUrlParamsSync
           onCategory={onCategoryParam}

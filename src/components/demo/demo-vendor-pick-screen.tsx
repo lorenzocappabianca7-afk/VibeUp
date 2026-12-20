@@ -4,7 +4,6 @@ import { useAppState } from "@/context/app-state-context";
 import { useDemoLanguage } from "@/context/demo-language-context";
 import { useDemoMode } from "@/context/demo-mode-context";
 import { usePartyCriteria } from "@/context/party-criteria-context";
-import { useTabNavigation } from "@/context/tab-navigation-context";
 import { demoFallbackEventDate } from "@/lib/demo/book";
 import { DEMO_PRIMARY_BUTTON, DEMO_SECONDARY_BUTTON } from "@/lib/demo/buttons";
 import { isDemoEventId } from "@/lib/demo/mode";
@@ -39,7 +38,6 @@ export function DemoVendorPickScreen({ kind }: { kind: DemoVendorKind }) {
   const { markDemoBookingConfirmed } = useDemoMode();
   const { criteria } = usePartyCriteria();
   const { events, managedListings, addServiceToEvent } = useAppState();
-  const { setTab } = useTabNavigation();
   const [openId, setOpenId] = useState<string | null>(null);
   const [sentName, setSentName] = useState("");
   const location = bookedLocation ?? selectedLocations.at(-1) ?? null;
@@ -112,7 +110,7 @@ export function DemoVendorPickScreen({ kind }: { kind: DemoVendorKind }) {
       // Eventi still needs the flag when the table write fails.
     }
     scrollDemoPageToTop();
-    setTab("events");
+    router.push("/demo?tab=events");
   }
 
   function addChosenToEvent(profile: DemoVendorProfile) {
@@ -149,21 +147,15 @@ export function DemoVendorPickScreen({ kind }: { kind: DemoVendorKind }) {
     session && location && !bookingConfirmed
       ? nextDemoVendorKind(session.id, location, managedListings)
       : null;
-  if (
-    !isDemoMode ||
-    !session ||
-    !location ||
-    bookingConfirmed ||
-    expected !== kind
-  ) {
-    return <div className="min-h-[70dvh] bg-[#0F1115]" aria-hidden />;
+  if (!isDemoMode || !session || !location || (!bookingConfirmed && expected !== kind)) {
+    return <div className="bg-[#0F1115]" aria-hidden />;
   }
 
   return (
     <div
       className={cn(APP_SHELL_WIDTH_CLASS, "vu-demo-screen-in mx-auto min-w-0 px-4 pt-4")}
       style={{
-        paddingBottom: "calc(9.25rem + env(safe-area-inset-bottom, 0px))",
+        paddingBottom: "1rem",
       }}
     >
       <h1 className="font-[family-name:var(--font-brand)] text-[1.65rem] font-extrabold leading-tight text-primary-black">
@@ -216,23 +208,28 @@ export function DemoVendorPickScreen({ kind }: { kind: DemoVendorKind }) {
         ))}
       </ul>
 
-      <div
-        className={cn(
-          "fixed inset-x-0 z-[54] mx-auto w-full px-3",
-          APP_SHELL_WIDTH_CLASS,
-        )}
-        style={{
-          bottom: "calc(5.15rem + env(safe-area-inset-bottom, 0px))",
-        }}
-      >
-        <button
-          type="button"
-          onClick={skip}
-          className={`${DEMO_SECONDARY_BUTTON} min-h-[46px] w-full whitespace-normal px-3 py-2 text-center text-[13px] leading-tight`}
-        >
-          {skipLabel}
-        </button>
-      </div>
+      {typeof document !== "undefined"
+        ? createPortal(
+            <div
+              className={cn(
+                "fixed inset-x-0 z-[54] mx-auto w-full px-3",
+                APP_SHELL_WIDTH_CLASS,
+              )}
+              style={{
+                bottom: "calc(5.15rem + env(safe-area-inset-bottom, 0px))",
+              }}
+            >
+              <button
+                type="button"
+                onClick={skip}
+                className={`${DEMO_SECONDARY_BUTTON} min-h-[46px] w-full whitespace-normal px-3 py-2 text-center text-[13px] leading-tight`}
+              >
+                {skipLabel}
+              </button>
+            </div>,
+            document.body,
+          )
+        : null}
 
       {openProfile ? (
         <VendorProfileSheet

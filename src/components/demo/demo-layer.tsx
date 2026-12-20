@@ -30,8 +30,8 @@ export function DemoLayer({ children }: { children: ReactNode }) {
     body.style.setProperty("background-color", "#0F1115", "important");
     return () => {
       delete root.dataset.demoMode;
-      root.style.setProperty("background-color", "#000000", "important");
-      body.style.setProperty("background-color", "#000000", "important");
+      root.style.setProperty("background-color", "#0F1115", "important");
+      body.style.setProperty("background-color", "#0F1115", "important");
     };
   }, [isAdminRoute, isDemoMode]);
 

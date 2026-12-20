@@ -20,6 +20,7 @@ export function DemoScreenFrame({ children }: { children: ReactNode }) {
     router.prefetch("/demo?tab=events");
     router.prefetch("/demo/rating");
     void import("@/components/screens/my-events-screen");
+    void import("@/components/screens/explore-screen");
     void import("@/components/demo/demo-vendor-pick-screen");
   }, [isDemoMode, router, session?.id]);
 

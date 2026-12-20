@@ -351,9 +351,14 @@ export function clearDemoLastActivity() {
   }
 }
 
-/** True when the last action, or the last time the page was shown, is at least 5 minutes old. */
+/** True when the last action, or the moment the page was left, is at least 5 minutes old. */
 export function demoIdleExpired(now = Date.now()) {
   const last = readDemoLastActivity();
   if (last == null) return false;
   return now - last >= DEMO_IDLE_MS;
+}
+
+/** Starts the idle clock when an older visit has no timestamp yet. */
+export function ensureDemoActivityClock() {
+  if (readDemoLastActivity() == null) touchDemoActivity();
 }

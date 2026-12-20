@@ -11,6 +11,7 @@ import {
   clearDemoPartyCriteria,
   consumeDemoFreshEntry,
   demoIdleExpired,
+  ensureDemoActivityClock,
   dismissDemoHomeTip,
   isDemoHomeTipDismissed,
   readDemoOwner,
@@ -285,6 +286,7 @@ export function DemoModeProvider({ children }: { children: ReactNode }) {
       // Under 5 minutes, resume the visit. A finished visit keeps the thank-you screen.
       // After 5 minutes away, the old admin row stays and this open starts a new one.
       if (!fresh && existing && samePerson && !idle) {
+        ensureDemoActivityClock();
         touchDemoActivity();
         setSession(existing);
         setHomeTipDismissed(isDemoHomeTipDismissed(existing.id));
@@ -354,12 +356,21 @@ export function DemoModeProvider({ children }: { children: ReactNode }) {
       if (document.visibilityState === "hidden") return;
       touchDemoActivity();
     };
+    const onLeave = () => {
+      touchDemoActivity();
+    };
     const onReturn = (event: Event) => {
-      if (exitingToSite || document.visibilityState === "hidden") return;
+      if (exitingToSite) return;
+      if (event.type === "visibilitychange" && document.visibilityState === "hidden") {
+        onLeave();
+        return;
+      }
+      if (document.visibilityState === "hidden") return;
       const fromCache =
         event.type === "pageshow" && "persisted" in event && event.persisted === true;
       const fromHidden = event.type === "visibilitychange";
-      if ((fromCache || fromHidden) && demoIdleExpired()) {
+      const fromShow = event.type === "pageshow";
+      if ((fromCache || fromHidden || fromShow) && demoIdleExpired()) {
         restartDemoAfterIdle();
         return;
       }
@@ -369,14 +380,18 @@ export function DemoModeProvider({ children }: { children: ReactNode }) {
     window.addEventListener("pointerdown", onAction, true);
     window.addEventListener("keydown", onAction, true);
     window.addEventListener("touchstart", onAction, true);
+    window.addEventListener("scroll", onAction, true);
     document.addEventListener("visibilitychange", onReturn);
     window.addEventListener("pageshow", onReturn);
+    window.addEventListener("pagehide", onLeave);
     return () => {
       window.removeEventListener("pointerdown", onAction, true);
       window.removeEventListener("keydown", onAction, true);
       window.removeEventListener("touchstart", onAction, true);
+      window.removeEventListener("scroll", onAction, true);
       document.removeEventListener("visibilitychange", onReturn);
       window.removeEventListener("pageshow", onReturn);
+      window.removeEventListener("pagehide", onLeave);
     };
   }, [demoActive]);
 

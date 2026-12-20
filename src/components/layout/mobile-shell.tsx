@@ -9,12 +9,12 @@ import { useState } from "react";
 
 const ExploreScreen = dynamic(
   () => import("@/components/screens/explore-screen").then((mod) => mod.ExploreScreen),
-  { loading: () => null },
+  { loading: () => <div className="bg-[#0F1115]" aria-hidden /> },
 );
 const MyEventsScreen = dynamic(
   () => import("@/components/screens/my-events-screen").then((mod) => mod.MyEventsScreen),
   {
-    loading: () => <div className="min-h-[70dvh] bg-[#0F1115]" aria-hidden />,
+    loading: () => <div className="bg-[#0F1115]" aria-hidden />,
   },
 );
 const MessagesScreen = dynamic(

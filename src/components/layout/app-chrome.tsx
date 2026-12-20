@@ -92,7 +92,7 @@ export function AppChrome({ children }: { children: ReactNode }) {
   const hideNav = shouldHideBottomNav(pathname);
   const hideFooter = shouldHideFooter(pathname);
   const chromeLocked = useDemoLockedTab() !== null;
-  const { isDemoMode, demoEntryReady } = useDemoMode();
+  const { isDemoMode, demoEntryReady, bookingConfirmed } = useDemoMode();
   const demoRequestLocation = useDemoAvailabilityTarget();
   const vendorStep =
     pathname.startsWith("/demo/dj") || pathname.startsWith("/demo/photographer");
@@ -134,9 +134,13 @@ export function AppChrome({ children }: { children: ReactNode }) {
           style={
             showTabs && hideAppFooter
               ? {
-                  paddingBottom: showDemoRequestBar
-                    ? "max(var(--vu-demo-pad, 0px), calc(15.5rem + env(safe-area-inset-bottom, 0px)))"
-                    : "var(--vu-demo-pad, calc(7rem + env(safe-area-inset-bottom, 0px)))",
+                  paddingBottom: bookingConfirmed
+                    ? "calc(9.75rem + env(safe-area-inset-bottom, 0px))"
+                    : showDemoRequestBar
+                      ? "max(var(--vu-demo-pad, 0px), calc(15.5rem + env(safe-area-inset-bottom, 0px)))"
+                      : vendorStep
+                        ? "max(var(--vu-demo-pad, 0px), calc(12.4rem + env(safe-area-inset-bottom, 0px)))"
+                        : "var(--vu-demo-pad, calc(7rem + env(safe-area-inset-bottom, 0px)))",
                   backgroundColor: "#0F1115",
                 }
               : undefined

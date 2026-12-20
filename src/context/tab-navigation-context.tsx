@@ -247,9 +247,9 @@ export function TabNavigationProvider({ children }: { children: ReactNode }) {
       return;
     }
 
-    const nextY = scrollByTabRef.current[activeTab] ?? 0;
+    const nextY = isDemoMode ? 0 : (scrollByTabRef.current[activeTab] ?? 0);
     window.scrollTo({ top: nextY, left: 0, behavior: "auto" });
-  }, [activeTab]);
+  }, [activeTab, isDemoMode]);
 
   const setTab = useCallback(
     (tab: TabId) => {

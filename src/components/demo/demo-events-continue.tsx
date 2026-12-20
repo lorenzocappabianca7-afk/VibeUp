@@ -27,16 +27,16 @@ export function DemoEventsContinueBar() {
   return createPortal(
     <div
       className={cn(
-        "fixed inset-x-0 z-20 mx-auto w-full px-4",
+        "fixed inset-x-0 z-[54] mx-auto w-full border-t border-[#2A2C33] bg-[#1A1C21]",
         APP_SHELL_WIDTH_CLASS,
       )}
       style={{
-        bottom: "calc(13.9rem + env(safe-area-inset-bottom, 0px))",
+        bottom: "calc(5.15rem + env(safe-area-inset-bottom, 0px))",
       }}
     >
-      <div className="rounded-2xl border border-brand-teal/30 bg-surface/95 px-4 py-3 shadow-[0_10px_30px_-12px_rgba(62,207,207,0.9)] backdrop-blur-md">
-        <p className="text-center text-sm font-bold text-primary-black">
-          {t("Evento confermato")}
+      <div className="flex items-center gap-3 px-4 py-3">
+        <p className="min-w-0 flex-1 text-sm font-bold text-[#F5F5F7]">
+          {t("La tua festa è pronta!")}
         </p>
         <button
           type="button"
@@ -44,7 +44,7 @@ export function DemoEventsContinueBar() {
             scrollDemoPageToTop();
             router.push("/demo/rating", { scroll: true });
           }}
-          className={`${DEMO_PRIMARY_BUTTON} mt-3 w-full px-6 py-3 text-sm`}
+          className={`${DEMO_PRIMARY_BUTTON} h-11 shrink-0 px-5 text-sm`}
         >
           {t("Continua")}
         </button>
