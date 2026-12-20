@@ -9,6 +9,7 @@ create table if not exists public.real_interest_requests (
   location_name text not null,
   party_date date not null,
   guest_count integer not null check (guest_count > 0 and guest_count < 10000),
+  party_services text,
   channel text not null check (channel in ('whatsapp', 'email')),
   contact_value text not null,
   consent_at timestamptz not null,
@@ -29,6 +30,9 @@ create index if not exists real_interest_requests_status_idx
 
 create index if not exists real_interest_requests_signup_idx
   on public.real_interest_requests (signup_id, created_at desc);
+
+alter table public.real_interest_requests
+  add column if not exists party_services text;
 
 alter table public.real_interest_requests enable row level security;
 

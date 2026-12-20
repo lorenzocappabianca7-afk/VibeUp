@@ -111,6 +111,13 @@ export const EXTRA_EN: Record<string, string> = {
     "I have read the privacy notice and I agree to the processing of my data to join the VibeUp community",
   "informativa privacy": "privacy notice",
   "Accetto il regolamento della gara inviti": "I accept the invite contest rules",
+  "Ho letto l’informativa privacy e accetto il regolamento della gara inviti":
+    "I have read the privacy notice and accept the invite contest rules",
+  "Sei già iscritto? Accedi": "Already signed up? Log in",
+  "Mandami il link": "Send me the link",
+  "Se sei iscritto, ti abbiamo mandato un link. Controlla anche lo spam.":
+    "If you're signed up, we've sent you a link. Check your spam too.",
+  "Inserisci l’email dell’iscrizione.": "Enter the signup email.",
   regolamento: "rules",
   "Voglio ricevere novità e offerte da VibeUp via email, SMS o WhatsApp":
     "I want news and offers from VibeUp by email, SMS or WhatsApp",

@@ -1,5 +1,6 @@
 import { DemoLanguageSwitch } from "@/components/demo/demo-language-switch";
 import { SignupMemberCard } from "@/components/home/signup-share";
+import { SignupReturnLink } from "@/components/home/signup-return";
 import { useLandingCopy } from "@/lib/locale/use-localized";
 import { ArrowIcon, Wordmark } from "@/components/home/prelaunch-wordmark";
 import { brandTokens } from "@/lib/brand-tokens";
@@ -67,10 +68,13 @@ export function PrelaunchHero({
               variant="compact"
             />
           ) : (
-            <button type="button" className="vu-btn vu-cta bg-brand-pink font-[family-name:var(--font-brand)] text-[17px] text-ink-inverse" onClick={onSignup}>
-              <span>{landingCopy.joinCta}</span>
-              <ArrowIcon />
-            </button>
+            <>
+              <button type="button" className="vu-btn vu-cta bg-brand-pink font-[family-name:var(--font-brand)] text-[17px] text-ink-inverse" onClick={onSignup}>
+                <span>{landingCopy.joinCta}</span>
+                <ArrowIcon />
+              </button>
+              <SignupReturnLink />
+            </>
           )}
           <a
             href="#demo"

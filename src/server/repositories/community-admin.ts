@@ -167,6 +167,7 @@ function customVenueName(payload: Record<string, unknown>) {
 
 const STEP_ORDER = [
   ["rating", "Valutazione", "stepRatingAt"],
+  ["interest", "Aiuto vero", "realInterestAt"],
   ["event", "Evento visto", "stepEventAt"],
   ["request", "Richiesta inviata", "stepRequestAt"],
   ["location", "Location scelta", "stepLocationAt"],
@@ -187,6 +188,7 @@ export function summarizeDemo(row: DemoDb): DemoSummary {
       (payload.bookingConfirmed === true ? asTime(payload.bookingConfirmedAt) : null),
     stepEventAt: asTime(payload.stepEventAt),
     stepRatingAt: asTime(payload.stepRatingAt) ?? asTime(payload.completedAt),
+    realInterestAt: asTime(payload.realInterestAt),
   };
   let lastStep = "Ingresso";
   let lastStepAt = steps.stepEnteredAt;

@@ -14,6 +14,7 @@ type InterestRow = {
   location: string;
   partyDate: string;
   guestCount: number;
+  services?: string;
   status: Status;
 };
 
@@ -119,6 +120,7 @@ export function RealInterestTab() {
               <th className="py-2 pr-3 font-semibold">Location</th>
               <th className="py-2 pr-3 font-semibold">Festa</th>
               <th className="py-2 pr-3 font-semibold">Invitati</th>
+              <th className="py-2 pr-3 font-semibold">Servizi</th>
               <th className="py-2 font-semibold">Stato</th>
             </tr>
           </thead>
@@ -131,6 +133,7 @@ export function RealInterestTab() {
                 <td className="py-3 pr-3">{row.location}</td>
                 <td className="py-3 pr-3">{row.partyDate}</td>
                 <td className="py-3 pr-3">{row.guestCount}</td>
+                <td className="py-3 pr-3">{row.services || "—"}</td>
                 <td className="py-3">
                   <select
                     value={row.status}

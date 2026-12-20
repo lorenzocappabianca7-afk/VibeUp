@@ -72,7 +72,7 @@ const STEPS = {
   },
   request: {
     title: "Perfetto!",
-    body: "Tocca «Invia richiesta di disponibilità» qui sotto.",
+    body: "Tocca «Invia richiesta di disponibilità» qui sotto. Poi scegli DJ e fotografo.",
   },
   dj: {
     title: "Perfetto!",

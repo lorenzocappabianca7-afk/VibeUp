@@ -53,12 +53,17 @@ export async function POST(request: NextRequest) {
     return launchOk(maskedSignupContact(signup));
   }
 
-  const channel = asChannel(body.channel);
   const partyDate = clip(body.partyDate, 10);
   const locationId = clip(body.locationId, 80);
   const locationName = clip(body.locationName, 120);
   const guestCount = Number(body.guestCount);
-  if (!channel || !partyDate || !locationName) return launchError(400, "invalid");
+  const partyServices = Array.isArray(body.partyServices)
+    ? body.partyServices.filter((item): item is string => typeof item === "string").slice(0, 8)
+    : [];
+  const signup = await readSignupContact(signupId);
+  const channel =
+    asChannel(body.channel) ?? (signup?.phone?.trim() ? "whatsapp" : "email");
+  if (!partyDate || !locationName) return launchError(400, "invalid");
 
   const ip = clientIp(request);
   const result = await saveRealInterest({
@@ -69,6 +74,7 @@ export async function POST(request: NextRequest) {
     guestCount: Number.isFinite(guestCount) ? Math.round(guestCount) : 0,
     channel,
     consent: body.consent === true,
+    partyServices,
     ipHash: ip ? hashClientIp(ip) : null,
     userAgent: clientUserAgent(request),
   });

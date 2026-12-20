@@ -26,7 +26,7 @@ export function SignupMemberCard({
   const name = firstName.trim();
   const hello = name ? copy.hello.replaceAll("{nome}", name) : t("Ciao");
   return (
-    <div className={variant === "full" ? "vu-member vu-member-full" : "vu-member"}>
+    <div id={variant === "compact" ? "il-mio-codice" : undefined} className={variant === "full" ? "vu-member vu-member-full" : "vu-member"}>
       <p className="vu-hello">{hello}</p>
       <SignupShare code={code} variant={variant} />
       {inviteCount === null ? null : (

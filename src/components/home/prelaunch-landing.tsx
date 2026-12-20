@@ -13,12 +13,12 @@ import { startLandingReveal } from "@/components/home/prelaunch-reveal";
 import { SignupFlow } from "@/components/home/signup-flow";
 import { useLandingCopy } from "@/lib/locale/use-localized";
 import { isContestOver } from "@/config/contest";
-import { readDemoSignupId, readVerifiedMember, type VerifiedMemberCard } from "@/lib/demo/signup-gate";
+import { readDemoSignupId, readVerifiedMember, rememberDemoSignupId, trustSignupVerified, type VerifiedMemberCard } from "@/lib/demo/signup-gate";
 import { loadSignupDraft, rememberSignupReferral } from "@/lib/launch/draft";
 import { isVibeUpCode, normalizeCode } from "@/lib/launch/fields";
 import type { LandingCompareVenue } from "@/lib/landing/compare-table";
 import { useRouter } from "next/navigation";
-import { useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 function scrollToLanding(id: string) {
   const root = document.querySelector("[data-prelaunch-landing]");
@@ -56,15 +56,41 @@ export function PrelaunchLanding({
         if (data.stage === "code" || data.stage === "continue" || data.stage === "done") setSignupOpen(true);
       })
       .catch(() => undefined);
-    const signupId = readDemoSignupId();
-    if (signupId) {
+    const token = params.get("t")?.trim() ?? "";
+    const openMember = (signupId: string) => {
       void readVerifiedMember(signupId).then((card) => {
         if (!card) return;
         setMember(card);
         setCanEnterDemo(true);
+        if (window.location.hash === "#il-mio-codice") {
+          requestAnimationFrame(() => scrollToLanding("il-mio-codice"));
+        }
       });
+    };
+    if (token) {
+      void fetch("/api/launch/demo-access", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ token }),
+      })
+        .then((response) => response.json())
+        .then((data: { ok?: boolean; signupId?: string }) => {
+          if (data.ok !== true || typeof data.signupId !== "string" || !data.signupId) return;
+          rememberDemoSignupId(data.signupId);
+          trustSignupVerified(data.signupId);
+          const hash = window.location.hash || "#il-mio-codice";
+          window.history.replaceState(window.history.state, "", `/${hash}`);
+          openMember(data.signupId);
+        })
+        .catch(() => undefined);
     }
+    const signupId = readDemoSignupId();
+    if (signupId) openMember(signupId);
     const hash = window.location.hash;
+    if (hash === "#il-mio-codice") {
+      scrollToLanding("il-mio-codice");
+      return;
+    }
     if (hash !== "#iscriviti" && hash !== "#demo") return;
     const id = hash.slice(1);
     scrollToLanding(id);
@@ -77,6 +103,12 @@ export function PrelaunchLanding({
     if (!root) return;
     return startLandingReveal(root);
   }, []);
+
+  useEffect(() => {
+    if (!member || window.location.hash !== "#il-mio-codice") return;
+    const frame = requestAnimationFrame(() => scrollToLanding("il-mio-codice"));
+    return () => cancelAnimationFrame(frame);
+  }, [member]);
 
   function openSignup() {
     const root = document.querySelector("[data-prelaunch-landing]");

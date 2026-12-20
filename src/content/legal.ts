@@ -3,11 +3,12 @@
  * so consent_log keeps who accepted which text.
  */
 export const LEGAL_VERSIONS = {
-  privacy: "privacy-v1",
-  rules: "rules-v1",
+  privacy: "privacy-v2",
+  rules: "rules-v2",
   marketing: "marketing-v1",
   realInterestWhatsapp: "real-interest-whatsapp-v1",
   realInterestEmail: "real-interest-email-v1",
+  realInterest: "real-interest-v2",
 } as const;
 
 export const consentText = {
@@ -21,6 +22,7 @@ export const consentText = {
   privacyLink: "informativa privacy",
   rules: "Accetto il regolamento della gara inviti",
   rulesLink: "regolamento",
+  required: "Ho letto l’informativa privacy e accetto il regolamento della gara inviti",
   marketing: "Voglio ricevere novità e offerte da VibeUp via email, SMS o WhatsApp",
 } as const;
 

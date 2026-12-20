@@ -1,4 +1,5 @@
 import { contestConfig, topPrizeAmount } from "@/config/contest";
+import { SignupReturnLink } from "@/components/home/signup-return";
 import { useLocale } from "@/context/locale-context";
 import { useLandingCopy } from "@/lib/locale/use-localized";
 import { brandTokens } from "@/lib/brand-tokens";
@@ -123,6 +124,7 @@ export function PrelaunchCommunity({
           <span>{landingCopy.joinCta}</span>
         </button>
       )}
+      {member ? null : <SignupReturnLink />}
       <p className="vu-fine vu-reveal-item" data-vu-reveal>
         {t(contestConfig.redeemNote)}{" "}
         <a href="/regolamento">{landingCopy.rulesLink}</a>

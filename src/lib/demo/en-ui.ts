@@ -459,6 +459,8 @@ export const DEMO_EN_UI: Record<string, string> = {
     "Now tap the venue you like most. You can also compare 2-3 with «Compare».",
   "Perfetto!": "Perfect!",
   "Tocca «Invia richiesta di disponibilità» qui sotto.": "Tap «Send availability request» below.",
+  "Tocca «Invia richiesta di disponibilità» qui sotto. Poi scegli DJ e fotografo.":
+    "Tap «Send availability request» below. Then choose a DJ and a photographer.",
   "Ecco la tua festa!": "Here's your party!",
   "La tua festa è pronta!": "Your party is ready!",
   "Dai un'occhiata al riepilogo, poi tocca «Continua».":
@@ -512,6 +514,12 @@ export const DEMO_EN_UI: Record<string, string> = {
   "Spunta il consenso per continuare.": "Tick consent to continue.",
   "Non riesco a salvare la richiesta. Riprova.": "I can't save the request. Try again.",
   "Richiesta di prova inviata": "Trial request sent",
+  "Richiesta di prova inviata ✓": "Trial request sent ✓",
+  "Vuoi organizzarla davvero con VibeUp?": "Want to plan it for real with VibeUp?",
+  "Sì, aiutatemi": "Yes, help me",
+  "Toccando, accetti di essere contattato da VibeUp per organizzare questa festa.":
+    "By tapping, you agree to be contacted by VibeUp to plan this party.",
+  "Perfetto, ti scriviamo noi!": "Perfect, we'll write to you!",
   "In questa demo il locale non riceve nulla.": "In this demo the venue receives nothing.",
   "Es. 80": "E.g. 80",
   "Inserisci un numero tra 10 e 300.": "Enter a number between 10 and 300.",

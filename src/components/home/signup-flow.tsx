@@ -6,13 +6,14 @@ import { signupCopy as signupMessages } from "@/content/signup";
 import { useLocalized, useSignupCopy } from "@/lib/locale/use-localized";
 import { DemoEntryLink } from "@/components/demo/demo-entry-link";
 import { SignupMemberCard } from "@/components/home/signup-share";
+import { SignupReturnLink } from "@/components/home/signup-return";
 import { DEMO_SIGNUP_ID_STORAGE_KEY, readVerifiedMember } from "@/lib/demo/signup-gate";
 import {
   clearSignupDraft,
   loadSignupDraft,
+  SIGNUP_DRAFT_KEY,
   readStoredSignupReferral,
   saveSignupDraft,
-  SIGNUP_DRAFT_KEY,
   type SignupDraft,
 } from "@/lib/launch/draft";
 import { suggestEmail } from "@/lib/launch/email-hint";
@@ -472,11 +473,13 @@ export function SignupFlow({
     const timer = window.setTimeout(() => {
       const scroller = panelRef.current;
       if (!scroller) return;
+      // Birth date uses menus. Focusing the day select opens it on a phone.
+      if (draft.step === STEP_PROFILE) return;
       const active = document.activeElement;
       const current =
-        active instanceof HTMLElement && scroller.contains(active) && active.matches("input, select, textarea")
+        active instanceof HTMLElement && scroller.contains(active) && active.matches("input, textarea")
           ? active
-          : scroller.querySelector("input, select, textarea");
+          : scroller.querySelector("input, textarea");
       if (!(current instanceof HTMLElement)) return;
       focusWithoutScroll(current);
       revealInSheet(current, scroller);
@@ -942,6 +945,7 @@ export function SignupFlow({
               </button>
             </div>
             <DemoEntryLink className="vu-btn vu-cta vu-signup-demo" href={done.demoPath ?? "/demo"}>{signupCopy.tryDemo}</DemoEntryLink>
+            <SignupReturnLink />
             <button type="button" className="vu-text-btn" onClick={dismiss}>{signupCopy.backToSite}</button>
           </div>
         ) : (
@@ -991,6 +995,7 @@ export function SignupFlow({
               <button type="submit" className="vu-btn vu-cta" disabled={!canContinue || busy}>
                 {busy ? signupCopy.wait : signupCopy.continue}
               </button>
+              {draft.step === STEP_PROFILE ? <SignupReturnLink /> : null}
             </div>
           </form>
         )}
@@ -1187,12 +1192,20 @@ function fieldsFor(
           {consent.summary.map((line) => <p key={line}>{line}</p>)}
         </div>
         <label className="vu-check">
-          <input type="checkbox" checked={draft.consentPrivacy} onChange={(event) => patch({ consentPrivacy: event.target.checked })} />
-          <span><ConsentSentence sentence={signupCopy.consentPrivacy} link={signupCopy.consentPrivacyLink} href="/privacy" /></span>
-        </label>
-        <label className="vu-check">
-          <input type="checkbox" checked={draft.consentRules} onChange={(event) => patch({ consentRules: event.target.checked })} />
-          <span><ConsentSentence sentence={signupCopy.consentRules} link={signupCopy.consentRulesLink} href="/regolamento" /></span>
+          <input
+            type="checkbox"
+            checked={draft.consentPrivacy && draft.consentRules}
+            onChange={(event) => patch({ consentPrivacy: event.target.checked, consentRules: event.target.checked })}
+          />
+          <span>
+            <ConsentSentence
+              sentence={signupCopy.consentRequired}
+              links={[
+                { text: signupCopy.consentPrivacyLink, href: "/privacy" },
+                { text: signupCopy.consentRulesLink, href: "/regolamento" },
+              ]}
+            />
+          </span>
         </label>
         <label className="vu-check">
           <input type="checkbox" checked={draft.consentMarketing} onChange={(event) => patch({ consentMarketing: event.target.checked })} />
@@ -1352,16 +1365,33 @@ function Confetti() {
   );
 }
 
-function ConsentSentence({ sentence, link, href }: { sentence: string; link: string; href: string }) {
-  const index = sentence.toLowerCase().indexOf(link.toLowerCase());
-  if (index < 0) return sentence;
-  return (
-    <>
-      {sentence.slice(0, index)}
-      <ConsentLink href={href}>{sentence.slice(index, index + link.length)}</ConsentLink>
-      {sentence.slice(index + link.length)}
-    </>
-  );
+function ConsentSentence({
+  sentence,
+  links,
+}: {
+  sentence: string;
+  links: { text: string; href: string }[];
+}) {
+  const lower = sentence.toLowerCase();
+  const hits = links
+    .map((link) => ({ ...link, index: lower.indexOf(link.text.toLowerCase()) }))
+    .filter((link) => link.index >= 0)
+    .sort((a, b) => a.index - b.index);
+  if (hits.length === 0) return sentence;
+  const parts: ReactNode[] = [];
+  let cursor = 0;
+  for (const hit of hits) {
+    if (hit.index < cursor) continue;
+    if (hit.index > cursor) parts.push(sentence.slice(cursor, hit.index));
+    parts.push(
+      <ConsentLink key={hit.href} href={hit.href}>
+        {sentence.slice(hit.index, hit.index + hit.text.length)}
+      </ConsentLink>,
+    );
+    cursor = hit.index + hit.text.length;
+  }
+  if (cursor < sentence.length) parts.push(sentence.slice(cursor));
+  return <>{parts}</>;
 }
 
 function ConsentLink({ href, children }: { href: string; children: string }) {

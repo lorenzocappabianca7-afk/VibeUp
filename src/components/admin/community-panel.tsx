@@ -105,6 +105,7 @@ type Person = {
     location: string;
     partyDate: string;
     guestCount: number;
+    services?: string;
     channel: "whatsapp" | "email";
     contact: string;
     status: "nuova" | "contattato" | "chiusa";
@@ -827,7 +828,7 @@ function SignupsTab() {
             <ul className="mt-2 space-y-1 text-sm">
               {person.realInterests.map((item) => (
                 <li key={item.id}>
-                  {item.location} · {item.partyDate} · {item.guestCount} invitati · {item.channel === "whatsapp" ? "WhatsApp" : "Email"} {item.contact} · {item.status}
+                  {item.location} · {item.partyDate} · {item.guestCount} invitati{item.services ? ` · ${item.services}` : ""} · {item.channel === "whatsapp" ? "WhatsApp" : "Email"} {item.contact} · {item.status}
                 </li>
               ))}
             </ul>
@@ -850,6 +851,7 @@ function SignupsTab() {
                   Richiesta: demo.steps.stepRequestAt,
                   Evento: demo.steps.stepEventAt,
                   Valutazione: demo.steps.stepRatingAt,
+                  "Aiuto vero": demo.steps.realInterestAt,
                 }).map(([label, at]) => <li key={label}>{label}: {formatWhen(at)}</li>)}
               </ul>
             </div>

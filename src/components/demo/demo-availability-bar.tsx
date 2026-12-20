@@ -6,8 +6,6 @@ import { useDemoLanguage } from "@/context/demo-language-context";
 import { useDemoMode } from "@/context/demo-mode-context";
 import { usePartyCriteria } from "@/context/party-criteria-context";
 import { useTabNavigation } from "@/context/tab-navigation-context";
-import { DemoRealInterestSheet } from "@/components/demo/demo-real-interest-sheet";
-import { useBodyScrollLock } from "@/lib/body-scroll-lock";
 import {
   DEMO_EVENT_END_TIME,
   DEMO_EVENT_START_TIME,
@@ -28,9 +26,10 @@ import { APP_SHELL_WIDTH_CLASS, cn } from "@/lib/utils";
 import type { AvailabilityEventPayload } from "@/types/availability-request";
 import type { DemoChosenLocation } from "@/types/demo";
 import { EXPLORE_GUEST_MIN } from "@/types/location";
-import { Loader2 } from "lucide-react";
+import { Check, Loader2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 
 export function useDemoAvailabilityTarget(): DemoChosenLocation | null {
   const { isDemoMode, session, selectedLocations, bookingConfirmed, bookedLocation } =
@@ -61,8 +60,6 @@ export function DemoAvailabilityBar({
   const router = useRouter();
   const [phase, setPhase] = useState<"idle" | "sending" | "accepted">("idle");
   const [error, setError] = useState("");
-
-  useBodyScrollLock(phase === "accepted");
 
   const chosenDate = criteria.dates[0] ?? criteria.dateFrom ?? "";
 
@@ -147,16 +144,28 @@ export function DemoAvailabilityBar({
     setTab("events");
   }
 
+  useEffect(() => {
+    if (phase !== "accepted") return;
+    const timer = window.setTimeout(() => {
+      void continueAfterInterest();
+    }, 1500);
+    return () => window.clearTimeout(timer);
+    // continueAfterInterest closes over the current location and session.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [phase]);
+
   const sheet =
-    phase === "accepted" ? (
-      <DemoRealInterestSheet
-        locationName={location.name}
-        locationId={location.id}
-        partyDate={chosenDate || demoFallbackEventDate()}
-        guestCount={criteria.guestCount ?? EXPLORE_GUEST_MIN}
-        onSeeEvent={() => void continueAfterInterest()}
-      />
-    ) : null;
+    phase === "accepted" && typeof document !== "undefined"
+      ? createPortal(
+          <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/45 px-6">
+            <p className="flex items-center gap-2 rounded-2xl bg-[#1A1C21] px-4 py-4 text-center text-sm font-semibold text-[#F5F5F7]">
+              <Check className="h-5 w-5 text-[#3ECFCF]" aria-hidden />
+              {t("Richiesta di prova inviata ✓")}
+            </p>
+          </div>,
+          document.body,
+        )
+      : null;
 
   return (
     <>

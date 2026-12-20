@@ -42,9 +42,8 @@ export const signupCopy = {
   codeMissing: "Questo codice non risulta. Puoi continuare senza.",
   codeOwn: "Non puoi usare il tuo codice.",
   consentTitle: "Quando sei nato/a?",
-  consentPrivacy: consentText.privacy,
+  consentRequired: consentText.required,
   consentPrivacyLink: consentText.privacyLink,
-  consentRules: consentText.rules,
   consentRulesLink: consentText.rulesLink,
   consentMarketing: consentText.marketing,
   verifyTitle: "Controlla la tua email",
@@ -77,6 +76,11 @@ export const signupCopy = {
   share: "Condividi",
   tryDemo: "Prova la demo",
   backToSite: "Torna al sito",
+  alreadySignedUp: "Sei già iscritto? Accedi",
+  returnEmail: "Email",
+  returnSend: "Mandami il link",
+  returnSent: "Se sei iscritto, ti abbiamo mandato un link. Controlla anche lo spam.",
+  returnEmailInvalid: "Inserisci l’email dell’iscrizione.",
   shareMessage:
     "Mi sono iscritto a VibeUp, l'app per organizzare il 18! Iscriviti col mio codice CODICE: LINK",
 } as const;

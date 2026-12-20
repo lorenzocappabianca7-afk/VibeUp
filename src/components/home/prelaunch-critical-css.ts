@@ -995,6 +995,46 @@ html.vu-reveal-on [data-vu-reveal].vu-reveal-item.vu-now {
 .vu-check span { min-width: 0; overflow-wrap: anywhere; }
 .vu-check input { width: 24px; height: 24px; margin-top: 0; flex: none; accent-color: ${teal}; }
 .vu-check a { color: ${text}; text-decoration: underline; text-underline-offset: 0.15em; }
+.vu-return-link {
+  display: block;
+  width: 100%;
+  margin-top: 10px;
+  border: 0;
+  background: transparent;
+  color: #3ECFCF;
+  font-size: 15px;
+  font-weight: 700;
+  text-align: center;
+}
+.vu-return-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: rgba(0,0,0,0.5);
+}
+.vu-return-sheet {
+  width: 100%;
+  max-width: 430px;
+  padding: 18px 18px calc(18px + env(safe-area-inset-bottom, 0px));
+  border-radius: 24px 24px 0 0;
+  background: #1A1C21;
+  color: #F5F5F7;
+}
+.vu-return-sheet h2 {
+  margin: 0 0 12px;
+  font-size: 20px;
+  font-weight: 800;
+}
+.vu-return-label {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 13px;
+  font-weight: 700;
+}
+.vu-return-sheet .vu-cta { margin-top: 12px; }
 .vu-text-btn {
   display: flex;
   align-items: center;
@@ -1737,6 +1777,7 @@ html.vu-reveal-on [data-vu-reveal].vu-reveal-item.vu-now {
     padding: 0 22px;
   }
   .vu-actions .vu-member { flex: 1 1 100%; }
+  .vu-actions .vu-return-link { flex: 1 1 100%; }
   .vu-preview {
     container-type: inline-size;
     grid-column: 2;

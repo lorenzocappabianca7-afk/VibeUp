@@ -68,6 +68,7 @@ export async function saveRealInterest(input: {
   guestCount: number;
   channel: RealInterestChannel;
   consent: boolean;
+  partyServices?: string[];
   ipHash: string | null;
   userAgent: string | null;
 }): Promise<{ ok: true; id: string } | { ok: false; error: RealInterestError }> {
@@ -96,25 +97,32 @@ export async function saveRealInterest(input: {
   if (input.channel === "whatsapp" && !contact) return { ok: false, error: "phone_missing" };
   if (!contact) return { ok: false, error: "invalid" };
 
-  const version =
-    input.channel === "whatsapp" ? LEGAL_VERSIONS.realInterestWhatsapp : LEGAL_VERSIONS.realInterestEmail;
+  const version = LEGAL_VERSIONS.realInterest;
   const now = new Date().toISOString();
-  const { data, error } = await client
-    .from(TABLE)
-    .insert({
-      signup_id: signup.id,
-      location_id: locationId,
-      location_name: locationName,
-      party_date: partyDay.iso,
-      guest_count: input.guestCount,
-      channel: input.channel,
-      contact_value: contact,
-      consent_at: now,
-      consent_text_version: version,
-      status: "nuova",
-    })
-    .select("id")
-    .single();
+  const services = (input.partyServices ?? [])
+    .map((item) => item.trim())
+    .filter(Boolean)
+    .slice(0, 8)
+    .join(", ");
+  const row = {
+    signup_id: signup.id,
+    location_id: locationId,
+    location_name: locationName,
+    party_date: partyDay.iso,
+    guest_count: input.guestCount,
+    channel: input.channel,
+    contact_value: contact,
+    consent_at: now,
+    consent_text_version: version,
+    status: "nuova",
+    ...(services ? { party_services: services } : {}),
+  };
+  let inserted = await client.from(TABLE).insert(row).select("id").single();
+  if (inserted.error && services && /party_services/i.test(inserted.error.message)) {
+    const { party_services: _ignored, ...withoutServices } = row;
+    inserted = await client.from(TABLE).insert(withoutServices).select("id").single();
+  }
+  const { data, error } = inserted;
   if (error) {
     if (isUniqueViolation(error)) return { ok: false, error: "already" };
     throw new Error(error.message);
@@ -141,6 +149,7 @@ export type RealInterestRow = {
   location: string;
   partyDate: string;
   guestCount: number;
+  services: string;
   status: RealInterestStatus;
 };
 
@@ -151,6 +160,7 @@ type InterestDb = {
   location_name: string;
   party_date: string;
   guest_count: number;
+  party_services?: string | null;
   channel: RealInterestChannel;
   contact_value: string;
   status: RealInterestStatus;
@@ -170,6 +180,7 @@ function mapInterest(row: InterestDb): RealInterestRow {
     location: row.location_name,
     partyDate: row.party_date,
     guestCount: row.guest_count,
+    services: row.party_services?.trim() ?? "",
     status: row.status,
   };
 }
@@ -190,6 +201,23 @@ export async function listRealInterest(status?: RealInterestStatus | "all") {
   if (!client) return [];
   let query = client
     .from(TABLE)
+    .select("id, created_at, signup_id, location_name, party_date, guest_count, party_services, channel, contact_value, status, waitlist_signups(first_name, last_name)")
+    .order("created_at", { ascending: false })
+    .limit(500);
+  if (status && status !== "all") query = query.eq("status", status);
+  const { data, error } = await query;
+  if (error && /party_services/i.test(error.message)) {
+    return listRealInterestLegacy(status);
+  }
+  if (error) throw new Error(error.message);
+  return ((data ?? []) as InterestDb[]).map(mapInterest);
+}
+
+async function listRealInterestLegacy(status?: RealInterestStatus | "all") {
+  const client = admin();
+  if (!client) return [];
+  let query = client
+    .from(TABLE)
     .select("id, created_at, signup_id, location_name, party_date, guest_count, channel, contact_value, status, waitlist_signups(first_name, last_name)")
     .order("created_at", { ascending: false })
     .limit(500);
@@ -202,13 +230,23 @@ export async function listRealInterest(status?: RealInterestStatus | "all") {
 export async function listRealInterestForSignup(signupId: string) {
   const client = admin();
   if (!client || !isUuid(signupId)) return [];
-  const { data, error } = await client
+  const columns =
+    "id, created_at, signup_id, location_name, party_date, guest_count, party_services, channel, contact_value, status";
+  const first = await client
     .from(TABLE)
-    .select("id, created_at, signup_id, location_name, party_date, guest_count, channel, contact_value, status")
+    .select(columns)
     .eq("signup_id", signupId)
     .order("created_at", { ascending: false });
-  if (error) throw new Error(error.message);
-  return ((data ?? []) as InterestDb[]).map(mapInterest);
+  const result =
+    first.error && /party_services/i.test(first.error.message)
+      ? await client
+          .from(TABLE)
+          .select("id, created_at, signup_id, location_name, party_date, guest_count, channel, contact_value, status")
+          .eq("signup_id", signupId)
+          .order("created_at", { ascending: false })
+      : first;
+  if (result.error) throw new Error(result.error.message);
+  return ((result.data ?? []) as InterestDb[]).map(mapInterest);
 }
 
 export async function updateRealInterestStatus(id: string, status: RealInterestStatus) {
