@@ -12,6 +12,7 @@ import {
   loadSignupDraft,
   readStoredSignupReferral,
   saveSignupDraft,
+  SIGNUP_DRAFT_KEY,
   type SignupDraft,
 } from "@/lib/launch/draft";
 import { suggestEmail } from "@/lib/launch/email-hint";
@@ -29,9 +30,71 @@ import {
   normalizeCode,
   normalizeEmail,
 } from "@/lib/launch/fields";
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type FormEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type FormEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 
 const FOCUSABLE = "a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled])";
+const SERVER_SIGNUP_DRAFT: SignupDraft = {
+  firstName: "",
+  lastName: "",
+  email: "",
+  phonePrefix: "+39",
+  phoneNational: "",
+  birthDate: "",
+  referralCode: "",
+  referralSkipped: false,
+  consentPrivacy: false,
+  consentRules: false,
+  consentMarketing: false,
+  step: 0,
+  signupId: "",
+  codeSentAt: 0,
+  codeSentFor: "",
+  codeSentPhone: "",
+  emailConfirmed: false,
+  confirmedEmail: "",
+  confirmedSignupId: "",
+  dreamVenue: "",
+  dreamVenueUndecided: false,
+  flow: 4,
+};
+let clientSignupDraft: SignupDraft | null = null;
+let clientSignupDraftRaw = "";
+
+function subscribeSignupStorage() {
+  return () => undefined;
+}
+
+function signupDraftRaw() {
+  try {
+    return sessionStorage.getItem(SIGNUP_DRAFT_KEY) || localStorage.getItem(SIGNUP_DRAFT_KEY) || "";
+  } catch {
+    return "";
+  }
+}
+
+function readClientSignupDraft() {
+  const raw = signupDraftRaw();
+  if (clientSignupDraft && raw === clientSignupDraftRaw) return clientSignupDraft;
+  clientSignupDraftRaw = raw;
+  clientSignupDraft = loadSignupDraft();
+  return clientSignupDraft;
+}
+
+function readServerSignupDraft() {
+  return SERVER_SIGNUP_DRAFT;
+}
+
+function readClientSignupId() {
+  try {
+    return window.localStorage.getItem(DEMO_SIGNUP_ID_STORAGE_KEY)?.trim() ?? "";
+  } catch {
+    return "";
+  }
+}
+
+function readServerSignupId() {
+  return "";
+}
 const SHEET_OPEN_MS = 350;
 const STEP_NAME = 0;
 const STEP_VERIFY = 1;
@@ -166,7 +229,16 @@ export function SignupFlow({
   onClose: () => void;
   onVerified: (signup: { id: string; code: string }) => void;
 }) {
-  const [draft, setDraft] = useState<SignupDraft>(() => loadSignupDraft());
+  const restoredDraft = useSyncExternalStore(subscribeSignupStorage, readClientSignupDraft, readServerSignupDraft);
+  const storedSignupId = useSyncExternalStore(subscribeSignupStorage, readClientSignupId, readServerSignupId);
+  const [draftOverride, setDraftOverride] = useState<SignupDraft | null>(null);
+  const draft = draftOverride ?? restoredDraft;
+  function setDraft(update: SignupDraft | ((current: SignupDraft) => SignupDraft)) {
+    setDraftOverride((current) => {
+      const base = current ?? restoredDraft;
+      return typeof update === "function" ? update(base) : update;
+    });
+  }
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -191,10 +263,8 @@ export function SignupFlow({
   const [detailFocus, setDetailFocus] = useState<"school" | "">("");
   const [suggestions, setSuggestions] = useState<string[]>([]);
   const [detailsSaved, setDetailsSaved] = useState(false);
-  const [checking, setChecking] = useState(() => {
-    if (typeof window === "undefined") return false;
-    return Boolean(window.localStorage.getItem(DEMO_SIGNUP_ID_STORAGE_KEY)?.trim());
-  });
+  const [memberCheckDone, setMemberCheckDone] = useState(false);
+  const checking = Boolean(storedSignupId) && !memberCheckDone;
   const panelRef = useRef<HTMLDivElement>(null);
   const frameRef = useRef<HTMLDivElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -216,8 +286,9 @@ export function SignupFlow({
 
   useEffect(() => {
     draftRef.current = draft;
+    if (!draftOverride) return;
     saveSignupDraft(draft);
-  }, [draft]);
+  }, [draft, draftOverride]);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -324,7 +395,7 @@ export function SignupFlow({
       })
       .catch(() => undefined)
       .finally(() => {
-        if (!cancelled) setChecking(false);
+        if (!cancelled) setMemberCheckDone(true);
       });
     return () => {
       cancelled = true;
