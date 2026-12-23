@@ -9,6 +9,7 @@ type InterestRow = {
   id: string;
   createdAt: string;
   name: string;
+  phone?: string;
   contact: string;
   channel: "whatsapp" | "email";
   location: string;
@@ -118,6 +119,7 @@ export function RealInterestTab() {
             <tr>
               <th className="py-2 pr-3 font-semibold">Data</th>
               <th className="py-2 pr-3 font-semibold">Nome</th>
+              <th className="py-2 pr-3 font-semibold">Telefono</th>
               <th className="py-2 pr-3 font-semibold">Contatto</th>
               <th className="py-2 pr-3 font-semibold">Location</th>
               <th className="py-2 pr-3 font-semibold">Festa</th>
@@ -133,6 +135,7 @@ export function RealInterestTab() {
               <tr key={row.id} id={row.id} className="border-t border-white/10">
                 <td className="py-3 pr-3">{formatWhen(row.createdAt)}</td>
                 <td className="py-3 pr-3">{row.name || "—"}</td>
+                <td className="py-3 pr-3">{row.phone || "—"}</td>
                 <td className="py-3 pr-3">{row.contact}</td>
                 <td className="py-3 pr-3">{row.location}</td>
                 <td className="py-3 pr-3">{row.partyDate}</td>

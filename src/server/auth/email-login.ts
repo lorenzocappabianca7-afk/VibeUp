@@ -30,6 +30,17 @@ export async function issueEmailLoginToken(input: {
   return { token, nextPath };
 }
 
+export async function rememberEmailLoginMailId(email: string, mailId: string) {
+  const admin = getSupabaseAdmin();
+  const cleaned = mailId.trim();
+  if (!cleaned) return;
+  await admin
+    .from(TABLE)
+    .update({ mail_id: cleaned })
+    .eq("email", email.trim().toLowerCase())
+    .is("used_at", null);
+}
+
 export async function consumeEmailLoginToken(token: string) {
   const cleaned = token.trim().toLowerCase();
   if (!/^[a-f0-9]{64}$/.test(cleaned)) return null;

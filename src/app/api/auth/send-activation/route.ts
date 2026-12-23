@@ -11,6 +11,7 @@ import { isSupabaseConfigured } from "@/lib/supabase/env";
 import {
   ensureEmailLoginUser,
   issueEmailLoginToken,
+  rememberEmailLoginMailId,
 } from "@/server/auth/email-login";
 import { rateLimit } from "@/server/http/rate-limit";
 import { rejectLargeRequest, REQUEST_LIMITS } from "@/server/http/request-limits";
@@ -97,12 +98,22 @@ export async function POST(request: NextRequest) {
 
     if (!result.ok) {
       console.error("[send-activation] mail failed");
-      return NextResponse.json(GENERIC_OK);
+      return NextResponse.json(
+        { error: "Non sono riuscito a inviare l’email di accesso." },
+        { status: 503 },
+      );
+    }
+
+    if (result.id) {
+      await rememberEmailLoginMailId(email, result.id).catch(() => undefined);
     }
 
     return NextResponse.json(GENERIC_OK);
   } catch {
     console.error("[send-activation] request failed");
-    return NextResponse.json(GENERIC_OK);
+    return NextResponse.json(
+      { error: "Non sono riuscito a inviare l’email di accesso." },
+      { status: 503 },
+    );
   }
 }

@@ -96,7 +96,7 @@ export async function POST(request: NextRequest) {
       await sendRealInterestAdminEmail({
         requestId: result.id,
         name: `${signup.first_name} ${signup.last_name}`.trim(),
-        phone: signup.phone ?? "",
+        phone: signup.phone?.trim() || "",
         email: signup.email,
         location: locationName,
         partyDate,

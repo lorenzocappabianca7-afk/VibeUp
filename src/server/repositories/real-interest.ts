@@ -35,6 +35,30 @@ function admin() {
   return getSupabaseAdmin();
 }
 
+function normalizeStoredPhone(value: string | null | undefined) {
+  const raw = (value ?? "").trim();
+  if (!raw) return "";
+  if (raw.startsWith("+")) return raw;
+  const digits = raw.replace(/\D/g, "");
+  if (!digits) return "";
+  if (digits.startsWith("39") && digits.length >= 11) return `+${digits}`;
+  if (digits.length >= 9 && digits.length <= 11) return `+39${digits.replace(/^0/, "")}`;
+  return raw;
+}
+
+async function resolveSignupPhone(row: SignupContact) {
+  const fromSignup = normalizeStoredPhone(row.phone);
+  if (fromSignup) return fromSignup;
+  const client = admin();
+  if (!client) return "";
+  const { data } = await client
+    .from("profiles")
+    .select("phone")
+    .ilike("email", row.email.trim())
+    .maybeSingle();
+  return normalizeStoredPhone((data as { phone?: string | null } | null)?.phone);
+}
+
 function isUniqueViolation(error: { code?: string; message?: string }) {
   return error.code === "23505" || /duplicate key/i.test(error.message ?? "");
 }
@@ -50,7 +74,11 @@ export async function readSignupContact(signupId: string) {
   if (error) throw new Error(error.message);
   const row = data as SignupContact | null;
   if (!row?.email_verified_at) return null;
-  return row;
+  const phone = await resolveSignupPhone(row);
+  if (phone && phone !== (row.phone ?? "").trim()) {
+    await client.from(SIGNUPS).update({ phone }).eq("id", row.id);
+  }
+  return { ...row, phone: phone || row.phone };
 }
 
 export function maskedSignupContact(row: Pick<SignupContact, "email" | "phone">) {
@@ -155,6 +183,7 @@ export type RealInterestRow = {
   createdAt: string;
   signupId: string;
   name: string;
+  phone: string;
   contact: string;
   channel: RealInterestChannel;
   location: string;
@@ -179,17 +208,24 @@ type InterestDb = {
   channel: RealInterestChannel;
   contact_value: string;
   status: RealInterestStatus;
-  waitlist_signups?: { first_name: string; last_name: string } | { first_name: string; last_name: string }[] | null;
+  waitlist_signups?:
+    | { first_name: string; last_name: string; phone?: string | null }
+    | { first_name: string; last_name: string; phone?: string | null }[]
+    | null;
 };
 
 function mapInterest(row: InterestDb): RealInterestRow {
   const joined = Array.isArray(row.waitlist_signups) ? row.waitlist_signups[0] : row.waitlist_signups;
   const name = joined ? `${joined.first_name} ${joined.last_name}`.trim() : "";
+  const phone =
+    normalizeStoredPhone(joined?.phone) ||
+    (row.channel === "whatsapp" ? normalizeStoredPhone(row.contact_value) : "");
   return {
     id: row.id,
     createdAt: row.created_at,
     signupId: row.signup_id,
     name,
+    phone,
     contact: row.contact_value,
     channel: row.channel,
     location: row.location_name,
@@ -218,7 +254,7 @@ export async function listRealInterest(status?: RealInterestStatus | "all") {
   if (!client) return [];
   let query = client
     .from(TABLE)
-    .select("id, created_at, signup_id, location_name, party_date, guest_count, party_services, dj_outcome, photographer_outcome, channel, contact_value, status, waitlist_signups(first_name, last_name)")
+    .select("id, created_at, signup_id, location_name, party_date, guest_count, party_services, dj_outcome, photographer_outcome, channel, contact_value, status, waitlist_signups(first_name, last_name, phone)")
     .order("created_at", { ascending: false })
     .limit(500);
   if (status && status !== "all") query = query.eq("status", status);
@@ -235,7 +271,7 @@ async function listRealInterestLegacy(status?: RealInterestStatus | "all") {
   if (!client) return [];
   let query = client
     .from(TABLE)
-    .select("id, created_at, signup_id, location_name, party_date, guest_count, channel, contact_value, status, waitlist_signups(first_name, last_name)")
+    .select("id, created_at, signup_id, location_name, party_date, guest_count, channel, contact_value, status, waitlist_signups(first_name, last_name, phone)")
     .order("created_at", { ascending: false })
     .limit(500);
   if (status && status !== "all") query = query.eq("status", status);

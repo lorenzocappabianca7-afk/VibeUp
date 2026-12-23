@@ -129,9 +129,9 @@ export async function GET(request: NextRequest) {
 
 function realInterestToCsv(rows: Awaited<ReturnType<typeof listRealInterest>>) {
   const cell = (value: string | number) => `"${String(value).replace(/"/g, '""')}"`;
-  const header = ["Data", "Nome", "Contatto", "Canale", "Location", "Data festa", "Invitati", "Servizi", "DJ", "Fotografo", "Stato"];
+  const header = ["Data", "Nome", "Telefono", "Contatto", "Canale", "Location", "Data festa", "Invitati", "Servizi", "DJ", "Fotografo", "Stato"];
   const lines = rows.map((row) =>
-    [row.createdAt, row.name, row.contact, row.channel, row.location, row.partyDate, row.guestCount, row.services, row.djOutcome, row.photographerOutcome, row.status]
+    [row.createdAt, row.name, row.phone, row.contact, row.channel, row.location, row.partyDate, row.guestCount, row.services, row.djOutcome, row.photographerOutcome, row.status]
       .map(cell)
       .join(","),
   );

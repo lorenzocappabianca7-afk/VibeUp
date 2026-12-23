@@ -6,8 +6,12 @@ create table if not exists public.email_login_tokens (
   next_path text not null default '/',
   expires_at timestamptz not null,
   used_at timestamptz,
+  mail_id text,
   created_at timestamptz not null default now()
 );
+
+alter table public.email_login_tokens
+  add column if not exists mail_id text;
 
 create index if not exists email_login_tokens_email_idx
   on public.email_login_tokens (email, created_at desc);

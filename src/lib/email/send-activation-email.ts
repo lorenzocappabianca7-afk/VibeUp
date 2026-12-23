@@ -114,5 +114,6 @@ export async function sendAccountActivationEmail(input: ActivationEmailInput) {
     subject: "Conferma il tuo account VibeUp",
     text: buildActivationEmailText(input),
     html: buildActivationEmailHtml(input),
+    marketingFooter: false,
   });
 }
