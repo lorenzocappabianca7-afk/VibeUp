@@ -63,6 +63,13 @@ function formatDeadline(iso: string) {
   }).format(new Date(parsed.year, parsed.month - 1, parsed.day));
 }
 
+function deadlineLabel(iso: string) {
+  const today = new Date();
+  const todayIso = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
+  if (iso < todayIso) return "Da fare ora";
+  return `Entro il ${formatDeadline(iso)}`;
+}
+
 export function partyTodos(date: string, services: PartyServiceRow[]): PartyTodoItem[] {
   const photographer = services.find((item) => item.id === "photographer");
   const items: PartyTodoItem[] = [
@@ -72,24 +79,24 @@ export function partyTodos(date: string, services: PartyServiceRow[]): PartyTodo
     items.push({
       id: "photographer",
       label: "Scegli il fotografo",
-      when: `Entro il ${formatDeadline(addDays(date, -49))}`,
+      when: deadlineLabel(addDays(date, -49)),
     });
   }
   items.push(
     {
       id: "invites",
       label: "Manda gli inviti agli amici",
-      when: `Entro il ${formatDeadline(addDays(date, -28))}`,
+      when: deadlineLabel(addDays(date, -28)),
     },
     {
       id: "guest-count",
       label: "Conferma il numero di ospiti al locale",
-      when: `Entro il ${formatDeadline(addDays(date, -14))}`,
+      when: deadlineLabel(addDays(date, -14)),
     },
     {
       id: "allergies",
       label: "Raccogli allergie e intolleranze",
-      when: `Entro il ${formatDeadline(addDays(date, -7))}`,
+      when: deadlineLabel(addDays(date, -7)),
     },
   );
   return items;

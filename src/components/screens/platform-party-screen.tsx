@@ -44,6 +44,15 @@ const SERVICE_ICONS = {
   decorations: Sparkles,
 } as const;
 
+function shortPartyDate(iso: string) {
+  const parsed = parseIsoDate(iso);
+  if (!parsed) return iso;
+  return new Intl.DateTimeFormat("it-IT", {
+    day: "numeric",
+    month: "short",
+  }).format(new Date(parsed.year, parsed.month - 1, parsed.day));
+}
+
 function pad(value: number) {
   return String(value).padStart(2, "0");
 }
@@ -221,7 +230,7 @@ export function PlatformPartyScreen({
           >
             {parties.map((item) => (
               <option key={item.id} value={item.id}>
-                {item.title} · {item.date}
+                {item.locationName} · {shortPartyDate(item.date)}
               </option>
             ))}
           </select>
@@ -412,7 +421,7 @@ export function PlatformPartyScreen({
           </div>
           <div className="min-w-0 flex-1">
             <p className="text-[12px] text-platform-text-tertiary">{t("Location")}</p>
-            <p className="truncate text-[15px] font-semibold">{party.locationName}</p>
+            <p className="text-[15px] font-semibold leading-snug">{party.locationName}</p>
           </div>
           <span className="rounded-full border border-platform-teal px-2.5 py-1 text-[12px] font-semibold text-platform-teal">
             {t(locationStatusLabel(party.locationStatus))}

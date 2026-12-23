@@ -14,7 +14,7 @@ import type { PartyServicePick } from "@/types/party-criteria";
 import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 function categoryFor(service: PartyServicePick) {
   if (service === "photographer") return "fotografo";
@@ -67,6 +67,23 @@ export function ChooseServiceScreen() {
   const date = event?.date ?? params.get("date") ?? "";
   const [filter, setFilter] = useState<"Consigliati" | "Prezzo" | "Stile">("Consigliati");
   const [openId, setOpenId] = useState<string | null>(null);
+  const [catalogServices, setCatalogServices] = useState<ServiceProvider[]>([]);
+
+  useEffect(() => {
+    let cancelled = false;
+    void fetch("/api/catalog/listings")
+      .then(async (response) => {
+        if (!response.ok) return;
+        const payload = (await response.json()) as { services?: ServiceProvider[] };
+        if (!cancelled && Array.isArray(payload.services)) {
+          setCatalogServices(payload.services);
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const providers = useMemo(() => {
     const managed = managedListings.flatMap((listing) => {
@@ -85,7 +102,7 @@ export function ChooseServiceScreen() {
       ];
     });
     const seen = new Set<string>();
-    const list = [...managed, ...SERVICE_PROVIDERS].filter((item) => {
+    const list = [...catalogServices, ...managed, ...SERVICE_PROVIDERS].filter((item) => {
       if (!matchesPick(item, service) || seen.has(item.id)) return false;
       seen.add(item.id);
       return true;
@@ -95,7 +112,7 @@ export function ChooseServiceScreen() {
       return [...list].sort((a, b) => a.description.localeCompare(b.description, "it"));
     }
     return list;
-  }, [filter, managedListings, service]);
+  }, [catalogServices, filter, managedListings, service]);
 
   function goBack() {
     router.push("/?tab=events");

@@ -9,7 +9,7 @@ import { listingsForBusiness } from "@/lib/manager-listings";
 import type { ManagedLocationListing, ManagedServiceListing } from "@/types/admin";
 import type { Location } from "@/types/location";
 import type { SettingsPanelId } from "@/types/user-settings";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 function emptyLocation(name: string): Location {
   return {
@@ -129,6 +129,16 @@ export function PlatformManagerProfileScreen() {
   );
   const [settingsPanel, setSettingsPanel] = useState<SettingsPanelId | null>(null);
   const traitFields = locationSheetTraits(location);
+
+  useEffect(() => {
+    if (!listing?.location) return;
+    setLocation(listing.location);
+    const next: Record<string, string> = {};
+    for (const trait of locationSheetTraits(listing.location)) {
+      next[trait.id] = trait.value;
+    }
+    setTraits(next);
+  }, [listing?.id, listing?.updatedAt]);
 
   function saveVenue() {
     const nextLocation = applyVenueTraits(location, traits);

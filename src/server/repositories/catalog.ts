@@ -1,7 +1,7 @@
 import { getSupabaseAdmin } from "@/lib/supabase/admin";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { syncListingMediaRows } from "@/lib/storage/listing-media";
-import type { ManagedListingStatus } from "@/types/admin";
+import type { ManagedListing, ManagedListingStatus } from "@/types/admin";
 import type {
   ServiceCategory,
   ServiceProvider,
@@ -242,6 +242,106 @@ export function catalogRowToService(
         : undefined,
     fulfillments: asFulfillments(data.fulfillments),
   };
+}
+
+export function catalogRowToManagedListing(
+  row: CatalogListingRow,
+  submitterEmail?: string | null,
+): ManagedListing | null {
+  const status =
+    row.status === "draft" ||
+    row.status === "pending_review" ||
+    row.status === "published"
+      ? row.status
+      : "draft";
+  const published = status === "published";
+
+  if (row.kind === "location") {
+    const location = catalogRowToLocation({ ...row, status: "published" });
+    if (!location) return null;
+    return {
+      id: row.id,
+      category: "locali",
+      location,
+      menu: "",
+      published,
+      status,
+      source: "business",
+      submitterEmail: submitterEmail ?? undefined,
+      updatedAt: row.updated_at,
+    };
+  }
+
+  const service = catalogRowToService({ ...row, status: "published" });
+  if (!service) return null;
+  return {
+    id: service.id,
+    category: service.category,
+    name: service.name,
+    description: service.description,
+    providerZone: service.providerZone,
+    price: service.price,
+    priceSuffix: service.priceSuffix,
+    imageUrl: service.imageUrl,
+    galleryImageUrls: service.galleryImageUrls,
+    musicTypes: service.musicTypes,
+    partyTypes: service.partyTypes,
+    published,
+    status,
+    updatedAt: row.updated_at,
+  };
+}
+
+export async function listPublishedCatalogServices(): Promise<ServiceProvider[]> {
+  if (!isSupabaseConfigured()) return [];
+
+  try {
+    const supabase = getSupabaseAdmin();
+    const { data, error } = await supabase
+      .from("listings")
+      .select("*")
+      .eq("kind", "service")
+      .eq("status", "published")
+      .order("updated_at", { ascending: false });
+
+    if (error) {
+      console.error("[catalog] listPublishedCatalogServices", error.message);
+      return [];
+    }
+
+    return (data as CatalogListingRow[])
+      .map(catalogRowToService)
+      .filter((service): service is ServiceProvider => Boolean(service));
+  } catch (error) {
+    console.error("[catalog] listPublishedCatalogServices", error);
+    return [];
+  }
+}
+
+export async function listOwnedCatalogRows(
+  ownerId: string,
+): Promise<CatalogListingRow[]> {
+  if (!ownerId || !isSupabaseConfigured()) return [];
+
+  try {
+    const supabase = getSupabaseAdmin();
+    const { data, error } = await supabase
+      .from("listings")
+      .select("*")
+      .eq("owner_id", ownerId)
+      .neq("status", "archived")
+      .order("updated_at", { ascending: false });
+
+    if (error) {
+      console.error("[catalog] listOwnedCatalogRows", error.message);
+      return [];
+    }
+
+    return (data as CatalogListingRow[]) ?? [];
+  } catch (error) {
+    console.error("[catalog] listOwnedCatalogRows", error);
+    return [];
+  }
 }
 
 export async function listPublishedCatalogLocations(): Promise<Location[]> {

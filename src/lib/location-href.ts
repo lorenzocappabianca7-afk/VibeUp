@@ -106,7 +106,7 @@ export function buildLocationHrefFromCriteria(
         ? [event.date]
         : [];
 
-  return buildLocationHref(locationId, {
+  const href = buildLocationHref(locationId, {
     guestCount: criteria.guestCount ?? event?.guestCount ?? EXPLORE_GUEST_MIN,
     dates,
     dateFrom: dates[0] ?? criteria.dateFrom ?? event?.date ?? null,
@@ -117,4 +117,8 @@ export function buildLocationHrefFromCriteria(
       event?.date ??
       null,
   });
+  if (criteria.partyServices.length === 0) return href;
+  const params = new URLSearchParams(href.split("?")[1] ?? "");
+  params.set("services", criteria.partyServices.join(","));
+  return `/location/${encodeURIComponent(locationId)}?${params.toString()}`;
 }

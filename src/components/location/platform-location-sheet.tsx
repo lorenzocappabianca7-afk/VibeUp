@@ -26,9 +26,14 @@ import {
   writePendingAvailabilityDraft,
 } from "@/lib/pending-availability-draft";
 import { readQuoteSessionDraft, writeQuoteSessionDraft } from "@/lib/quote-session-draft";
+import { parseSharedServiceIds } from "@/lib/quote-share";
 import type { AvailabilityEventPayload } from "@/types/availability-request";
 import { EXPLORE_GUEST_MIN, type Location } from "@/types/location";
-import { normalizePartyDates } from "@/types/party-criteria";
+import {
+  normalizePartyDates,
+  PARTY_SERVICE_PICKS,
+  type PartyServicePick,
+} from "@/types/party-criteria";
 import {
   ArrowLeft,
   Clock3,
@@ -53,8 +58,16 @@ interface PlatformLocationSheetProps {
     dates?: string;
     startTime?: string;
     endTime?: string;
+    services?: string;
     resume?: string;
   };
+}
+
+function partyServicesFromQuery(value?: string): PartyServicePick[] {
+  const allowed = new Set<string>(PARTY_SERVICE_PICKS);
+  return parseSharedServiceIds(value).filter((id): id is PartyServicePick =>
+    allowed.has(id),
+  );
 }
 
 const TRAIT_ICONS = {
@@ -219,10 +232,11 @@ export function PlatformLocationSheet({
   const traits = locationSheetTraits(location);
   const isFavorite = favoriteLocationIds.includes(location.id);
   const isCompareSelected = compareLocationIds.includes(location.id);
-  const included = new Set(
-    includedPartyServices(location, criteria.partyServices),
-  );
-  const wanted = criteria.partyServices;
+  const wanted =
+    criteria.partyServices.length > 0
+      ? criteria.partyServices
+      : partyServicesFromQuery(initialQuoteContext?.services);
+  const included = new Set(includedPartyServices(location, wanted));
   const place = location.zoneLabel || location.city;
   const vibe = location.characteristics?.[0] ?? "";
   const capacity =
@@ -238,7 +252,7 @@ export function PlatformLocationSheet({
     dates: date ? [date] : incomingDates,
     dateFrom: date || incomingDates[0] || null,
     dateTo: date || incomingDates[incomingDates.length - 1] || null,
-  })}&resume=1`;
+  })}${wanted.length > 0 ? `&services=${wanted.join(",")}` : ""}&resume=1`;
 
   function persistDraft(autoSend: boolean) {
     if (autoSend) autoSendRef.current = true;

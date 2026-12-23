@@ -2000,6 +2000,22 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     if (currentUser.authProvider !== "supabase" || isGuest) return;
 
     let cancelled = false;
+    void fetch("/api/catalog/mine", { credentials: "same-origin" })
+      .then(async (response) => {
+        if (!response.ok) return null;
+        return (await response.json().catch(() => null)) as {
+          listings?: ManagedListing[];
+        } | null;
+      })
+      .then((payload) => {
+        if (cancelled || !payload?.listings?.length) return;
+        setManagedListings((prev) => {
+          const incoming = payload.listings ?? [];
+          const ids = new Set(incoming.map((item) => item.id));
+          return [...incoming, ...prev.filter((item) => !ids.has(item.id))];
+        });
+      });
+
     void fetch("/api/bookings", { credentials: "same-origin" })
       .then(async (response) => {
         if (!response.ok) return null;

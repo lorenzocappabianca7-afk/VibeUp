@@ -301,6 +301,7 @@ export function ScopriScreen() {
     DEFAULT_SERVICE_EXPLORE_FILTERS,
   );
   const [catalogLocations, setCatalogLocations] = useState<Location[]>([]);
+  const [catalogServices, setCatalogServices] = useState<ServiceProvider[]>([]);
   const [urlCategory, setUrlCategory] = useState<string | null>(null);
   const [urlView, setUrlView] = useState<string | null>(null);
 
@@ -352,9 +353,15 @@ export function ScopriScreen() {
     void fetch("/api/catalog/listings")
       .then(async (response) => {
         if (!response.ok) return;
-        const payload = (await response.json()) as { locations?: Location[] };
+        const payload = (await response.json()) as {
+          locations?: Location[];
+          services?: ServiceProvider[];
+        };
         if (!cancelled && Array.isArray(payload.locations)) {
           setCatalogLocations(payload.locations);
+        }
+        if (!cancelled && Array.isArray(payload.services)) {
+          setCatalogServices(payload.services);
         }
       })
       .catch(() => undefined);
@@ -377,8 +384,12 @@ export function ScopriScreen() {
     [catalogLocations, managedListings],
   );
   const allServices = useMemo(
-    () => [...getPublishedManagedServices(managedListings), ...SERVICE_PROVIDERS],
-    [managedListings],
+    () => [
+      ...catalogServices,
+      ...getPublishedManagedServices(managedListings),
+      ...SERVICE_PROVIDERS,
+    ],
+    [catalogServices, managedListings],
   );
 
   const searching = deferredQuery.trim().length > 0;

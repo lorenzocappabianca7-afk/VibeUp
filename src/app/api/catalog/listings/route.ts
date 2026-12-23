@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import {
   listPublishedCatalogLocations,
+  listPublishedCatalogServices,
   upsertCatalogLocation,
 } from "@/server/repositories/catalog";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
@@ -32,11 +33,15 @@ export async function GET(request: NextRequest) {
     );
   }
 
-  const locations = await listPublishedCatalogLocations();
+  const [locations, services] = await Promise.all([
+    listPublishedCatalogLocations(),
+    listPublishedCatalogServices(),
+  ]);
 
   return NextResponse.json(
     {
       locations,
+      services,
       configured: true,
       count: locations.length,
     },
