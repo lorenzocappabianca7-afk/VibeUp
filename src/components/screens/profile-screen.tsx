@@ -25,6 +25,7 @@ import { AvatarCropModal } from "@/components/profile/avatar-crop-modal";
 import { ProfileSettingsView } from "@/components/profile/settings/profile-settings-view";
 import { HardNavLink } from "@/components/navigation/hard-nav-link";
 import { useAccountGate } from "@/context/account-gate-context";
+import { useDemoMode } from "@/context/demo-mode-context";
 import { GUEST_USER, isProAccount, useAppState } from "@/context/app-state-context";
 import { useProfileCommunications } from "@/context/profile-communications-context";
 import { canAccessAdminCatalog } from "@/lib/admin-access";
@@ -100,6 +101,7 @@ export function ProfileScreen({
     isStorageHydrated,
   } = useAppState();
   const { openAuth } = useAccountGate();
+  const { isDemoMode } = useDemoMode();
   const {
     communications,
     hasUnread: hasUnreadProfileComms,
@@ -439,14 +441,26 @@ export function ProfileScreen({
     <div className="min-w-0 space-y-6">
       <header className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <h1 className="text-[1.75rem] font-extrabold tracking-tight text-primary-black">
-            Profilo
+          <h1
+            className={
+              isDemoMode
+                ? "text-[1.75rem] font-extrabold tracking-tight text-primary-black"
+                : "font-[family-name:var(--font-brand)] text-[26px] font-extrabold tracking-tight text-platform-text"
+            }
+          >
+            {isBusinessUser && !isDemoMode ? "Il locale" : "Profilo"}
           </h1>
-          <p className="mt-1 text-sm text-primary-black/60">
+          <p
+            className={
+              isDemoMode
+                ? "mt-1 text-sm text-primary-black/60"
+                : "mt-1 text-[14px] text-platform-text-secondary"
+            }
+          >
             Impostazioni e gestione account
           </p>
         </div>
-        {!isBusinessUser && (
+        {!isBusinessUser && isDemoMode && (
           <button
             type="button"
             onClick={() => {
@@ -472,7 +486,7 @@ export function ProfileScreen({
         )}
       </header>
 
-      {commsOpen && !isBusinessUser && (
+      {commsOpen && !isBusinessUser && isDemoMode && (
         <div
           className="vibe-overlay-enter fixed inset-0 z-[85] flex items-end justify-center p-4 sm:items-center"
           data-overlay-open="true"
@@ -736,7 +750,11 @@ export function ProfileScreen({
                   </span>
                   {item.description && (
                     <span className="mt-0.5 block text-xs leading-snug text-primary-black/50">
-                      {item.description}
+                      {!isDemoMode && item.id === "notifications"
+                        ? "Scegli come ricevere gli aggiornamenti sui preventivi (Email, WhatsApp)."
+                        : !isDemoMode && item.id === "security"
+                          ? "Modifica password e storico dei feedback lasciati ai fornitori."
+                          : item.description}
                     </span>
                   )}
                 </span>

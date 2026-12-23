@@ -7,7 +7,6 @@ import {
 import { useAvailabilityRequests } from "@/context/availability-request-context";
 import { checkupForManagerVenueEvent } from "@/lib/manager-event-checkup";
 import {
-  managerEventsFromRequests,
   managerVenueEventsForDisplay,
   partyTypeLabelForEvent,
   sortManagerEventsByNearestDate,
@@ -45,11 +44,6 @@ export function ManagerVenueCheckupBoard() {
   const { managedRequests } = useAvailabilityRequests();
   const [expandedEventId, setExpandedEventId] = useState<string | null>(null);
 
-  const liveEvents = useMemo(
-    () => managerEventsFromRequests(managedRequests),
-    [managedRequests],
-  );
-  const usingDemo = liveEvents.length === 0;
   const events = useMemo(
     () =>
       sortManagerEventsByNearestDate(
@@ -80,13 +74,6 @@ export function ManagerVenueCheckupBoard() {
 
   return (
     <div className="space-y-3">
-      {usingDemo ? (
-        <p className="rounded-2xl border border-white/8 bg-white/[0.03] px-3 py-2 text-xs text-primary-black/55">
-          Ancora nessuna festa sul tuo locale. Qui sotto vedi un esempio di come
-          appariranno i recap.
-        </p>
-      ) : null}
-
       {events.map((event) => {
         const checkup = checkupForManagerVenueEvent(event);
         const expanded = expandedEventId === event.id;

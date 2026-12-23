@@ -4,7 +4,6 @@ import { useAppState } from "@/context/app-state-context";
 import { useAvailabilityRequests } from "@/context/availability-request-context";
 import { listingsForBusiness } from "@/lib/manager-listings";
 import {
-  managerEventsFromRequests,
   managerVenueEventsForDisplay,
   upcomingManagerEvents,
   type ManagerEventStatus,
@@ -90,17 +89,10 @@ export const BusinessCalendarScreen = memo(function BusinessCalendarScreen() {
     [businessProfile?.businessName, currentUser.email, managedListings],
   );
 
-  const liveEvents = useMemo(
-    () => managerEventsFromRequests(managedRequests),
-    [managedRequests],
-  );
-
   const allEvents = useMemo(
     () => managerVenueEventsForDisplay(managedRequests),
     [managedRequests],
   );
-
-  const usingDemo = liveEvents.length === 0;
   const filteredEvents = useMemo(() => {
     if (locationFilter === "all") return allEvents;
     return allEvents.filter((event) => event.locationId === locationFilter);
@@ -169,10 +161,10 @@ export const BusinessCalendarScreen = memo(function BusinessCalendarScreen() {
         </label>
       ) : null}
 
-      {usingDemo ? (
-        <p className="rounded-2xl border border-white/8 bg-white/[0.03] px-3 py-2 text-xs text-primary-black/55">
-          Ancora nessuna richiesta sul tuo locale. Qui sotto vedi esempi di come
-          appariranno gli eventi confermati.
+      {allEvents.length === 0 ? (
+        <p className="rounded-2xl border border-dashed border-primary-black/12 bg-primary-black/[0.02] px-4 py-6 text-center text-sm text-primary-black/55">
+          Nessuna festa in calendario. Quando confermi una richiesta, la trovi
+          qui.
         </p>
       ) : null}
 

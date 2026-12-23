@@ -4,6 +4,7 @@ import {
   notifyNewChatMessage,
 } from "@/lib/browser-notifications";
 import { useAppState } from "@/context/app-state-context";
+import { useDemoMode } from "@/context/demo-mode-context";
 import { useInboxBadge } from "@/context/inbox-badge-context";
 import { normalizeUserSettings } from "@/types/user-settings";
 import {
@@ -71,6 +72,27 @@ const MAX_PENDING_REPLY_TIMERS = 24;
 
 function chatStorageKey(userId: string) {
   return `${STORAGE_KEY_PREFIX}:${userId}`;
+}
+
+const SEED_CONVERSATION_IDS = new Set([
+  "msg-villa-aurora",
+  "msg-dj-marco",
+  "msg-ai",
+]);
+
+function stripSeedChat(
+  conversations: ChatConversation[],
+  messagesById: Record<string, ChatMessage[]>,
+) {
+  const nextConversations = conversations.filter(
+    (item) => !SEED_CONVERSATION_IDS.has(item.id),
+  );
+  const nextMessages: Record<string, ChatMessage[]> = {};
+  for (const [id, list] of Object.entries(messagesById)) {
+    if (SEED_CONVERSATION_IDS.has(id)) continue;
+    nextMessages[id] = list;
+  }
+  return { conversations: nextConversations, messagesById: nextMessages };
 }
 
 const SEED_AVATARS: Record<string, string> = {
@@ -306,6 +328,7 @@ export { formatPreviewTime };
 
 export function ChatProvider({ children }: { children: ReactNode }) {
   const { currentUser, isGuest } = useAppState();
+  const { isDemoMode } = useDemoMode();
   const { syncUnreadMessages } = useInboxBadge();
   const pushEnabled = normalizeUserSettings(currentUser.settings).notifications
     .pushEnabled;
@@ -314,14 +337,28 @@ export function ChatProvider({ children }: { children: ReactNode }) {
     currentUser.authProvider === "supabase" && !isGuest;
 
   const [conversations, setConversations] = useState<ChatConversation[]>(() => {
-    if (typeof window === "undefined") return SEED_CONVERSATIONS;
-    return readStoredChat(userId)?.conversations ?? SEED_CONVERSATIONS;
+    if (typeof window === "undefined") {
+      return isDemoMode ? SEED_CONVERSATIONS : [];
+    }
+    const stored = readStoredChat(userId);
+    if (isDemoMode) return stored?.conversations ?? SEED_CONVERSATIONS;
+    return stripSeedChat(
+      stored?.conversations ?? [],
+      stored?.messagesById ?? {},
+    ).conversations;
   });
   const [messagesById, setMessagesById] = useState<
     Record<string, ChatMessage[]>
   >(() => {
-    if (typeof window === "undefined") return SEED_MESSAGES;
-    return readStoredChat(userId)?.messagesById ?? SEED_MESSAGES;
+    if (typeof window === "undefined") {
+      return isDemoMode ? SEED_MESSAGES : {};
+    }
+    const stored = readStoredChat(userId);
+    if (isDemoMode) return stored?.messagesById ?? SEED_MESSAGES;
+    return stripSeedChat(
+      stored?.conversations ?? [],
+      stored?.messagesById ?? {},
+    ).messagesById;
   });
   const [openConversationId, setOpenConversationId] = useState<string | null>(
     null,
@@ -365,9 +402,29 @@ export function ChatProvider({ children }: { children: ReactNode }) {
     skipFirstPersistRef.current = true;
     setOpenConversationId(null);
     const stored = readStoredChat(userId);
-    setConversations(stored?.conversations ?? SEED_CONVERSATIONS);
-    setMessagesById(stored?.messagesById ?? SEED_MESSAGES);
-  }, [userId]);
+    if (isDemoMode) {
+      setConversations(stored?.conversations ?? SEED_CONVERSATIONS);
+      setMessagesById(stored?.messagesById ?? SEED_MESSAGES);
+      return;
+    }
+    const cleaned = stripSeedChat(
+      stored?.conversations ?? [],
+      stored?.messagesById ?? {},
+    );
+    setConversations(cleaned.conversations);
+    setMessagesById(cleaned.messagesById);
+  }, [isDemoMode, userId]);
+
+  useEffect(() => {
+    if (isDemoMode) return;
+    setConversations((prev) => {
+      const cleaned = stripSeedChat(prev, messagesByIdRef.current);
+      return cleaned.conversations.length === prev.length
+        ? prev
+        : cleaned.conversations;
+    });
+    setMessagesById((prev) => stripSeedChat([], prev).messagesById);
+  }, [isDemoMode]);
 
   useEffect(() => {
     if (skipFirstPersistRef.current) {
@@ -413,7 +470,9 @@ export function ChatProvider({ children }: { children: ReactNode }) {
           unreadCount: item.unreadCount ?? 0,
         }));
         setConversations((prev) => {
-          const seedOnly = prev.filter((item) => item.id.startsWith("msg-"));
+          const seedOnly = isDemoMode
+            ? prev.filter((item) => item.id.startsWith("msg-"))
+            : [];
           const byId = new Map<string, ChatConversation>();
           for (const item of seedOnly) byId.set(item.id, item);
           for (const item of remote) byId.set(item.id, item);
@@ -427,7 +486,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
     return () => {
       cancelled = true;
     };
-  }, [cloudChatEnabled, userId]);
+  }, [cloudChatEnabled, isDemoMode, userId]);
 
   useEffect(() => {
     if (!cloudChatEnabled || !openConversationId) return;

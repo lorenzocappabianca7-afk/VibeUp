@@ -28,6 +28,19 @@
   --color-paper-deep: #e4e5e9;
   --color-brand-teal: #3ecfcf;
   --color-brand-pink: #f091b2;
+  --color-platform-bg: #0f1115;
+  --color-platform-surface: #1a1c21;
+  --color-platform-surface-2: #16181c;
+  --color-platform-border: #2a2c33;
+  --color-platform-divider: #23252b;
+  --color-platform-text: #f5f5f7;
+  --color-platform-text-secondary: #a1a3ab;
+  --color-platform-text-tertiary: #8a8d95;
+  --color-platform-pink: #f091b2;
+  --color-platform-pink-muted: #22191d;
+  --color-platform-teal: #3ecfcf;
+  --color-platform-teal-muted: #12262a;
+  --color-platform-teal-border: #1f4a4a;
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }

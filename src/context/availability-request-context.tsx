@@ -468,7 +468,14 @@ export function AvailabilityRequestProvider({
 
   useEffect(() => {
     if (!isBusinessUser) {
-      syncUnreadNotifications(0);
+      syncUnreadNotifications(
+        requests.filter(
+          (item) =>
+            item.requesterUserId === currentUser.id &&
+            (item.status === "pending_user_confirm" ||
+              item.status === "pending_user_review_proposal"),
+        ).length,
+      );
       return;
     }
     const seen = new Set(seenNotificationIds);
@@ -476,8 +483,10 @@ export function AvailabilityRequestProvider({
       pendingManagerRequests.filter((item) => !seen.has(item.id)).length,
     );
   }, [
+    currentUser.id,
     isBusinessUser,
     pendingManagerRequests,
+    requests,
     seenNotificationIds,
     syncUnreadNotifications,
   ]);

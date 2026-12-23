@@ -1,6 +1,7 @@
 "use client";
 
 import { SoftNavLink } from "@/components/navigation/soft-nav-link";
+import { ONLINE_PAYMENTS_ENABLED } from "@/lib/payments/online-payments";
 import { useAvailabilityRequests } from "@/context/availability-request-context";
 import { useAppState } from "@/context/app-state-context";
 import { useTabNavigation } from "@/context/tab-navigation-context";
@@ -18,6 +19,7 @@ function PaymentSuccessInner() {
   const [message, setMessage] = useState("Verifico il pagamento…");
 
   useEffect(() => {
+    if (!ONLINE_PAYMENTS_ENABLED) return;
     let cancelled = false;
 
     async function sync() {
@@ -77,6 +79,26 @@ function PaymentSuccessInner() {
       cancelled = true;
     };
   }, [requestId, bookingId, kind, cloudSyncEnabled, requests, setTab, addEvent, updateEventSiae]);
+
+  if (!ONLINE_PAYMENTS_ENABLED) {
+    return (
+      <main className="mx-auto flex min-h-[70vh] w-full max-w-md flex-col items-center justify-center gap-4 px-4 text-center">
+        <h1 className="text-2xl font-bold text-primary-black">
+          Pagamenti non attivi
+        </h1>
+        <p className="text-sm text-primary-black/70">
+          In questa fase non si paga nulla in app. Torna alla tua festa per
+          continuare.
+        </p>
+        <SoftNavLink
+          href="/?tab=events"
+          className="rounded-2xl bg-brand-teal px-5 py-3 text-sm font-bold text-primary-black"
+        >
+          Vai alla tua festa
+        </SoftNavLink>
+      </main>
+    );
+  }
 
   return (
     <main className="mx-auto flex min-h-[70vh] w-full max-w-md flex-col items-center justify-center gap-4 px-4 text-center">

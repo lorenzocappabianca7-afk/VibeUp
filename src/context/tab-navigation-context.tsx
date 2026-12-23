@@ -11,7 +11,9 @@ import {
   ALL_TAB_IDS,
   BUSINESS_TABS,
   CONSUMER_TABS,
-  isBusinessTabId,
+  PLATFORM_BUSINESS_TABS,
+  PLATFORM_CONSUMER_TABS,
+  isPlatformBusinessTabId,
   type TabId,
 } from "@/types/navigation";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -62,27 +64,53 @@ function resolveTabFromLocation(
   pathname: string,
   tabParam: string | null,
   isBusinessUser: boolean,
+  isDemoMode: boolean,
 ): TabId {
   if (pathname.startsWith("/event")) {
     return isBusinessUser ? "calendar" : "events";
   }
   if (pathname.startsWith("/location") || pathname.startsWith("/service")) {
-    return isBusinessUser ? "profile" : "explore";
+    if (isBusinessUser) return "profile";
+    return isDemoMode ? "explore" : "home";
   }
 
   if (pathname === "/" || pathname === "" || pathname === "/demo") {
     if (tabParam && ALL_TAB_IDS.has(tabParam as TabId)) {
       const tab = tabParam as TabId;
       if (isBusinessUser) {
-        if (isBusinessTabId(tab)) return tab;
+        if (isDemoMode) {
+          if (
+            tab === "notifications" ||
+            tab === "calendar" ||
+            tab === "feste" ||
+            tab === "profile"
+          ) {
+            return tab;
+          }
+          return "notifications";
+        }
+        if (isPlatformBusinessTabId(tab)) return tab;
         return "notifications";
+      }
+      if (isDemoMode) {
+        if (
+          tab === "explore" ||
+          tab === "home" ||
+          tab === "events" ||
+          tab === "messages" ||
+          tab === "profile"
+        ) {
+          return tab;
+        }
+        return "home";
       }
       if (
         tab === "explore" ||
         tab === "home" ||
         tab === "events" ||
         tab === "messages" ||
-        tab === "profile"
+        tab === "profile" ||
+        tab === "notifications"
       ) {
         return tab;
       }
@@ -102,10 +130,26 @@ function buildTabHref(
   return buildShellTabHref(tab, isBusinessUser, demoShell);
 }
 
-function getAllowedTabs(isBusinessUser: boolean): Set<TabId> {
-  return new Set(
-    (isBusinessUser ? BUSINESS_TABS : CONSUMER_TABS).map((tab) => tab.id),
-  );
+function getAllowedTabs(
+  isBusinessUser: boolean,
+  isDemoMode: boolean,
+): Set<TabId> {
+  if (isDemoMode) {
+    return new Set(
+      (isBusinessUser ? BUSINESS_TABS : CONSUMER_TABS).map((tab) => tab.id),
+    );
+  }
+  if (isBusinessUser) {
+    return new Set<TabId>([
+      ...PLATFORM_BUSINESS_TABS.map((tab) => tab.id),
+      "feste",
+    ]);
+  }
+  return new Set<TabId>([
+    ...PLATFORM_CONSUMER_TABS.map((tab) => tab.id),
+    "explore",
+    "notifications",
+  ]);
 }
 
 function tabParamFromHref(href: string): string | null {
@@ -156,8 +200,9 @@ export function TabNavigationProvider({ children }: { children: ReactNode }) {
   const locationEntryRef = useRef(false);
 
   const urlTab = useMemo(
-    () => resolveTabFromLocation(pathname, tabParam, isBusinessUser),
-    [pathname, tabParam, isBusinessUser],
+    () =>
+      resolveTabFromLocation(pathname, tabParam, isBusinessUser, isDemoMode),
+    [pathname, tabParam, isBusinessUser, isDemoMode],
   );
 
   const [optimisticTab, setOptimisticTab] = useState<TabId | null>(null);
@@ -172,8 +217,8 @@ export function TabNavigationProvider({ children }: { children: ReactNode }) {
     setOptimisticTab(null);
   }
 
-  const allowed = getAllowedTabs(isBusinessUser);
-  // Chat is allowed for consumer deep-links even if not in the bottom bar.
+  const allowed = getAllowedTabs(isBusinessUser, isDemoMode);
+  // Chat is allowed for consumer deep-links even if not in the demo bottom bar.
   if (!isBusinessUser) {
     allowed.add("messages");
   }
@@ -207,6 +252,7 @@ export function TabNavigationProvider({ children }: { children: ReactNode }) {
     router.prefetch("/?tab=events");
     router.prefetch("/?tab=profile");
     router.prefetch("/?tab=messages");
+    router.prefetch("/?tab=notifications");
     if (isDemoMode) {
       router.prefetch("/demo");
       router.prefetch("/demo?tab=explore");

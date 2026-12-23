@@ -6,6 +6,7 @@ import {
 } from "@/components/demo/demo-availability-bar";
 import { DemoConfyGuide } from "@/components/demo/demo-confy-guide";
 import { BottomNav } from "@/components/layout/bottom-nav";
+import { PlatformBottomNav } from "@/components/platform/bottom-nav";
 import { Footer } from "@/components/layout/footer";
 import { EmailActivationBanner } from "@/components/auth/email-activation-banner";
 import { AppWakeRecovery } from "@/components/pwa/app-wake-recovery";
@@ -64,25 +65,33 @@ function AppChromeNav() {
           {t("Il profilo si sblocca con l'app vera, dal 01.01.2027.")}
         </p>
       ) : null}
-      <BottomNav
-        activeTab={activeTab}
-        onTabChange={setTab}
-        variant={isBusinessUser ? "business" : "consumer"}
-        tabsLocked={demoLockedTab !== null || vendorHold}
-        guideTab={vendorHold ? null : demoLockedTab}
-        holdAllTabs={vendorHold}
-        onLockedTab={
-          isDemoMode
-            ? (tab) => {
-                if (tab === "profile") {
-                  setProfileHint(true);
-                  return;
+      {isDemoMode ? (
+        <BottomNav
+          activeTab={activeTab}
+          onTabChange={setTab}
+          variant={isBusinessUser ? "business" : "consumer"}
+          tabsLocked={demoLockedTab !== null || vendorHold}
+          guideTab={vendorHold ? null : demoLockedTab}
+          holdAllTabs={vendorHold}
+          onLockedTab={
+            isDemoMode
+              ? (tab) => {
+                  if (tab === "profile") {
+                    setProfileHint(true);
+                    return;
+                  }
+                  if (demoLockedTab === "home") requestDemoNudge();
                 }
-                if (demoLockedTab === "home") requestDemoNudge();
-              }
-            : undefined
-        }
-      />
+              : undefined
+          }
+        />
+      ) : (
+        <PlatformBottomNav
+          activeTab={activeTab}
+          onTabChange={setTab}
+          variant={isBusinessUser ? "business" : "consumer"}
+        />
+      )}
     </>
   );
 }

@@ -7,6 +7,7 @@ import {
 import { SettingsShell } from "@/components/profile/settings/settings-shell";
 import { SettingsToggle } from "@/components/profile/settings/settings-toggle";
 import { useAppState } from "@/context/app-state-context";
+import { useDemoMode } from "@/context/demo-mode-context";
 import { requestNotificationPermission } from "@/lib/browser-notifications";
 import { fetchManagerNotificationPrefs } from "@/lib/profile/notification-prefs-client";
 import {
@@ -32,6 +33,7 @@ export function NotificationsSettingsPanel({
     updateCurrentUser,
     saveManagerNotificationPrefs,
   } = useAppState();
+  const { isDemoMode } = useDemoMode();
   const settings = normalizeUserSettings(currentUser.settings);
   const notifications = settings.notifications;
   const [permissionHint, setPermissionHint] = useState<string | null>(null);
@@ -244,6 +246,7 @@ export function NotificationsSettingsPanel({
         description="Come vuoi ricevere gli aggiornamenti sui preventivi, le prenotazioni e i messaggi."
       >
         <div className="divide-y divide-primary-black/8">
+          {isDemoMode ? (
           <SettingsToggle
             label="Notifiche push"
             description="Avvisi del browser per nuovi messaggi in chat."
@@ -253,6 +256,7 @@ export function NotificationsSettingsPanel({
               void handlePushChange(next);
             }}
           />
+          ) : null}
           <SettingsToggle
             label="Email"
             description="Riepiloghi e conferme nella tua casella."

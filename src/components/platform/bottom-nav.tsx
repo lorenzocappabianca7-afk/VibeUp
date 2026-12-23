@@ -1,0 +1,138 @@
+"use client";
+
+import { PlatformStickyBar } from "@/components/platform/sticky-bar";
+import { useInboxBadge } from "@/context/inbox-badge-context";
+import { useLocale } from "@/context/locale-context";
+import { useProfileCommunications } from "@/context/profile-communications-context";
+import { cn } from "@/lib/utils";
+import {
+  PLATFORM_BUSINESS_TABS,
+  PLATFORM_CONSUMER_TABS,
+  type TabId,
+  type TabItem,
+} from "@/types/navigation";
+import {
+  CalendarDays,
+  Inbox,
+  MessageCircle,
+  PartyPopper,
+  Search,
+  Store,
+  User,
+} from "lucide-react";
+import type { LucideIcon } from "lucide-react";
+
+const TAB_ICONS: Partial<Record<TabId, LucideIcon>> = {
+  home: Search,
+  events: PartyPopper,
+  messages: MessageCircle,
+  profile: User,
+  notifications: Inbox,
+  calendar: CalendarDays,
+};
+
+const BUSINESS_PROFILE_ICON = Store;
+
+interface PlatformBottomNavProps {
+  activeTab: TabId;
+  onTabChange: (tab: TabId) => void;
+  variant?: "consumer" | "business";
+}
+
+function isTabActive(
+  tabId: TabId,
+  activeTab: TabId,
+  variant: "consumer" | "business",
+) {
+  if (tabId === activeTab) return true;
+  if (variant === "consumer" && tabId === "home") {
+    return activeTab === "explore" || activeTab === "notifications";
+  }
+  if (variant === "business" && tabId === "notifications") {
+    return activeTab === "feste";
+  }
+  if (variant === "business" && tabId === "profile") {
+    return activeTab === "profile";
+  }
+  return false;
+}
+
+export function PlatformBottomNav({
+  activeTab,
+  onTabChange,
+  variant = "consumer",
+}: PlatformBottomNavProps) {
+  const { t } = useLocale();
+  const { hasUnreadMessages, hasUnreadNotifications, hasUnreadProfileComms } =
+    useInboxBadge();
+  const { communications } = useProfileCommunications();
+  const hasUnreadEventUpdates = communications.some(
+    (item) => item.kind === "request_status" && item.unread,
+  );
+  const tabs: TabItem[] =
+    variant === "business" ? PLATFORM_BUSINESS_TABS : PLATFORM_CONSUMER_TABS;
+
+  return (
+    <PlatformStickyBar>
+      <nav aria-label={t("Navigazione principale")} data-app-nav="">
+        <ul className="flex items-stretch justify-around rounded-[22px] border border-platform-border bg-platform-surface-2 px-1 py-1">
+          {tabs.map((tab) => {
+            const isActive = isTabActive(tab.id, activeTab, variant);
+            const Icon =
+              variant === "business" && tab.id === "profile"
+                ? BUSINESS_PROFILE_ICON
+                : (TAB_ICONS[tab.id] ?? User);
+            const showBadge =
+              (tab.id === "messages" && hasUnreadMessages) ||
+              (tab.id === "notifications" && hasUnreadNotifications) ||
+              (tab.id === "events" && hasUnreadEventUpdates) ||
+              (tab.id === "profile" &&
+                variant === "consumer" &&
+                hasUnreadProfileComms);
+
+            return (
+              <li key={tab.id} className="flex-1">
+                <button
+                  type="button"
+                  onClick={() => onTabChange(tab.id)}
+                  aria-current={isActive ? "page" : undefined}
+                  aria-label={
+                    showBadge
+                      ? t("{label}, nuove notifiche").replaceAll(
+                          "{label}",
+                          t(tab.label),
+                        )
+                      : t(tab.label)
+                  }
+                  className={cn(
+                    "flex h-[52px] w-full min-w-0 flex-col items-center justify-center gap-0.5 rounded-[18px] px-0.5 text-[11px] transition-colors",
+                    isActive
+                      ? "bg-platform-divider font-semibold text-platform-text"
+                      : "font-medium text-platform-text-tertiary",
+                  )}
+                >
+                  <span className="relative inline-flex">
+                    <Icon
+                      className="h-5 w-5"
+                      strokeWidth={2}
+                      aria-hidden
+                    />
+                    {showBadge ? (
+                      <span
+                        className="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-platform-pink"
+                        aria-hidden
+                      />
+                    ) : null}
+                  </span>
+                  <span className="max-w-full truncate px-0.5 leading-none">
+                    {t(tab.label)}
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      </nav>
+    </PlatformStickyBar>
+  );
+}

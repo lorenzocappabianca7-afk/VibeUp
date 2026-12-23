@@ -2,6 +2,7 @@
 
 import { useAccountGate } from "@/context/account-gate-context";
 import { useAppState } from "@/context/app-state-context";
+import { useDemoMode } from "@/context/demo-mode-context";
 import { useAvailabilityRequests } from "@/context/availability-request-context";
 import type { AvailabilityEventPayload } from "@/types/availability-request";
 import {
@@ -163,6 +164,7 @@ export function ServiceProfileView({
   const { events, getEvent, isStorageHydrated, managedListings } = useAppState();
   const { sendAvailabilityRequest } = useAvailabilityRequests();
   const { requireAccount } = useAccountGate();
+  const { isDemoMode } = useDemoMode();
   const [requestError, setRequestError] = useState<string | null>(null);
   const service = useMemo(() => {
     const staticService = getServiceProviderById(serviceId);
@@ -490,6 +492,7 @@ export function ServiceProfileView({
               </div>
             </section>
 
+            {isDemoMode ? (
             <section className="render-contained rounded-2xl border border-primary-black/10 bg-surface p-3.5 sm:rounded-3xl sm:p-5">
               <h2 className="text-sm font-black text-primary-black sm:text-lg">
                 Recensioni
@@ -522,6 +525,16 @@ export function ServiceProfileView({
                 ))}
               </ul>
             </section>
+            ) : (
+            <section className="render-contained rounded-2xl border border-primary-black/10 bg-surface p-3.5 sm:rounded-3xl sm:p-5">
+              <h2 className="text-sm font-black text-primary-black sm:text-lg">
+                Recensioni
+              </h2>
+              <p className="mt-2 text-sm text-primary-black/55">
+                Nessuna recensione ancora
+              </p>
+            </section>
+            )}
           </div>
 
           {isDecorationShop ? (

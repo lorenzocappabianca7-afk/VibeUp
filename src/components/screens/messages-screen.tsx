@@ -1,5 +1,8 @@
 "use client";
 
+import { PlatformCard } from "@/components/platform/card";
+import { PlatformEmptyState } from "@/components/platform/empty-state";
+import { PlatformPageHeader } from "@/components/platform/page-header";
 import {
   formatChatTime,
   formatPreviewTime,
@@ -8,6 +11,8 @@ import {
   type ChatMessage,
   type ChatPeerKind,
 } from "@/context/chat-context";
+import { useDemoMode } from "@/context/demo-mode-context";
+import { useLocale } from "@/context/locale-context";
 import { cn } from "@/lib/utils";
 import {
   ArrowLeft,
@@ -116,6 +121,8 @@ export const MessagesScreen = memo(function MessagesScreen({
   /** False when another tab is showing — close open threads so unread/badges stay correct. */
   isActive?: boolean;
 }) {
+  const { isDemoMode } = useDemoMode();
+  const { t } = useLocale();
   const {
     conversations,
     getMessages,
@@ -144,6 +151,63 @@ export const MessagesScreen = memo(function MessagesScreen({
         onBack={closeConversation}
         onSend={(body) => sendMessage(active.id, body)}
       />
+    );
+  }
+
+  if (!isDemoMode) {
+    return (
+      <div className="min-w-0 space-y-5">
+        <PlatformPageHeader
+          title={t("Messaggi")}
+          subtitle={t("Chat con locali e servizi della tua festa")}
+        />
+        {conversations.length === 0 ? (
+          <PlatformEmptyState
+            icon={MessageCircle}
+            title={t("Nessun messaggio ancora")}
+            body={t("Quando scrivi a un locale o a un servizio, la chat compare qui.")}
+          />
+        ) : (
+          <ul className="space-y-2">
+            {conversations.map((conversation) => (
+              <li key={conversation.id}>
+                <button
+                  type="button"
+                  onClick={() => openConversation(conversation.id)}
+                  className="w-full text-left"
+                >
+                  <PlatformCard className="flex gap-3">
+                    <PeerAvatar
+                      title={conversation.title}
+                      kind={conversation.kind}
+                      avatarUrl={conversation.avatarUrl}
+                      size="lg"
+                    />
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-start justify-between gap-2">
+                        <p className="min-w-0 truncate text-[15px] font-semibold text-platform-text">
+                          {conversation.title}
+                        </p>
+                        <span className="shrink-0 text-[11px] text-platform-text-tertiary">
+                          {formatPreviewTime(conversation.updatedAt)}
+                        </span>
+                      </div>
+                      <p className="mt-0.5 line-clamp-2 text-[13px] text-platform-text-secondary">
+                        {conversation.preview}
+                      </p>
+                    </div>
+                    {conversation.unreadCount > 0 ? (
+                      <span className="mt-1 flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-platform-pink px-1.5 text-[10px] font-bold text-platform-bg">
+                        {conversation.unreadCount}
+                      </span>
+                    ) : null}
+                  </PlatformCard>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
     );
   }
 

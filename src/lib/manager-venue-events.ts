@@ -99,8 +99,7 @@ export function demoManagerVenueEvents(): ManagerVenueEvent[] {
 export function managerVenueEventsForDisplay(
   requests: AvailabilityRequest[],
 ): ManagerVenueEvent[] {
-  const live = managerEventsFromRequests(requests);
-  return live.length > 0 ? live : demoManagerVenueEvents();
+  return managerEventsFromRequests(requests);
 }
 
 function todayIsoDate(): string {

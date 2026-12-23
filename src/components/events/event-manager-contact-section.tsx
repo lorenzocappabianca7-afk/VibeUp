@@ -108,7 +108,7 @@ export function EventManagerContactSection({ event }: { event: UserEvent }) {
 
   const whatsappEnabled = isConfirmed && Boolean(waMeUrl);
   const whatsappDisabledReason = !isConfirmed
-    ? "Disponibile dopo la conferma della caparra"
+    ? "Disponibile dopo la conferma del locale"
     : loadingContact
       ? "Carico il contatto…"
       : "Numero WhatsApp del gestore non disponibile";
@@ -140,7 +140,7 @@ export function EventManagerContactSection({ event }: { event: UserEvent }) {
         Contatta il gestore
       </h2>
       <p className="mt-1 text-sm text-primary-black/60">
-        WhatsApp dopo la conferma della caparra. La chat VibeUp resta sempre
+        WhatsApp dopo la conferma del locale. La chat VibeUp resta sempre
         disponibile.
       </p>
 

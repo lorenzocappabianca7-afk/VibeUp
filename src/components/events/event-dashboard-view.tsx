@@ -76,7 +76,7 @@ export function EventDashboardView({
           className="inline-flex items-center gap-1.5 text-sm font-medium text-primary-black/60 transition-colors hover:text-primary-black"
         >
           <ArrowLeft className="h-4 w-4" aria-hidden />
-          Torna ai Miei Eventi
+          {isDemoMode ? "Torna ai Miei Eventi" : "Torna a La mia festa"}
         </HomeTabLink>
         <div className="rounded-3xl border border-dashed border-primary-black/15 bg-primary-black/[0.02] p-8 text-center">
           <h1 className="text-lg font-bold text-primary-black">
@@ -119,7 +119,7 @@ export function EventDashboardView({
         className="inline-flex items-center gap-1.5 text-sm font-medium text-primary-black/60 transition-colors hover:text-primary-black"
       >
         <ArrowLeft className="h-4 w-4" aria-hidden />
-        Torna ai Miei Eventi
+        {isDemoMode ? "Torna ai Miei Eventi" : "Torna a La mia festa"}
       </HomeTabLink>
 
       <header>

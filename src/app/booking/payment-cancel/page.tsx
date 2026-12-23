@@ -1,6 +1,7 @@
 "use client";
 
 import { SoftNavLink } from "@/components/navigation/soft-nav-link";
+import { ONLINE_PAYMENTS_ENABLED } from "@/lib/payments/online-payments";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 
@@ -12,6 +13,7 @@ function PaymentCancelInner() {
   const [message, setMessage] = useState("Annullamento pagamento…");
 
   useEffect(() => {
+    if (!ONLINE_PAYMENTS_ENABLED) return;
     let cancelled = false;
     async function revert() {
       if (kind === "siae" && bookingId) {
@@ -53,6 +55,25 @@ function PaymentCancelInner() {
       cancelled = true;
     };
   }, [requestId, bookingId, kind]);
+
+  if (!ONLINE_PAYMENTS_ENABLED) {
+    return (
+      <main className="mx-auto flex min-h-[70vh] w-full max-w-md flex-col items-center justify-center gap-4 px-4 text-center">
+        <h1 className="text-2xl font-bold text-primary-black">
+          Pagamenti non attivi
+        </h1>
+        <p className="text-sm text-primary-black/70">
+          In questa fase non si paga nulla in app.
+        </p>
+        <SoftNavLink
+          href="/"
+          className="rounded-2xl bg-brand-teal px-5 py-3 text-sm font-bold text-primary-black"
+        >
+          Torna a VibeUp
+        </SoftNavLink>
+      </main>
+    );
+  }
 
   return (
     <main className="mx-auto flex min-h-[70vh] w-full max-w-md flex-col items-center justify-center gap-4 px-4 text-center">

@@ -43,6 +43,13 @@ const BusinessNotificationsScreen = dynamic(
     ),
   { loading: () => null },
 );
+const NotificationsScreen = dynamic(
+  () =>
+    import("@/components/screens/notifications-screen").then(
+      (mod) => mod.NotificationsScreen,
+    ),
+  { loading: () => null },
+);
 
 function TabPanel({
   tab,
@@ -132,6 +139,13 @@ export function MobileShell() {
                 <BusinessFesteScreen />
               </TabPanel>
               <TabPanel
+                tab="messages"
+                activeTab={activeTab}
+                visited={visitedTabs.has("messages")}
+              >
+                <MessagesScreen isActive={activeTab === "messages"} />
+              </TabPanel>
+              <TabPanel
                 tab="profile"
                 activeTab={activeTab}
                 visited={visitedTabs.has("profile")}
@@ -178,6 +192,13 @@ export function MobileShell() {
                 visited={visitedTabs.has("profile")}
               >
                 <ProfileScreen isActive={activeTab === "profile"} />
+              </TabPanel>
+              <TabPanel
+                tab="notifications"
+                activeTab={activeTab}
+                visited={visitedTabs.has("notifications")}
+              >
+                <NotificationsScreen />
               </TabPanel>
             </>
           )}

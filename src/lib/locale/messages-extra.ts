@@ -269,4 +269,20 @@ export const EXTRA_EN: Record<string, string> = {
     "This code is no longer valid. Use the last one we sent you.",
   "Non siamo riusciti a consegnare la mail a questo indirizzo, controlla di averlo scritto bene":
     "We couldn't deliver the email to this address. Check that you typed it correctly.",
+  Scopri: "Discover",
+  "La mia festa": "My party",
+  Messaggi: "Messages",
+  Richieste: "Requests",
+  "Il locale": "The venue",
+  "Notifiche, nuove notifiche": "Notifications, new notifications",
+  "Aggiornamenti sulle tue richieste e sulla festa":
+    "Updates on your requests and your party",
+  "Nessuna notifica ancora": "No notifications yet",
+  "Quando una richiesta cambia stato, la trovi qui.":
+    "When a request changes status, you will find it here.",
+  "Chat con locali e servizi della tua festa":
+    "Chat with venues and services for your party",
+  "Nessun messaggio ancora": "No messages yet",
+  "Quando scrivi a un locale o a un servizio, la chat compare qui.":
+    "When you write to a venue or a service, the chat appears here.",
 };

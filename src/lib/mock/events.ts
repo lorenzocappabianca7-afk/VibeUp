@@ -120,5 +120,5 @@ export const MOCK_EVENTS: UserEvent[] = [
 
 export function getEventById(id: string): UserEvent | undefined {
   if (isAdminPreviewEventId(id)) return buildAdminPreviewEvent();
-  return MOCK_EVENTS.find((event) => event.id === id);
+  return undefined;
 }

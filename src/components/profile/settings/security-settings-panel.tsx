@@ -8,6 +8,7 @@ import {
 import { SettingsShell } from "@/components/profile/settings/settings-shell";
 import { SettingsToggle } from "@/components/profile/settings/settings-toggle";
 import { useAppState } from "@/context/app-state-context";
+import { useDemoMode } from "@/context/demo-mode-context";
 import { getBiometricLabel } from "@/lib/auth/biometric";
 import { validateNewPassword } from "@/lib/auth/password";
 import { normalizeUserSettings } from "@/types/user-settings";
@@ -46,6 +47,7 @@ export function SecuritySettingsPanel({ onBack }: SecuritySettingsPanelProps) {
     enrollBiometric,
     disableBiometric,
   } = useAppState();
+  const { isDemoMode } = useDemoMode();
   const settings = normalizeUserSettings(currentUser.settings);
   const security = settings.security;
   const biometricLabel = useMemo(() => getBiometricLabel(), []);
@@ -231,7 +233,11 @@ export function SecuritySettingsPanel({ onBack }: SecuritySettingsPanelProps) {
         onBack={handleBack}
       >
         <SettingsSection>
-          {MOCK_REVIEWS.map((review) => (
+          {!isDemoMode ? (
+            <p className="px-4 py-6 text-center text-sm text-primary-black/55">
+              Nessuna recensione ancora
+            </p>
+          ) : MOCK_REVIEWS.map((review) => (
             <div
               key={review.id}
               className="border-b border-primary-black/8 px-4 py-3.5 last:border-b-0"
@@ -325,6 +331,7 @@ export function SecuritySettingsPanel({ onBack }: SecuritySettingsPanelProps) {
           description="Cambia la password di accesso all'account."
           onClick={() => setView("password")}
         />
+        {isDemoMode ? (
         <SettingsNavRow
           icon={BiometricIcon}
           label={biometricLabel}
@@ -341,6 +348,8 @@ export function SecuritySettingsPanel({ onBack }: SecuritySettingsPanelProps) {
             setView("biometric");
           }}
         />
+        ) : null}
+        {isDemoMode ? (
         <div className="divide-y divide-primary-black/8 border-t border-primary-black/8">
           <SettingsToggle
             label="Autenticazione a due fattori"
@@ -361,6 +370,7 @@ export function SecuritySettingsPanel({ onBack }: SecuritySettingsPanelProps) {
             }
           />
         </div>
+        ) : null}
       </SettingsSection>
 
       <SettingsSection title="Recensioni">
@@ -382,9 +392,11 @@ export function SecuritySettingsPanel({ onBack }: SecuritySettingsPanelProps) {
           description={
             biometricActive
               ? `${biometricLabel} attivo sul tuo account.`
-              : security.twoFactorEnabled
+              : isDemoMode && security.twoFactorEnabled
                 ? "2FA attiva sul tuo account."
-                : "Attiva Face ID, impronta o 2FA per un livello superiore."
+                : isDemoMode
+                  ? "Attiva Face ID, impronta o 2FA per un livello superiore."
+                  : "Attiva Face ID o impronta per un livello superiore."
           }
         />
         <SettingsNavRow

@@ -219,7 +219,7 @@ export function ProfileCommunicationsProvider({
       locationName: string;
       date: string;
     }) => {
-      if (isBusinessUser) return;
+      if (isBusinessUser || !ONLINE_PAYMENTS_ENABLED) return;
 
       const notice: ProfileCommunication = {
         id: `deposit-reminder-${input.eventId}`,

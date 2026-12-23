@@ -178,7 +178,7 @@ export const BusinessNotificationsScreen = memo(
       <div className="min-w-0 space-y-6">
         <header>
           <div className="flex items-center gap-2">
-            <h1 className="text-2xl font-bold text-primary-black">Notifiche</h1>
+            <h1 className="font-[family-name:var(--font-brand)] text-[26px] font-extrabold tracking-tight text-platform-text">Richieste</h1>
             <span className="rounded-md bg-amber-400/25 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-amber-700">
               Pro
             </span>

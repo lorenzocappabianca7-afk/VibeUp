@@ -401,12 +401,25 @@ export const MyEventsScreen = memo(function MyEventsScreen({
     <div className={`box-border min-w-0 w-full max-w-full space-y-5 overflow-x-clip sm:space-y-6${isDemoMode ? " vu-demo-screen-in" : ""}`}>
       <header className="flex min-w-0 items-start justify-between gap-2">
         <div className="min-w-0 flex-1">
-          <h1 className="text-[1.75rem] font-extrabold tracking-tight text-primary-black">
-            {t("I Miei Eventi")}
-          </h1>
-          <p className="mt-1 text-sm text-primary-black/60">
-            {t("Feste che stai organizzando")}
-          </p>
+          {isDemoMode ? (
+            <>
+              <h1 className="text-[1.75rem] font-extrabold tracking-tight text-primary-black">
+                {t("I Miei Eventi")}
+              </h1>
+              <p className="mt-1 text-sm text-primary-black/60">
+                {t("Feste che stai organizzando")}
+              </p>
+            </>
+          ) : (
+            <>
+              <h1 className="font-[family-name:var(--font-brand)] text-[26px] font-extrabold tracking-tight text-platform-text">
+                {t("La mia festa")}
+              </h1>
+              <p className="mt-1 text-[14px] text-platform-text-secondary">
+                {t("Feste che stai organizzando")}
+              </p>
+            </>
+          )}
         </div>
         <div className="relative mt-1 shrink-0">
           {discountBannerOpen && (
