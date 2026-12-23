@@ -14,3 +14,4 @@ create index if not exists email_login_tokens_email_idx
 
 alter table public.email_login_tokens enable row level security;
 revoke all on table public.email_login_tokens from anon, authenticated;
+grant select, insert, update, delete on table public.email_login_tokens to service_role;

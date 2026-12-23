@@ -1031,6 +1031,9 @@ export async function updateAvailabilityRequestStatus(params: {
   actorRole?: string;
   userSelectedDate?: string | null;
   userSelectedPrice?: number | null;
+  managerNote?: string | null;
+  managerProposedDates?: AvailabilityRequest["managerProposedDates"];
+  managerProposedPrice?: number | null;
 }): Promise<
   { ok: true; request: AvailabilityRequest } | { ok: false; error: string }
 > {
@@ -1101,11 +1104,29 @@ export async function updateAvailabilityRequestStatus(params: {
 
   if (
     (params.nextStatus === "pending_user_confirm" ||
-      params.nextStatus === "declined") &&
+      params.nextStatus === "declined" ||
+      params.nextStatus === "pending_admin_review") &&
     !isManager &&
     !requesterRejectingProposal
   ) {
     return { ok: false, error: "Solo il gestore può rispondere." };
+  }
+
+  if (params.nextStatus === "pending_admin_review") {
+    const dates = Array.isArray(params.managerProposedDates)
+      ? params.managerProposedDates.filter(
+          (item) => item && typeof item.date === "string" && item.date.trim(),
+        )
+      : [];
+    const note =
+      typeof params.managerNote === "string" ? params.managerNote.trim() : "";
+    if (dates.length === 0 && params.managerProposedPrice == null && !note) {
+      return {
+        ok: false,
+        error:
+          "Per proporre una modifica indica almeno una data, un prezzo o una nota.",
+      };
+    }
   }
 
   if (
@@ -1141,6 +1162,21 @@ export async function updateAvailabilityRequestStatus(params: {
       patch.manager_decision = "accept";
     } else if (params.nextStatus === "pending_admin_review") {
       patch.manager_decision = "propose";
+      const dates = Array.isArray(params.managerProposedDates)
+        ? params.managerProposedDates.filter(
+            (item) => item && typeof item.date === "string" && item.date.trim(),
+          )
+        : [];
+      patch.manager_proposed_dates = dates.length > 0 ? dates : null;
+      patch.manager_proposed_price =
+        typeof params.managerProposedPrice === "number" &&
+        Number.isFinite(params.managerProposedPrice)
+          ? params.managerProposedPrice
+          : null;
+      patch.manager_note =
+        typeof params.managerNote === "string" && params.managerNote.trim()
+          ? params.managerNote.trim().slice(0, 2000)
+          : null;
     } else if (params.nextStatus === "declined") {
       patch.manager_decision = "decline";
     }

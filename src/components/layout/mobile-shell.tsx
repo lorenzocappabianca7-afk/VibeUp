@@ -44,6 +44,27 @@ const BusinessNotificationsScreen = dynamic(
     ),
   { loading: () => null },
 );
+const PlatformManagerRequestsScreen = dynamic(
+  () =>
+    import("@/components/screens/platform-manager-requests-screen").then(
+      (mod) => mod.PlatformManagerRequestsScreen,
+    ),
+  { loading: () => null },
+);
+const PlatformManagerCalendarScreen = dynamic(
+  () =>
+    import("@/components/screens/platform-manager-calendar-screen").then(
+      (mod) => mod.PlatformManagerCalendarScreen,
+    ),
+  { loading: () => null },
+);
+const PlatformManagerProfileScreen = dynamic(
+  () =>
+    import("@/components/screens/platform-manager-profile-screen").then(
+      (mod) => mod.PlatformManagerProfileScreen,
+    ),
+  { loading: () => null },
+);
 const NotificationsScreen = dynamic(
   () =>
     import("@/components/screens/notifications-screen").then(
@@ -129,14 +150,22 @@ export function MobileShell() {
                 activeTab={activeTab}
                 visited={visitedTabs.has("notifications")}
               >
-                <BusinessNotificationsScreen />
+                {isDemoMode ? (
+                  <BusinessNotificationsScreen />
+                ) : (
+                  <PlatformManagerRequestsScreen />
+                )}
               </TabPanel>
               <TabPanel
                 tab="calendar"
                 activeTab={activeTab}
                 visited={visitedTabs.has("calendar")}
               >
-                <BusinessCalendarScreen />
+                {isDemoMode ? (
+                  <BusinessCalendarScreen />
+                ) : (
+                  <PlatformManagerCalendarScreen />
+                )}
               </TabPanel>
               <TabPanel
                 tab="feste"
@@ -157,7 +186,11 @@ export function MobileShell() {
                 activeTab={activeTab}
                 visited={visitedTabs.has("profile")}
               >
-                <ProfileScreen isActive={activeTab === "profile"} />
+                {isDemoMode ? (
+                  <ProfileScreen isActive={activeTab === "profile"} />
+                ) : (
+                  <PlatformManagerProfileScreen />
+                )}
               </TabPanel>
             </>
           ) : (

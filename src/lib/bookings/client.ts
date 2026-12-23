@@ -9,6 +9,7 @@ import type { SiaeChoice } from "@/lib/siae";
 type Action =
   | "accept"
   | "decline"
+  | "propose"
   | "confirm"
   | "confirm_proposal"
   | "reject_proposal"
@@ -103,6 +104,14 @@ export async function patchAvailabilityRequestRemote(params: {
   action: Action;
   selectedDate?: string;
   selectedPrice?: number | null;
+  managerNote?: string;
+  proposedDates?: Array<{
+    date: string;
+    time?: string;
+    endTime?: string;
+    note?: string;
+  }>;
+  proposedPrice?: number | null;
 }): Promise<
   | { ok: true; request: AvailabilityRequest; event?: UserEvent }
   | { ok: false; error: string }
@@ -121,6 +130,15 @@ export async function patchAvailabilityRequestRemote(params: {
             : {}),
           ...(params.selectedPrice !== undefined
             ? { selectedPrice: params.selectedPrice }
+            : {}),
+          ...(params.managerNote !== undefined
+            ? { managerNote: params.managerNote }
+            : {}),
+          ...(params.proposedDates !== undefined
+            ? { proposedDates: params.proposedDates }
+            : {}),
+          ...(params.proposedPrice !== undefined
+            ? { proposedPrice: params.proposedPrice }
             : {}),
         }),
       },

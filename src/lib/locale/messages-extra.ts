@@ -274,6 +274,7 @@ export const EXTRA_EN: Record<string, string> = {
   Messaggi: "Messages",
   Richieste: "Requests",
   "Il locale": "The venue",
+  "Il mio profilo": "My profile",
   "Notifiche, nuove notifiche": "Notifications, new notifications",
   "Aggiornamenti sulle tue richieste e sulla festa":
     "Updates on your requests and your party",

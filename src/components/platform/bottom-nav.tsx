@@ -1,6 +1,7 @@
 "use client";
 
 import { PlatformStickyBar } from "@/components/platform/sticky-bar";
+import { useAppState } from "@/context/app-state-context";
 import { useInboxBadge } from "@/context/inbox-badge-context";
 import { useLocale } from "@/context/locale-context";
 import { useProfileCommunications } from "@/context/profile-communications-context";
@@ -63,14 +64,22 @@ export function PlatformBottomNav({
   variant = "consumer",
 }: PlatformBottomNavProps) {
   const { t } = useLocale();
+  const { businessProfile } = useAppState();
   const { hasUnreadMessages, hasUnreadNotifications, hasUnreadProfileComms } =
     useInboxBadge();
   const { communications } = useProfileCommunications();
   const hasUnreadEventUpdates = communications.some(
     (item) => item.kind === "request_status" && item.unread,
   );
+  const isVenue = !businessProfile || businessProfile.category === "locale";
   const tabs: TabItem[] =
-    variant === "business" ? PLATFORM_BUSINESS_TABS : PLATFORM_CONSUMER_TABS;
+    variant === "business"
+      ? PLATFORM_BUSINESS_TABS.map((tab) =>
+          tab.id === "profile" && !isVenue
+            ? { ...tab, label: "Il mio profilo" }
+            : tab,
+        )
+      : PLATFORM_CONSUMER_TABS;
 
   return (
     <PlatformStickyBar>

@@ -15,6 +15,7 @@ export const runtime = "nodejs";
 const ACTIONS: Record<string, AvailabilityRequestStatus> = {
   accept: "pending_user_confirm",
   decline: "declined",
+  propose: "pending_admin_review",
   reject_proposal: "declined",
   cancel: "cancelled",
   confirm: "confirmed",
@@ -86,7 +87,7 @@ export async function PATCH(
     return NextResponse.json(
       {
         error:
-          "Azione non valida. Usa accept|decline|reject_proposal|cancel|confirm|confirm_proposal.",
+          "Azione non valida. Usa accept|decline|propose|reject_proposal|cancel|confirm|confirm_proposal.",
       },
       { status: 400 },
     );
@@ -111,6 +112,31 @@ export async function PATCH(
     );
   }
 
+  const proposedDates = Array.isArray(record?.proposedDates)
+    ? record.proposedDates.flatMap((item) => {
+        if (!item || typeof item !== "object") return [];
+        const raw = item as Record<string, unknown>;
+        const date = typeof raw.date === "string" ? raw.date.trim() : "";
+        if (!date) return [];
+        return [
+          {
+            date,
+            time: typeof raw.time === "string" ? raw.time.trim() || undefined : undefined,
+            endTime:
+              typeof raw.endTime === "string" ? raw.endTime.trim() || undefined : undefined,
+            note: typeof raw.note === "string" ? raw.note.trim() || undefined : undefined,
+          },
+        ];
+      })
+    : [];
+  const managerNote =
+    typeof record?.managerNote === "string" ? record.managerNote : null;
+  const proposedPriceRaw = record?.proposedPrice;
+  const proposedPrice =
+    typeof proposedPriceRaw === "number" && Number.isFinite(proposedPriceRaw)
+      ? proposedPriceRaw
+      : null;
+
   const role = await getProfileRole(user.id);
   const updated = await updateAvailabilityRequestStatus({
     requestId: id,
@@ -121,6 +147,13 @@ export async function PATCH(
       ? {
           userSelectedDate: selectedDate,
           userSelectedPrice: selectedPrice ?? null,
+        }
+      : {}),
+    ...(action === "propose"
+      ? {
+          managerNote,
+          managerProposedDates: proposedDates,
+          managerProposedPrice: proposedPrice,
         }
       : {}),
   });

@@ -13,18 +13,20 @@ function ResultCard({
 }) {
   const box =
     tone === "teal"
-      ? "border-brand-teal/30 bg-brand-teal/10"
-      : "border-brand-pink/25 bg-brand-pink/10";
+      ? "border-platform-teal/30 bg-platform-teal-muted"
+      : "border-platform-pink/25 bg-platform-pink-muted";
 
   return (
-    <div className={`rounded-2xl border p-6 text-center ${box}`}>
-      <h1 className="text-lg font-bold text-primary-black">{title}</h1>
-      <p className="mt-2 text-sm leading-relaxed text-primary-black/65">
+    <div className={`rounded-[22px] border p-6 text-center ${box}`}>
+      <h1 className="font-[family-name:var(--font-brand)] text-[18px] font-extrabold text-platform-text">
+        {title}
+      </h1>
+      <p className="mt-2 text-[14px] leading-relaxed text-platform-text-secondary">
         {message}
       </p>
       <Link
         href="/"
-        className="mt-5 inline-flex rounded-2xl bg-paper px-5 py-3 text-sm font-semibold text-ink-inverse"
+        className="mt-5 inline-flex rounded-full bg-platform-pink px-5 py-3 text-sm font-semibold text-ink-inverse"
       >
         Vai a VibeUp
       </Link>

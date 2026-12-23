@@ -39,7 +39,8 @@ function shouldHideFooter(pathname: string) {
     pathname.startsWith("/admin/iscrizioni") ||
     pathname.startsWith("/location") ||
     pathname.startsWith("/event") ||
-    pathname.startsWith("/scegli-servizio")
+    pathname.startsWith("/scegli-servizio") ||
+    pathname.startsWith("/r/")
   );
 }
 

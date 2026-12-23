@@ -60,6 +60,10 @@ interface AvailabilityRequestContextValue {
   declineAvailabilityRequest: (
     requestId: string,
   ) => Promise<{ ok: true } | { ok: false; error: string }>;
+  proposeAvailabilityRequest: (
+    requestId: string,
+    input: { date: string; time: string; endTime: string; note: string },
+  ) => Promise<{ ok: true } | { ok: false; error: string }>;
   confirmAvailabilityRequest: (requestId: string) => Promise<
     | {
         ok: true;
@@ -707,6 +711,55 @@ export function AvailabilityRequestProvider({
     [cloudSyncEnabled],
   );
 
+  const proposeAvailabilityRequest = useCallback(
+    async (
+      requestId: string,
+      input: { date: string; time: string; endTime: string; note: string },
+    ) => {
+      const proposedDates = input.date.trim()
+        ? [
+            {
+              date: input.date.trim(),
+              time: input.time.trim() || undefined,
+              endTime: input.endTime.trim() || undefined,
+              note: input.note.trim() || undefined,
+            },
+          ]
+        : [];
+      if (cloudSyncEnabled) {
+        const remote = await patchAvailabilityRequestRemote({
+          requestId,
+          action: "propose",
+          managerNote: input.note,
+          proposedDates,
+        });
+        if (!remote.ok) {
+          return { ok: false as const, error: remote.error };
+        }
+        setRequests((prev) => upsertRequest(prev, remote.request));
+        return { ok: true as const };
+      }
+
+      setRequests((prev) =>
+        prev.map((item) =>
+          item.id === requestId && item.status === "pending_manager"
+            ? {
+                ...item,
+                status: "pending_admin_review" as const,
+                managerDecision: "propose" as const,
+                managerNote: input.note.trim() || null,
+                managerProposedDates: proposedDates,
+                managerRespondedAt: new Date().toISOString(),
+                updatedAt: new Date().toISOString(),
+              }
+            : item,
+        ),
+      );
+      return { ok: true as const };
+    },
+    [cloudSyncEnabled],
+  );
+
   const declineAvailabilityRequest = useCallback(
     async (requestId: string) => {
       if (cloudSyncEnabled) {
@@ -1305,6 +1358,7 @@ export function AvailabilityRequestProvider({
       sendAvailabilityRequest,
       acceptAvailabilityRequest,
       declineAvailabilityRequest,
+      proposeAvailabilityRequest,
       confirmAvailabilityRequest,
       confirmProposedAvailability,
       rejectProposedAvailability,
@@ -1322,6 +1376,7 @@ export function AvailabilityRequestProvider({
       sendAvailabilityRequest,
       acceptAvailabilityRequest,
       declineAvailabilityRequest,
+      proposeAvailabilityRequest,
       confirmAvailabilityRequest,
       confirmProposedAvailability,
       rejectProposedAvailability,

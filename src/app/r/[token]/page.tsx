@@ -1,9 +1,8 @@
-import { ManagerResponseForm } from "@/components/availability/manager-response-form";
+import { ManagerTokenReply } from "@/components/availability/manager-token-reply";
 import {
   AlreadyAnsweredCard,
   ExpiredLinkCard,
   InvalidLinkCard,
-  ManagerResponseShell,
 } from "@/components/availability/manager-response-result";
 import { pageMetadata, STATIC_PAGE_METADATA } from "@/lib/seo";
 import { getAvailabilityRequestByToken } from "@/server/repositories/bookings";
@@ -32,11 +31,21 @@ export default async function ManagerResponsePage({ params }: PageProps) {
   const access = token
     ? await getAvailabilityRequestByToken(token)
     : { status: "missing" as const };
+  const request = access.status === "ok" || access.status === "used" ? access.request : null;
+  const isService = request?.eventPayload.requestKind === "service";
 
   return (
-    <ManagerResponseShell subtitle="Risposta disponibilità gestore">
+    <div className="flex flex-col gap-4 text-platform-text">
+      <div>
+        <p className="text-[12px] font-bold tracking-[1px] text-platform-teal">
+          {isService ? "AREA FORNITORE" : "AREA LOCALE"}
+        </p>
+        <h1 className="font-[family-name:var(--font-brand)] text-[26px] font-extrabold tracking-[-0.6px]">
+          {request?.locationName ?? "Richieste"}
+        </h1>
+      </div>
       {access.status === "ok" ? (
-        <ManagerResponseForm token={token} request={access.request} />
+        <ManagerTokenReply token={token} request={access.request} />
       ) : access.status === "used" ? (
         <AlreadyAnsweredCard request={access.request} />
       ) : access.status === "expired" ? (
@@ -44,6 +53,6 @@ export default async function ManagerResponsePage({ params }: PageProps) {
       ) : (
         <InvalidLinkCard />
       )}
-    </ManagerResponseShell>
+    </div>
   );
 }
