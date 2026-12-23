@@ -7,6 +7,7 @@ import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { getSupabaseServer } from "@/lib/supabase/server";
 import { rateLimit } from "@/server/http/rate-limit";
 import { rejectLargeRequest } from "@/server/http/request-limits";
+import { requireAdminSession } from "@/server/http/require-admin";
 import type { Location } from "@/types/location";
 import type { ManagedListingStatus } from "@/types/admin";
 
@@ -66,6 +67,9 @@ export async function POST(request: NextRequest) {
       { status: 503 },
     );
   }
+
+  const admin = await requireAdminSession();
+  if (!admin.ok) return admin.response;
 
   let body: unknown;
   try {

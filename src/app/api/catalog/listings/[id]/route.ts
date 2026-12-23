@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { deleteCatalogListing } from "@/server/repositories/catalog";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { rateLimit } from "@/server/http/rate-limit";
+import { requireAdminSession } from "@/server/http/require-admin";
 
 export const runtime = "nodejs";
 
@@ -22,6 +23,9 @@ export async function DELETE(
       { status: 503 },
     );
   }
+
+  const admin = await requireAdminSession();
+  if (!admin.ok) return admin.response;
 
   const { id } = await context.params;
   if (!id?.trim()) {

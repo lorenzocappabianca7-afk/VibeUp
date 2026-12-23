@@ -134,7 +134,7 @@ export function HelpSettingsPanel({ onBack }: HelpSettingsPanelProps) {
               className="mt-1.5 w-full bg-transparent text-sm font-semibold text-primary-black outline-none"
             >
               <option>Problema tecnico</option>
-              <option>Pagamento</option>
+              <option>Richiesta</option>
               <option>Prenotazione</option>
               <option>Account e privacy</option>
               <option>Altro</option>
@@ -193,7 +193,7 @@ export function HelpSettingsPanel({ onBack }: HelpSettingsPanelProps) {
         <SettingsNavRow
           icon={MessageCircle}
           label="Segnala un problema"
-          description="Bug, pagamenti o dubbi sull'account"
+          description="Bug o dubbi sull'account"
           onClick={() => setView("report")}
         />
       </SettingsSection>

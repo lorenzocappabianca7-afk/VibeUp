@@ -28,6 +28,7 @@ function shouldHideBottomNav(pathname: string) {
     pathname.startsWith("/demo/book") ||
     pathname.startsWith("/demo/rating") ||
     pathname.startsWith("/location") ||
+    pathname.startsWith("/service") ||
     pathname.startsWith("/scegli-servizio") ||
     pathname.startsWith("/r/")
   );
@@ -39,6 +40,8 @@ function shouldHideFooter(pathname: string) {
     pathname.startsWith("/admin/iscrizioni") ||
     pathname.startsWith("/location") ||
     pathname.startsWith("/event") ||
+    pathname.startsWith("/service") ||
+    pathname.startsWith("/activate") ||
     pathname.startsWith("/scegli-servizio") ||
     pathname.startsWith("/r/")
   );
@@ -126,12 +129,12 @@ export function AppChrome({ children }: { children: ReactNode }) {
     setAppPreview(new URLSearchParams(window.location.search).get("app") === "1");
   }, [pathname]);
   const prelaunchLanding = !isPlatformLive() && pathname === "/" && !appPreview;
-  const hideInstall = isDemoMode || demoRoute || prelaunchLanding;
+  const hideInstall = isDemoMode || demoRoute || prelaunchLanding || isPlatformLive();
   const hideAppFooter =
     hideFooter ||
     demoRoute ||
     isDemoMode ||
-    (isPlatformLive() && pathname === "/");
+    (isPlatformLive() && (pathname === "/" || pathname.startsWith("/service/")));
   const showTabs = !hideNav && !prelaunchLanding && (!demoRoute || demoEntryReady);
 
   return (

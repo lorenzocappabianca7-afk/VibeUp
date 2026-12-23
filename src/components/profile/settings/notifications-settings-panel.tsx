@@ -243,7 +243,7 @@ export function NotificationsSettingsPanel({
 
       <SettingsSection
         title="Canali"
-        description="Come vuoi ricevere gli aggiornamenti sui preventivi, le prenotazioni e i messaggi."
+        description="Come vuoi ricevere gli aggiornamenti sulle richieste, le prenotazioni e i messaggi."
       >
         <div className="divide-y divide-primary-black/8">
           {isDemoMode ? (
@@ -268,7 +268,7 @@ export function NotificationsSettingsPanel({
           />
           <SettingsToggle
             label="WhatsApp"
-            description="Messaggi rapidi su preventivi e reminder."
+            description="Messaggi rapidi su richieste e reminder."
             checked={notifications.whatsappEnabled}
             disabled={isGuest}
             onChange={(next) =>
@@ -285,7 +285,7 @@ export function NotificationsSettingsPanel({
       <SettingsSection title="Tipologie di aggiornamento">
         <div className="divide-y divide-primary-black/8">
           <SettingsToggle
-            label="Preventivi"
+            label="Richieste"
             description="Nuove proposte, modifiche e scadenze."
             checked={notifications.quoteUpdates}
             disabled={isGuest}
@@ -294,8 +294,8 @@ export function NotificationsSettingsPanel({
             }
           />
           <SettingsToggle
-            label="Prenotazioni e pagamenti"
-            description="Caparre, conferme e ricevute."
+            label="Prenotazioni"
+            description="Conferme e aggiornamenti sulle richieste."
             checked={notifications.bookingUpdates}
             disabled={isGuest}
             onChange={(next) =>

@@ -659,6 +659,7 @@ export async function listAvailabilityRequestsForUser(params: {
 
   const supabase = getSupabaseAdmin();
   const owned = params.ownedLocationIds ?? [];
+  const ownedSet = new Set(owned);
   const isAdmin = params.role === "admin";
 
   if (isAdmin) {
@@ -718,7 +719,20 @@ export async function listAvailabilityRequestsForUser(params: {
           b.id.localeCompare(a.id),
       )
       .slice(0, 80)
-      .map(rowToAvailabilityRequest),
+      .map((row) => {
+        const request = rowToAvailabilityRequest(row);
+        const canSeeManagerToken =
+          isAdmin ||
+          ownedSet.has(row.location_id) ||
+          (row.listing_id != null && ownedSet.has(row.listing_id));
+        if (canSeeManagerToken) return request;
+        return {
+          ...request,
+          responseToken: "",
+          responseTokenExpiresAt: "",
+          responseTokenUsedAt: null,
+        };
+      }),
   );
 }
 

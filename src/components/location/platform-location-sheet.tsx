@@ -490,10 +490,10 @@ export function PlatformLocationSheet({
       >
         <div className="mx-auto flex max-w-3xl items-center justify-between gap-3.5">
           <div className="min-w-0">
-            <p className="font-[family-name:var(--font-brand)] text-[20px] font-extrabold">
+            <p className="font-[family-name:var(--font-brand)] text-[18px] font-extrabold sm:text-[20px]">
               {formatEuro(lang, price)}
             </p>
-            <p className="whitespace-nowrap text-[12px] text-platform-text-secondary">
+            <p className="text-[12px] leading-tight text-platform-text-secondary">
               {t("sala e drink · {n} ospiti").replaceAll("{n}", String(guestCount))}
             </p>
           </div>
@@ -503,7 +503,7 @@ export function PlatformLocationSheet({
               persistDraft(false);
               setRequestOpen(true);
             }}
-            className="h-[52px] shrink-0 rounded-full bg-platform-pink px-[22px] font-[family-name:var(--font-brand)] text-[15px] font-extrabold text-ink-inverse"
+            className="h-[52px] shrink-0 rounded-full bg-platform-pink px-4 font-[family-name:var(--font-brand)] text-[14px] font-extrabold text-ink-inverse sm:px-[22px] sm:text-[15px]"
           >
             {t("Richiedi disponibilità")}
           </button>

@@ -51,16 +51,16 @@ export function LocationPageClient({
           PLATFORM_SHELL_WIDTH_CLASS,
         )}
       >
-        <div className="rounded-2xl border border-primary-black/10 p-6 text-center">
-          <h1 className="text-xl font-bold text-primary-black">
+        <div className="rounded-[22px] border border-platform-border bg-platform-surface p-6 text-center">
+          <h1 className="font-[family-name:var(--font-brand)] text-[26px] font-extrabold text-platform-text">
             Location non trovata
           </h1>
-          <p className="mt-2 text-sm text-primary-black/60">
+          <p className="mt-2 text-[14px] text-platform-text-secondary">
             Questa pubblicazione non e&apos; disponibile o non e&apos; stata ancora pubblicata.
           </p>
           <HomeTabLink
             tab="home"
-            className="mt-4 inline-flex rounded-2xl bg-brand-teal px-5 py-3 text-sm font-bold text-ink-inverse"
+            className="mt-4 inline-flex min-h-11 items-center justify-center rounded-full bg-platform-pink px-5 font-[family-name:var(--font-brand)] text-[15px] font-extrabold text-platform-bg"
           >
             Torna a Scopri
           </HomeTabLink>

@@ -6,3 +6,4 @@ export { PlatformPageHeader } from "@/components/platform/page-header";
 export { PlatformSheet } from "@/components/platform/sheet";
 export { PlatformStickyBar } from "@/components/platform/sticky-bar";
 export { PlatformBottomNav } from "@/components/platform/bottom-nav";
+export { MissingPage } from "@/components/platform/missing-page";

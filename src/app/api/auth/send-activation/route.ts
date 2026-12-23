@@ -1,10 +1,9 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { buildActivationUrl } from "@/lib/auth/activation";
 import { safeNextPath } from "@/lib/auth/safe-next-path";
-import {
-  isActivationEmailConfigured,
-  sendAccountActivationEmail,
-} from "@/lib/email/send-activation-email";
+import { isActivationEmailConfigured } from "@/lib/email/send-activation-email";
+import { sendLoginEmail } from "@/lib/email/send-login-email";
+import { parseSiteLocale } from "@/lib/demo/language";
 import { getSiteUrl } from "@/lib/site";
 import { sanitizeEmail, sanitizePlainText } from "@/lib/security/sanitize";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
@@ -48,6 +47,7 @@ export async function POST(request: NextRequest) {
     "",
   );
   const nextPath = safeNextPath(String(payload.next ?? ""));
+  const locale = parseSiteLocale(payload.locale);
 
   if (!email || !email.includes("@")) {
     return NextResponse.json({ error: "Email non valida." }, { status: 400 });
@@ -90,10 +90,18 @@ export async function POST(request: NextRequest) {
       return NextResponse.json(GENERIC_OK);
     }
 
-    const result = await sendAccountActivationEmail({
+    if (!activateUrl) {
+      return NextResponse.json(
+        { error: "Non sono riuscito a inviare l’email di accesso." },
+        { status: 503 },
+      );
+    }
+
+    const result = await sendLoginEmail({
       to: email,
       name: name || email.split("@")[0] || "ciao",
-      activateUrl,
+      loginUrl: activateUrl,
+      locale,
     });
 
     if (!result.ok) {

@@ -278,7 +278,7 @@ export function AccountSettingsPanel({ onBack }: AccountSettingsPanelProps) {
           icon={Globe}
           label="Valuta"
           value="EUR (€)"
-          description="Usata per preventivi e pagamenti in app."
+          description="Usata per i prezzi in app."
         />
       </SettingsSection>
 

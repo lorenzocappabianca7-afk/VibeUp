@@ -84,7 +84,7 @@ export function EmailActivationBanner() {
             type="button"
             onClick={() => void handleResend()}
             disabled={status === "sending"}
-            className="mt-2 text-xs font-bold text-brand-teal-strong underline-offset-2 hover:underline disabled:opacity-60"
+            className="mt-2 text-xs font-bold text-platform-teal underline-offset-2 hover:underline disabled:opacity-60"
           >
             {status === "sending" ? "Invio in corso…" : "Reinvia email"}
           </button>

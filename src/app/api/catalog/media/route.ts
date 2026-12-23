@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { uploadListingImage } from "@/lib/storage/listing-media";
 import { rateLimit } from "@/server/http/rate-limit";
+import { requireUserSession } from "@/server/http/require-admin";
 
 export const runtime = "nodejs";
 
@@ -19,6 +20,9 @@ export async function POST(request: NextRequest) {
       { status: 503 },
     );
   }
+
+  const auth = await requireUserSession();
+  if (!auth.ok) return auth.response;
 
   let formData: FormData;
   try {

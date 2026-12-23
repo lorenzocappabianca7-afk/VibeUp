@@ -17,6 +17,8 @@ import { isManagedListingLive } from "@/types/admin";
 import type { BookedService, BookedServiceCategory } from "@/types/event";
 import type { MusicType, PartyType } from "@/types/location";
 import { HomeTabLink } from "@/components/navigation/home-tab-link";
+import { MissingPage } from "@/components/platform/missing-page";
+import { isPlatformLive } from "@/lib/platform";
 import { QuoteShareButton } from "@/components/ui/quote-share-sheet";
 import { buildServiceQuoteShareHref } from "@/lib/location-href";
 import {
@@ -406,6 +408,15 @@ export function ServiceProfileView({
   }
 
   if (!service) {
+    if (isPlatformLive()) {
+      return (
+        <MissingPage
+          title="Servizio non trovato"
+          body="Il servizio che cerchi non esiste o non è più disponibile."
+          cta="Torna alla home"
+        />
+      );
+    }
     return (
       <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col items-center justify-center bg-background px-6 text-center">
         <h1 className="text-xl font-black text-primary-black">
@@ -434,7 +445,13 @@ export function ServiceProfileView({
         paddingRight: "max(1rem, env(safe-area-inset-right, 0px))",
       }}
     >
-      <div className="min-w-0 space-y-4 pb-8">
+      <div
+        className={
+          isPlatformLive()
+            ? "min-w-0 space-y-4 pb-[calc(7.5rem+env(safe-area-inset-bottom,0px))]"
+            : "min-w-0 space-y-4 pb-8"
+        }
+      >
         <HomeTabLink
           tab="explore"
           search={`category=${service.category}`}

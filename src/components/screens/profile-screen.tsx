@@ -71,7 +71,7 @@ const secondaryMenuItems: Array<{
     icon: Bell,
     label: "Notifiche e Comunicazioni",
     description:
-      "Scegli come ricevere gli aggiornamenti sui preventivi (Push, Email, WhatsApp).",
+      "Scegli come ricevere gli aggiornamenti sulle richieste (Push, Email, WhatsApp).",
   },
   {
     id: "security",
@@ -572,8 +572,8 @@ export function ProfileScreen({
             )}
           </div>
           <div className="min-w-0 flex-1">
-            <p className="truncate font-semibold text-primary-black">{currentUser.name}</p>
-            <p className="truncate text-sm text-primary-black/60">
+            <p className="break-words font-semibold text-primary-black">{currentUser.name}</p>
+            <p className="break-all text-sm leading-snug text-primary-black/60">
               {isGuest ? "Nessun account creato" : currentUser.email}
             </p>
             <span
@@ -751,7 +751,7 @@ export function ProfileScreen({
                   {item.description && (
                     <span className="mt-0.5 block text-xs leading-snug text-primary-black/50">
                       {!isDemoMode && item.id === "notifications"
-                        ? "Scegli come ricevere gli aggiornamenti sui preventivi (Email, WhatsApp)."
+                        ? "Scegli come ricevere gli aggiornamenti sulle richieste (Email, WhatsApp)."
                         : !isDemoMode && item.id === "security"
                           ? "Modifica password e storico dei feedback lasciati ai fornitori."
                           : item.description}

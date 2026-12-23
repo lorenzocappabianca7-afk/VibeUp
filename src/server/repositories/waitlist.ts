@@ -58,6 +58,7 @@ export type WaitlistDraft = {
   firstName: string;
   lastName: string;
   email: string;
+  phone?: string;
   birthDate: string;
   highSchool: string;
   dreamVenue: string | null;
@@ -343,12 +344,17 @@ export async function savePendingSignup(
 
   if (existing?.email_verified_at) return { ok: false, error: "email_taken" };
 
+  const phone = (draft.phone ?? "").trim();
+  if (!existing && !isE164(phone)) return { ok: false, error: "invalid" };
+  if (phone && !isE164(phone)) return { ok: false, error: "invalid" };
+
   const birthday = draft.birthDate;
   const now = new Date().toISOString();
   const payload = {
     first_name: draft.firstName.trim(),
     last_name: draft.lastName.trim(),
     email,
+    ...(phone ? { phone } : {}),
     birth_date: birthday,
     birth_year: Number(birthday.slice(0, 4)),
     referred_by_code: referred,

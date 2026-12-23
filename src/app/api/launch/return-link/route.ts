@@ -4,6 +4,7 @@ import { sendVerificationEmail } from "@/server/launch/code-mail";
 import { demoAccessUrl, ensureDemoAccessToken } from "@/server/launch/demo-access";
 import {
   asText,
+  launchError,
   launchOk,
   readJsonObject,
   requestOrigin,
@@ -44,6 +45,7 @@ export async function POST(request: NextRequest) {
     await deliverReturnLink(email, requestOrigin(request));
   } catch (error) {
     console.error("[return-link]", error instanceof Error ? error.message : "invio non riuscito");
+    return launchError(503, "send_failed");
   }
   return launchOk({ ok: true });
 }
@@ -72,7 +74,7 @@ async function deliverReturnLink(email: string, origin: string) {
   if (!row.email_verified_at) {
     const issued = await issueEmailCode(row.id, { enforceWait: false });
     if (!issued.ok) return;
-    await sendVerificationEmail({
+    const mailed = await sendVerificationEmail({
       to: issued.email,
       firstName: issued.firstName,
       code: issued.code,
@@ -81,16 +83,18 @@ async function deliverReturnLink(email: string, origin: string) {
       origin,
       locale,
     });
+    if (!mailed.ok) throw new Error("send_failed");
     return;
   }
 
   const token = await ensureDemoAccessToken(row.id);
   if (!token) return;
-  await sendReturnEmail({
+  const mailed = await sendReturnEmail({
     to: row.email,
     firstName: row.first_name,
     locale,
     codeUrl: codeAccessUrl(token, origin),
     demoUrl: demoAccessUrl(token, origin),
   });
+  if (!mailed.ok) throw new Error("send_failed");
 }

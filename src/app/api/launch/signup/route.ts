@@ -122,6 +122,7 @@ export async function POST(request: NextRequest) {
     firstName: asText(body.firstName),
     lastName: asText(body.lastName),
     email,
+    phone: joinPhone(asText(body.phonePrefix) || "+39", asText(body.phoneNational)),
     birthDate: asText(body.birthDate),
     highSchool: asText(body.highSchool),
     dreamVenue: undecided ? null : typedVenue || null,
