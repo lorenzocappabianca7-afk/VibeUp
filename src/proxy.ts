@@ -81,7 +81,7 @@ function clearDemoCookie(response: NextResponse) {
 }
 
 function isCatalogDetail(pathname: string) {
-  return /^\/(location|service|event)(\/|$)/.test(pathname);
+  return /^\/(location|service|event|scegli-servizio)(\/|$)/.test(pathname);
 }
 
 /** Pre-launch legal pages stay open when the public app is still gated. */

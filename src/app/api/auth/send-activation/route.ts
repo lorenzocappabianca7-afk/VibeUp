@@ -1,25 +1,30 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { buildActivationUrl } from "@/lib/auth/activation";
+import { safeNextPath } from "@/lib/auth/safe-next-path";
 import {
   isActivationEmailConfigured,
   sendAccountActivationEmail,
 } from "@/lib/email/send-activation-email";
 import { getSiteUrl } from "@/lib/site";
 import { sanitizeEmail, sanitizePlainText } from "@/lib/security/sanitize";
-import { getSupabaseAdmin } from "@/lib/supabase/admin";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
+import {
+  ensureEmailLoginUser,
+  issueEmailLoginToken,
+} from "@/server/auth/email-login";
+import { rateLimit } from "@/server/http/rate-limit";
 import { rejectLargeRequest, REQUEST_LIMITS } from "@/server/http/request-limits";
 
 export const runtime = "nodejs";
 
-function rewriteRedirect(actionLink: string, redirectTo: string) {
-  try {
-    const link = new URL(actionLink);
-    link.searchParams.set("redirect_to", redirectTo);
-    return link.toString();
-  } catch {
-    return actionLink;
+const GENERIC_OK = { ok: true };
+
+function publicOrigin(request: NextRequest) {
+  const host = request.nextUrl.hostname;
+  if (host === "localhost" || host === "127.0.0.1") {
+    return request.nextUrl.origin;
   }
+  return getSiteUrl().replace(/\/$/, "");
 }
 
 export async function POST(request: NextRequest) {
@@ -41,13 +46,26 @@ export async function POST(request: NextRequest) {
     /[^a-f0-9]/gi,
     "",
   );
-  const nextRaw = sanitizePlainText(String(payload.next ?? ""), 400);
-  const nextPath =
-    nextRaw.startsWith("/") && !nextRaw.startsWith("//") ? nextRaw : "";
+  const nextPath = safeNextPath(String(payload.next ?? ""));
 
   if (!email || !email.includes("@")) {
     return NextResponse.json({ error: "Email non valida." }, { status: 400 });
   }
+
+  const ipLimited = rateLimit(request, {
+    scope: "send-activation-ip",
+    limit: 8,
+    windowMs: 15 * 60_000,
+  });
+  if (ipLimited) return ipLimited;
+
+  const emailLimited = rateLimit(request, {
+    scope: "send-activation-email",
+    limit: 3,
+    windowMs: 15 * 60_000,
+    bucket: email,
+  });
+  if (emailLimited) return emailLimited;
 
   if (!isActivationEmailConfigured()) {
     return NextResponse.json(
@@ -61,36 +79,14 @@ export async function POST(request: NextRequest) {
   try {
     let activateUrl: string | null = null;
 
-    if (token.length >= 32) {
+    if (!isSupabaseConfigured() && token.length >= 32) {
       activateUrl = buildActivationUrl(token);
     } else if (isSupabaseConfigured()) {
-      const admin = getSupabaseAdmin();
-      const host = request.nextUrl.hostname;
-      const origin =
-        host === "localhost" || host === "127.0.0.1"
-          ? request.nextUrl.origin
-          : getSiteUrl();
-      const redirectTo = nextPath
-        ? `${origin}/auth/callback?next=${encodeURIComponent(nextPath)}`
-        : `${origin}/auth/callback`;
-      const { data, error } = await admin.auth.admin.generateLink({
-        type: "magiclink",
-        email,
-        options: { redirectTo },
-      });
-      if (error || !data?.properties?.action_link) {
-        console.warn(
-          "[send-activation] generateLink:",
-          error?.message ?? "missing action_link",
-        );
-        return NextResponse.json({ ok: true });
-      }
-      activateUrl = rewriteRedirect(data.properties.action_link, redirectTo);
+      await ensureEmailLoginUser(email, name || email.split("@")[0] || "ciao");
+      const issued = await issueEmailLoginToken({ email, nextPath });
+      activateUrl = `${publicOrigin(request)}/auth/email-link?token=${encodeURIComponent(issued.token)}`;
     } else {
-      return NextResponse.json(
-        { error: "Token di attivazione non valido." },
-        { status: 400 },
-      );
+      return NextResponse.json(GENERIC_OK);
     }
 
     const result = await sendAccountActivationEmail({
@@ -100,15 +96,13 @@ export async function POST(request: NextRequest) {
     });
 
     if (!result.ok) {
-      return NextResponse.json({ error: result.error }, { status: 503 });
+      console.error("[send-activation] mail failed");
+      return NextResponse.json(GENERIC_OK);
     }
 
-    return NextResponse.json({ ok: true });
-  } catch (error) {
-    console.error("[send-activation]", error);
-    return NextResponse.json(
-      { error: "Non sono riuscito a inviare l’email di attivazione." },
-      { status: 500 },
-    );
+    return NextResponse.json(GENERIC_OK);
+  } catch {
+    console.error("[send-activation] request failed");
+    return NextResponse.json(GENERIC_OK);
   }
 }

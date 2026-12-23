@@ -1,15 +1,9 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { safeNextPath } from "@/lib/auth/safe-next-path";
 import { getSupabaseAnonKey, getSupabaseUrl } from "@/lib/supabase/env";
 import { getSupabaseServer } from "@/lib/supabase/server";
 
 export const runtime = "nodejs";
-
-function safeNextPath(next: string | null): string {
-  if (!next || !next.startsWith("/") || next.startsWith("//")) {
-    return "/";
-  }
-  return next;
-}
 
 /** Completes email confirm / password-recovery magic links from Supabase. */
 export async function GET(request: NextRequest) {
@@ -29,7 +23,7 @@ export async function GET(request: NextRequest) {
         const failTarget =
           next === "/reset-password"
             ? `/reset-password?error=${encodeURIComponent("expired")}`
-            : `/?authError=${encodeURIComponent(error.message)}`;
+            : "/?authError=callback";
         return NextResponse.redirect(`${origin}${failTarget}`);
       }
     } catch {

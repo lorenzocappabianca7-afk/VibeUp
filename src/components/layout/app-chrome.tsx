@@ -28,6 +28,7 @@ function shouldHideBottomNav(pathname: string) {
     pathname.startsWith("/demo/book") ||
     pathname.startsWith("/demo/rating") ||
     pathname.startsWith("/location") ||
+    pathname.startsWith("/scegli-servizio") ||
     pathname.startsWith("/r/")
   );
 }
@@ -36,7 +37,9 @@ function shouldHideFooter(pathname: string) {
   return (
     pathname.startsWith("/admin/demo") ||
     pathname.startsWith("/admin/iscrizioni") ||
-    pathname.startsWith("/location")
+    pathname.startsWith("/location") ||
+    pathname.startsWith("/event") ||
+    pathname.startsWith("/scegli-servizio")
   );
 }
 
@@ -123,7 +126,11 @@ export function AppChrome({ children }: { children: ReactNode }) {
   }, [pathname]);
   const prelaunchLanding = !isPlatformLive() && pathname === "/" && !appPreview;
   const hideInstall = isDemoMode || demoRoute || prelaunchLanding;
-  const hideAppFooter = hideFooter || demoRoute || isDemoMode;
+  const hideAppFooter =
+    hideFooter ||
+    demoRoute ||
+    isDemoMode ||
+    (isPlatformLive() && pathname === "/");
   const showTabs = !hideNav && !prelaunchLanding && (!demoRoute || demoEntryReady);
 
   return (

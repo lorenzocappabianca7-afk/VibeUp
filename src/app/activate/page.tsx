@@ -32,25 +32,25 @@ function ActivateAccountContent() {
       if (attemptedTokenRef.current === token) return;
       attemptedTokenRef.current = token;
 
-      const result = activateAccountWithToken(token);
-      if (!result.ok) {
-        setStatus("error");
-        setMessage(result.error);
-        return;
-      }
+      void activateAccountWithToken(token).then((result) => {
+        if (!result.ok) {
+          setStatus("error");
+          setMessage(result.error);
+          return;
+        }
 
-      setStatus("ok");
-      setMessage("Account attivato. Grazie per aver confermato la tua email.");
-      const pending = readPendingAvailabilityDraft();
-      if (pending?.locationId) {
-        router.replace(
-          `${buildLocationHref(pending.locationId, {
+        setStatus("ok");
+        setMessage("Account attivato. Grazie per aver confermato la tua email.");
+        const pending = readPendingAvailabilityDraft();
+        if (pending?.locationId) {
+          const href = `${buildLocationHref(pending.locationId, {
             guestCount: pending.guestCount,
             dates: pending.date ? [pending.date] : [],
             dateFrom: pending.date || null,
-          })}&resume=1`,
-        );
-      }
+          })}&resume=1`;
+          router.replace(href.startsWith("/") ? href : "/");
+        }
+      });
     });
   }, [activateAccountWithToken, isStorageHydrated, router, token]);
 

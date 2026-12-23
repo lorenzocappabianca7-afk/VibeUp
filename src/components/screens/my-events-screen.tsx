@@ -1,6 +1,7 @@
 "use client";
 
 import { DemoEventsContinueBar } from "@/components/demo/demo-events-continue";
+import { PlatformPartyScreen } from "@/components/screens/platform-party-screen";
 import { RequestStatusBadge } from "@/components/availability/request-status-badge";
 import { DiscountInviteBanner } from "@/components/discount-invite-banner";
 import { EventCountdown } from "@/components/events/event-countdown";
@@ -396,6 +397,12 @@ export const MyEventsScreen = memo(function MyEventsScreen({
       },
     });
   }, []);
+
+  if (!isDemoMode) {
+    return (
+      <PlatformPartyScreen isActive={isActive} onCreateEvent={onCreateEvent} />
+    );
+  }
 
   return (
     <div className={`box-border min-w-0 w-full max-w-full space-y-5 overflow-x-clip sm:space-y-6${isDemoMode ? " vu-demo-screen-in" : ""}`}>

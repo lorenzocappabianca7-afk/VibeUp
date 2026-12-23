@@ -32,7 +32,7 @@ export function EmailActivationBanner() {
       return;
     }
 
-    const issued = issueActivationToken(currentUser.id);
+    const issued = await issueActivationToken(currentUser.id);
     if (!issued.ok || !issued.activationToken || !issued.email) {
       setStatus("error");
       setError(issued.ok ? "Token non disponibile." : issued.error);

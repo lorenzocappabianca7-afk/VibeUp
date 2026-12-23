@@ -48,6 +48,7 @@ import {
   getActivationExpiryIso,
   isActivationTokenExpired,
 } from "@/lib/auth/activation";
+import { hashActivationToken } from "@/lib/auth/activation-token-hash";
 import { isEventPast } from "@/lib/event";
 import {
   calculateLocationDeposit,
@@ -276,12 +277,14 @@ interface AppStateContextValue {
   createBusinessAccount: (
     input: CreateBusinessAccountInput,
   ) => Promise<CreateBusinessAccountResult>;
-  activateAccountWithToken: (token: string) => CreateAccountResult;
-  issueActivationToken: (accountId?: string) => CreateAccountResult & {
-    activationToken?: string;
-    email?: string;
-    name?: string;
-  };
+  activateAccountWithToken: (token: string) => Promise<CreateAccountResult>;
+  issueActivationToken: (accountId?: string) => Promise<
+    CreateAccountResult & {
+      activationToken?: string;
+      email?: string;
+      name?: string;
+    }
+  >;
   deleteAccount: (id: string) => Promise<CreateAccountResult>;
   switchAccount: (id: string) => void;
   updateCurrentUser: (updates: Partial<Omit<CurrentUser, "id">>) => void;
@@ -1881,6 +1884,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
 
       const id = `account-${Date.now()}`;
       const activationToken = createActivationToken();
+      const activationTokenHash = await hashActivationToken(activationToken);
       const nextAccount = normalizeAccount({
         id,
         name: nextName,
@@ -1896,7 +1900,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
         passwordHash,
         lastActiveAt: now,
         emailVerified: false,
-        activationToken,
+        activationToken: activationTokenHash,
         activationTokenExpiresAt: getActivationExpiryIso(),
         authProvider: "local",
       });
@@ -2079,6 +2083,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       const passwordHash = await hashPassword(password);
       const id = `account-pro-${Date.now()}`;
       const activationToken = createActivationToken();
+      const activationTokenHash = await hashActivationToken(activationToken);
       const nextAccount = normalizeAccount({
         id,
         name: nextName,
@@ -2089,7 +2094,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
         passwordHash,
         lastActiveAt: new Date().toISOString(),
         emailVerified: false,
-        activationToken,
+        activationToken: activationTokenHash,
         activationTokenExpiresAt: getActivationExpiryIso(),
         authProvider: "local",
       });
@@ -2113,15 +2118,18 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   );
 
   const activateAccountWithToken = useCallback(
-    (token: string): CreateAccountResult => {
+    async (token: string): Promise<CreateAccountResult> => {
       const cleaned = token.trim().toLowerCase();
       if (cleaned.length < 32) {
         return { ok: false, error: "Link di attivazione non valido." };
       }
 
-      const match = accounts.find(
-        (account) => account.activationToken?.toLowerCase() === cleaned,
-      );
+      const hashed = await hashActivationToken(cleaned);
+      const match = accounts.find((account) => {
+        const stored = account.activationToken?.toLowerCase() ?? "";
+        if (!stored) return false;
+        return stored === hashed || stored === cleaned;
+      });
       if (!match) {
         return {
           ok: false,
@@ -2158,7 +2166,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   );
 
   const issueActivationToken = useCallback(
-    (accountId?: string) => {
+    async (accountId?: string) => {
       const targetId = accountId ?? currentUserId;
       if (!targetId || targetId === GUEST_USER.id) {
         return { ok: false as const, error: "Nessun account da attivare." };
@@ -2173,13 +2181,14 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       }
 
       const activationToken = createActivationToken();
+      const activationTokenHash = await hashActivationToken(activationToken);
       setAccounts((prev) =>
         prev.map((account) =>
           account.id === targetId
             ? normalizeAccount({
                 ...account,
                 emailVerified: false,
-                activationToken,
+                activationToken: activationTokenHash,
                 activationTokenExpiresAt: getActivationExpiryIso(),
               })
             : account,

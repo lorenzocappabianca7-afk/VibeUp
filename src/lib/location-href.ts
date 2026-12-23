@@ -33,7 +33,7 @@ export function buildLocationHref(
   if (dateFrom) params.set("dateFrom", dateFrom);
   if (dateTo) params.set("dateTo", dateTo);
 
-  return `/location/${locationId}?${params.toString()}`;
+  return `/location/${encodeURIComponent(locationId)}?${params.toString()}`;
 }
 
 export function buildLocationQuoteShareHref(

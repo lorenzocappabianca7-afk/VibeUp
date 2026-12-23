@@ -1,8 +1,8 @@
-import { EventDashboardView } from "@/components/events/event-dashboard-view";
+import { PlatformEventParty } from "@/components/events/platform-event-party";
 import { isDemoModeServer } from "@/lib/demo/mode.server";
 import { getEventById } from "@/lib/mock/events";
 import { pageMetadata, STATIC_PAGE_METADATA } from "@/lib/seo";
-import { APP_SHELL_WIDTH_CLASS, cn } from "@/lib/utils";
+import { PLATFORM_SHELL_WIDTH_CLASS, cn } from "@/lib/utils";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
@@ -33,20 +33,10 @@ export default async function EventPage({ params }: EventPageProps) {
     redirect("/demo?tab=events");
   }
   const { id } = await params;
-  const event = getEventById(id) ?? null;
 
   return (
-    <div
-      className={cn(
-        "mx-auto min-h-dvh bg-background pt-6 shadow-none sm:shadow-[0_0_60px_-15px_rgba(15,15,17,0.12)] lg:pt-8",
-        APP_SHELL_WIDTH_CLASS,
-      )}
-      style={{
-        paddingLeft: "max(1rem, env(safe-area-inset-left, 0px))",
-        paddingRight: "max(1rem, env(safe-area-inset-right, 0px))",
-      }}
-    >
-      <EventDashboardView eventId={id} initialEvent={event} />
+    <div className={cn("mx-auto min-h-dvh bg-platform-bg", PLATFORM_SHELL_WIDTH_CLASS)}>
+      <PlatformEventParty eventId={id} />
     </div>
   );
 }

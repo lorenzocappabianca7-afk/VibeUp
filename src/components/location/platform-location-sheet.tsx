@@ -288,6 +288,25 @@ export function PlatformLocationSheet({
           status: "confirmed",
           amountPaid: price,
         },
+        ...wanted.map((id) => ({
+          id: `want-${id}`,
+          category:
+            id === "photographer"
+              ? ("photographer" as const)
+              : id === "bakery"
+                ? ("bakery" as const)
+                : id === "security"
+                  ? ("security" as const)
+                  : id === "catering"
+                    ? ("catering" as const)
+                    : id === "decorations"
+                      ? ("decorations" as const)
+                      : ("dj" as const),
+          name: included.has(id) ? "Incluso nella location" : "Da scegliere",
+          providerName: included.has(id) ? location.name : "Da scegliere",
+          status: included.has(id) ? ("confirmed" as const) : ("pending" as const),
+          amountPaid: 0,
+        })),
       ],
       totalCost: price,
       depositAmount: calculateLocationDeposit(price),

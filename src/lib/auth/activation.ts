@@ -1,6 +1,6 @@
 import { getSiteUrl } from "@/lib/site";
 
-export const ACTIVATION_TOKEN_TTL_MS = 48 * 60 * 60 * 1000;
+export const ACTIVATION_TOKEN_TTL_MS = 30 * 60 * 1000;
 
 export function createActivationToken() {
   const bytes = new Uint8Array(32);

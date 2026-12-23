@@ -70,7 +70,7 @@ function buildActivationEmailHtml(input: ActivationEmailInput) {
                   ${escapeHtml(input.activateUrl)}
                 </p>
                 <p style="margin:0;font-size:12px;line-height:1.5;color:rgba(15,15,17,0.45);">
-                  Il link scade tra circa un’ora. Se non hai creato tu questo account, puoi ignorare questa email.
+                  Il link scade tra 30 minuti e si usa una sola volta. Se non hai creato tu questo account, puoi ignorare questa email.
                 </p>
               </td>
             </tr>
@@ -101,7 +101,7 @@ Grazie per aver creato il tuo account VibeUp.
 Conferma il tuo indirizzo email per attivare l'account:
 ${input.activateUrl}
 
-Il link scade tra circa un’ora. Se non hai creato tu questo account, ignora questa email.
+Il link scade tra 30 minuti e si usa una sola volta. Se non hai creato tu questo account, ignora questa email.
 
 A presto,
 Il team VibeUp

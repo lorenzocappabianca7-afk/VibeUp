@@ -19,7 +19,12 @@ export function readPendingAvailabilityDraft(): PendingAvailabilityDraft | null 
     if (!raw) return null;
     const parsed = JSON.parse(raw) as Partial<PendingAvailabilityDraft>;
     if (!parsed || typeof parsed !== "object") return null;
-    if (typeof parsed.locationId !== "string" || !parsed.locationId) return null;
+    if (
+      typeof parsed.locationId !== "string" ||
+      !/^[A-Za-z0-9_-]{1,80}$/.test(parsed.locationId)
+    ) {
+      return null;
+    }
     const savedAt = Number(parsed.savedAt);
     if (!Number.isFinite(savedAt) || Date.now() - savedAt > MAX_AGE_MS) {
       window.localStorage.removeItem(PENDING_AVAILABILITY_KEY);
@@ -47,12 +52,30 @@ export function readPendingAvailabilityDraft(): PendingAvailabilityDraft | null 
   }
 }
 
+function sanitizeTime(value: string, fallback: string) {
+  return /^\d{2}:\d{2}$/.test(value) ? value : fallback;
+}
+
+function sanitizeDate(value: string) {
+  return /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : "";
+}
+
 export function writePendingAvailabilityDraft(
   draft: Omit<PendingAvailabilityDraft, "savedAt">,
 ) {
   if (typeof window === "undefined") return;
+  if (!/^[A-Za-z0-9_-]{1,80}$/.test(draft.locationId)) return;
+  const guestCount = Number(draft.guestCount);
   const payload: PendingAvailabilityDraft = {
-    ...draft,
+    locationId: draft.locationId,
+    date: sanitizeDate(draft.date),
+    startTime: sanitizeTime(draft.startTime, "21:00"),
+    endTime: sanitizeTime(draft.endTime, "02:00"),
+    guestCount:
+      Number.isFinite(guestCount) && guestCount >= 1
+        ? Math.min(Math.round(guestCount), 500)
+        : 10,
+    autoSend: draft.autoSend === true,
     savedAt: Date.now(),
   };
   window.localStorage.setItem(PENDING_AVAILABILITY_KEY, JSON.stringify(payload));
