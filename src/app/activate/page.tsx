@@ -1,13 +1,16 @@
 "use client";
 
 import { useAppState } from "@/context/app-state-context";
+import { buildLocationHref } from "@/lib/location-href";
+import { readPendingAvailabilityDraft } from "@/lib/pending-availability-draft";
 import { CheckCircle2, LoaderCircle, XCircle } from "lucide-react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef, useState } from "react";
 
 function ActivateAccountContent() {
   const { activateAccountWithToken, isStorageHydrated } = useAppState();
+  const router = useRouter();
   const searchParams = useSearchParams();
   const token = searchParams.get("token")?.trim() ?? "";
   const [status, setStatus] = useState<"pending" | "ok" | "error">("pending");
@@ -38,8 +41,18 @@ function ActivateAccountContent() {
 
       setStatus("ok");
       setMessage("Account attivato. Grazie per aver confermato la tua email.");
+      const pending = readPendingAvailabilityDraft();
+      if (pending?.locationId) {
+        router.replace(
+          `${buildLocationHref(pending.locationId, {
+            guestCount: pending.guestCount,
+            dates: pending.date ? [pending.date] : [],
+            dateFrom: pending.date || null,
+          })}&resume=1`,
+        );
+      }
     });
-  }, [activateAccountWithToken, isStorageHydrated, token]);
+  }, [activateAccountWithToken, isStorageHydrated, router, token]);
 
   return (
     <div className="mx-auto flex min-h-[70dvh] w-full max-w-md flex-col items-center justify-center px-4 py-12 text-center">

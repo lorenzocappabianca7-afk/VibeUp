@@ -41,6 +41,9 @@ export async function POST(request: NextRequest) {
     /[^a-f0-9]/gi,
     "",
   );
+  const nextRaw = sanitizePlainText(String(payload.next ?? ""), 400);
+  const nextPath =
+    nextRaw.startsWith("/") && !nextRaw.startsWith("//") ? nextRaw : "";
 
   if (!email || !email.includes("@")) {
     return NextResponse.json({ error: "Email non valida." }, { status: 400 });
@@ -62,7 +65,14 @@ export async function POST(request: NextRequest) {
       activateUrl = buildActivationUrl(token);
     } else if (isSupabaseConfigured()) {
       const admin = getSupabaseAdmin();
-      const redirectTo = `${getSiteUrl()}/auth/callback`;
+      const host = request.nextUrl.hostname;
+      const origin =
+        host === "localhost" || host === "127.0.0.1"
+          ? request.nextUrl.origin
+          : getSiteUrl();
+      const redirectTo = nextPath
+        ? `${origin}/auth/callback?next=${encodeURIComponent(nextPath)}`
+        : `${origin}/auth/callback`;
       const { data, error } = await admin.auth.admin.generateLink({
         type: "magiclink",
         email,

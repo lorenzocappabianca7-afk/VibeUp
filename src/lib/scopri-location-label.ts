@@ -9,7 +9,7 @@ const OUTDOOR_TRAITS = [
   "Veranda",
 ] as const;
 
-function outdoorLabel(location: Location): string | null {
+export function outdoorLabel(location: Location): string | null {
   const traits = location.characteristics ?? [];
   const hit = OUTDOOR_TRAITS.find((trait) => traits.includes(trait));
   if (hit) return hit;
@@ -21,7 +21,7 @@ function outdoorLabel(location: Location): string | null {
   return null;
 }
 
-function hoursLabel(location: Location): string | null {
+export function hoursLabel(location: Location): string | null {
   const blob = location.includedServices.join(" · ");
   const closing = blob.match(/chiusura alle\s+(\d{1,2}[:.]\d{2})/i);
   if (closing) return closing[1].replace(".", ":");

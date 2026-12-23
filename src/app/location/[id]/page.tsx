@@ -20,6 +20,7 @@ interface LocationPageProps {
     drinks?: string;
     services?: string;
     title?: string;
+    resume?: string;
   }>;
 }
 

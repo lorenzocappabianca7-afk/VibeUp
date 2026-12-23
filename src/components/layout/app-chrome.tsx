@@ -27,12 +27,17 @@ function shouldHideBottomNav(pathname: string) {
     pathname.startsWith("/admin") ||
     pathname.startsWith("/demo/book") ||
     pathname.startsWith("/demo/rating") ||
+    pathname.startsWith("/location") ||
     pathname.startsWith("/r/")
   );
 }
 
 function shouldHideFooter(pathname: string) {
-  return pathname.startsWith("/admin/demo") || pathname.startsWith("/admin/iscrizioni");
+  return (
+    pathname.startsWith("/admin/demo") ||
+    pathname.startsWith("/admin/iscrizioni") ||
+    pathname.startsWith("/location")
+  );
 }
 
 function AppChromeNav() {

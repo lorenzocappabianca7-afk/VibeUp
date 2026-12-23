@@ -1,9 +1,9 @@
 "use client";
 
-import { LocationDetailView } from "@/components/location/location-detail-view";
+import { PlatformLocationSheet } from "@/components/location/platform-location-sheet";
 import { useAppState } from "@/context/app-state-context";
 import { getLocationById } from "@/lib/location";
-import { APP_SHELL_WIDTH_CLASS, cn } from "@/lib/utils";
+import { PLATFORM_SHELL_WIDTH_CLASS, cn } from "@/lib/utils";
 import type { ManagedLocationListing } from "@/types/admin";
 import { isManagedListingLive } from "@/types/admin";
 import type { Location } from "@/types/location";
@@ -24,6 +24,7 @@ interface LocationPageClientProps {
     drinks?: string;
     services?: string;
     title?: string;
+    resume?: string;
   };
 }
 
@@ -44,16 +45,12 @@ export function LocationPageClient({
 
   if (!location) {
     return (
-    <div
-      className={cn(
-        "mx-auto min-h-dvh bg-background pt-8",
-        APP_SHELL_WIDTH_CLASS,
-      )}
-      style={{
-        paddingLeft: "max(1rem, env(safe-area-inset-left, 0px))",
-        paddingRight: "max(1rem, env(safe-area-inset-right, 0px))",
-      }}
-    >
+      <div
+        className={cn(
+          "mx-auto min-h-dvh bg-background px-4 pt-8",
+          PLATFORM_SHELL_WIDTH_CLASS,
+        )}
+      >
         <div className="rounded-2xl border border-primary-black/10 p-6 text-center">
           <h1 className="text-xl font-bold text-primary-black">
             Location non trovata
@@ -62,10 +59,10 @@ export function LocationPageClient({
             Questa pubblicazione non e&apos; disponibile o non e&apos; stata ancora pubblicata.
           </p>
           <HomeTabLink
-            tab="explore"
+            tab="home"
             className="mt-4 inline-flex rounded-2xl bg-brand-teal px-5 py-3 text-sm font-bold text-ink-inverse"
           >
-            Torna a Esplora
+            Torna a Scopri
           </HomeTabLink>
         </div>
       </div>
@@ -73,17 +70,8 @@ export function LocationPageClient({
   }
 
   return (
-    <div
-      className={cn(
-        "mx-auto min-h-dvh bg-background pt-6 shadow-none sm:shadow-[0_0_60px_-15px_rgba(15,15,17,0.12)] lg:pt-8",
-        APP_SHELL_WIDTH_CLASS,
-      )}
-      style={{
-        paddingLeft: "max(1rem, env(safe-area-inset-left, 0px))",
-        paddingRight: "max(1rem, env(safe-area-inset-right, 0px))",
-      }}
-    >
-      <LocationDetailView
+    <div className={cn("mx-auto min-h-dvh bg-platform-bg", PLATFORM_SHELL_WIDTH_CLASS)}>
+      <PlatformLocationSheet
         location={location}
         initialQuoteContext={initialQuoteContext}
       />
