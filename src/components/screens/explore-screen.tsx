@@ -488,15 +488,7 @@ export function ExploreScreen({
   }
 
   function handleToggleCompareLocation(id: string) {
-    if (isDemoMode || compareLocationIds.includes(id)) {
-      toggleCompareLocation(id);
-      return;
-    }
-
-    requireAccount(
-      () => toggleCompareLocation(id),
-      "Per aggiungere un locale al confronto crea un account.",
-    );
+    toggleCompareLocation(id);
   }
   const eventContext = eventId ? getEvent(eventId) ?? null : null;
   const [view, setView] = useState<ExploreView>("list");

@@ -1,8 +1,9 @@
 "use client";
 
 import { HomeScreen } from "@/components/screens/home-screen";
+import { useDemoMode } from "@/context/demo-mode-context";
 import { useTabNavigation } from "@/context/tab-navigation-context";
-import { APP_SHELL_WIDTH_CLASS, cn } from "@/lib/utils";
+import { APP_SHELL_WIDTH_CLASS, cn, PLATFORM_SHELL_WIDTH_CLASS } from "@/lib/utils";
 import type { TabId } from "@/types/navigation";
 import dynamic from "next/dynamic";
 import { useState } from "react";
@@ -55,16 +56,18 @@ function TabPanel({
   tab,
   activeTab,
   visited,
+  active,
   children,
 }: {
   tab: TabId;
   activeTab: TabId;
   visited: boolean;
+  active?: boolean;
   children: React.ReactNode;
 }) {
   if (!visited) return null;
 
-  const isActive = activeTab === tab;
+  const isActive = active ?? activeTab === tab;
 
   return (
     <div
@@ -81,6 +84,9 @@ function TabPanel({
 
 export function MobileShell() {
   const { activeTab, setTab, isBusinessUser } = useTabNavigation();
+  const { isDemoMode } = useDemoMode();
+  const platformHomeActive =
+    !isDemoMode && (activeTab === "home" || activeTab === "explore");
   const [visitedTabs, setVisitedTabs] = useState<Set<TabId>>(
     () =>
       new Set<TabId>(
@@ -103,7 +109,8 @@ export function MobileShell() {
     <div
       className={cn(
         "relative mx-auto box-border min-h-dvh overflow-x-clip bg-background shadow-none sm:shadow-[0_0_60px_-15px_rgba(0,0,0,0.55)]",
-        APP_SHELL_WIDTH_CLASS,
+        isDemoMode ? APP_SHELL_WIDTH_CLASS : PLATFORM_SHELL_WIDTH_CLASS,
+        !isDemoMode && "lg:ml-56 lg:mr-8 lg:max-w-6xl",
       )}
       style={{ backgroundColor: "#0F1115" }}
     >
@@ -155,6 +162,7 @@ export function MobileShell() {
             </>
           ) : (
             <>
+              {isDemoMode ? (
               <TabPanel
                 tab="explore"
                 activeTab={activeTab}
@@ -162,10 +170,15 @@ export function MobileShell() {
               >
                 <ExploreScreen />
               </TabPanel>
+              ) : null}
               <TabPanel
                 tab="home"
                 activeTab={activeTab}
-                visited={visitedTabs.has("home")}
+                visited={
+                  visitedTabs.has("home") ||
+                  (!isDemoMode && visitedTabs.has("explore"))
+                }
+                active={isDemoMode ? undefined : platformHomeActive}
               >
                 <HomeScreen />
               </TabPanel>

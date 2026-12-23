@@ -10,6 +10,10 @@ export function cn(...classes: (string | undefined | false | null)[]): string {
 export const APP_SHELL_WIDTH_CLASS =
   "w-full min-w-0 max-w-full overflow-x-clip sm:max-w-lg md:max-w-2xl lg:max-w-6xl";
 
+/** Real platform shell: full width on phones, capped multi-column layout on desktop. */
+export const PLATFORM_SHELL_WIDTH_CLASS =
+  "w-full min-w-0 max-w-full overflow-x-clip lg:max-w-6xl";
+
 export const MODAL_SAFE_BOTTOM_STYLE = {
   paddingBottom: "calc(1.25rem + env(safe-area-inset-bottom, 0px))",
 } as const;

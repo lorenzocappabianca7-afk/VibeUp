@@ -74,8 +74,8 @@ export function PlatformBottomNav({
 
   return (
     <PlatformStickyBar>
-      <nav aria-label={t("Navigazione principale")} data-app-nav="">
-        <ul className="flex items-stretch justify-around rounded-[22px] border border-platform-border bg-platform-surface-2 px-1 py-1">
+      <nav aria-label={t("Navigazione principale")} data-app-nav="" className="lg:flex lg:h-full lg:w-full lg:flex-col">
+        <ul className="flex items-stretch justify-around rounded-[22px] border border-platform-border bg-platform-surface-2 px-1 py-1 lg:h-auto lg:flex-col lg:justify-start lg:gap-1 lg:rounded-[22px] lg:p-2">
           {tabs.map((tab) => {
             const isActive = isTabActive(tab.id, activeTab, variant);
             const Icon =
@@ -91,7 +91,7 @@ export function PlatformBottomNav({
                 hasUnreadProfileComms);
 
             return (
-              <li key={tab.id} className="flex-1">
+              <li key={tab.id} className="flex-1 lg:flex-none">
                 <button
                   type="button"
                   onClick={() => onTabChange(tab.id)}
@@ -105,7 +105,7 @@ export function PlatformBottomNav({
                       : t(tab.label)
                   }
                   className={cn(
-                    "flex h-[52px] w-full min-w-0 flex-col items-center justify-center gap-0.5 rounded-[18px] px-0.5 text-[11px] transition-colors",
+                    "flex h-[52px] w-full min-w-0 flex-col items-center justify-center gap-0.5 rounded-[18px] px-0.5 text-[11px] transition-colors lg:h-12 lg:flex-row lg:justify-start lg:gap-3 lg:px-3 lg:text-[14px]",
                     isActive
                       ? "bg-platform-divider font-semibold text-platform-text"
                       : "font-medium text-platform-text-tertiary",

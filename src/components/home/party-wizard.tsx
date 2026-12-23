@@ -97,14 +97,15 @@ export function PartyWizard({ open, onClose, startStep = null }: PartyWizardProp
 
   useBodyScrollLock(open);
 
-  const steps = isDemoMode ? DEMO_STEPS : STEPS;
+  const demoPartyFlow = true;
+  const steps = DEMO_STEPS;
 
   if (open !== wasOpen) {
     setWasOpen(open);
     if (open) {
       setStepError(null);
       const opened = normalizePartyCriteria(savedCriteria);
-      if (isDemoMode) {
+      if (demoPartyFlow) {
         setCriteria(opened);
       } else {
         const band = partyBudgetBand(opened.budgetMin, opened.budgetMax);
@@ -146,7 +147,7 @@ export function PartyWizard({ open, onClose, startStep = null }: PartyWizardProp
       const committed = guestsRef.current?.commit();
       nextGuests = committed === undefined ? criteria.guestCount : committed;
       if (
-        isDemoMode &&
+        demoPartyFlow &&
         (nextGuests == null ||
           nextGuests < EXPLORE_GUEST_MIN ||
           nextGuests > EXPLORE_GUEST_MAX)
@@ -156,7 +157,7 @@ export function PartyWizard({ open, onClose, startStep = null }: PartyWizardProp
       }
     }
 
-    if (step === "budget" && isDemoMode && criteria.budgetBands.length === 0) {
+    if (step === "budget" && demoPartyFlow && criteria.budgetBands.length === 0) {
       setStepError("Scegli almeno una fascia.");
       return;
     }
@@ -167,7 +168,7 @@ export function PartyWizard({ open, onClose, startStep = null }: PartyWizardProp
         return;
       }
       if (
-        isDemoMode &&
+        demoPartyFlow &&
         (criteria.guestCount == null ||
           criteria.guestCount < EXPLORE_GUEST_MIN ||
           criteria.guestCount > EXPLORE_GUEST_MAX)
@@ -178,7 +179,7 @@ export function PartyWizard({ open, onClose, startStep = null }: PartyWizardProp
       const finalized = normalizePartyCriteria({
         ...criteria,
         guestCount: criteria.guestCount ?? EXPLORE_GUEST_MIN,
-        ...(isDemoMode
+        ...(demoPartyFlow
           ? { drinkMode: "none" as const, freeText: "" }
           : criteria.budgetBands.length === 0
             ? { budgetBands: ["1000-2000"], budgetMin: 1000, budgetMax: 2000 }
@@ -186,7 +187,7 @@ export function PartyWizard({ open, onClose, startStep = null }: PartyWizardProp
       });
       applyCriteria(finalized);
       onClose();
-      setTab("explore");
+      setTab(isDemoMode ? "explore" : "home");
       setStepIndex(0);
       setStepError(null);
       return;
@@ -240,25 +241,25 @@ export function PartyWizard({ open, onClose, startStep = null }: PartyWizardProp
                 id="party-wizard-title"
                 className={cn(
                   "mt-1 break-words leading-tight text-primary-black",
-                  step === "services" && isDemoMode
+                  step === "services" && demoPartyFlow
                     ? "font-[family-name:var(--font-brand)] text-[25px] font-extrabold leading-snug"
                     : "text-[1.45rem] font-bold leading-snug sm:text-[1.65rem]",
                 )}
               >
-                {step === "services" && isDemoMode
+                {step === "services" && demoPartyFlow
                   ? t("Cosa vuoi già incluso nel prezzo?")
-                  : step === "budget" && isDemoMode
+                  : step === "budget" && demoPartyFlow
                     ? t("Quanto vuoi spendere per la location?")
-                    : t(STEP_QUESTIONS[step])}
+                    : t(STEP_QUESTIONS[step as keyof typeof STEP_QUESTIONS])}
               </h2>
               {step === "budget" ? (
                 <p className="mt-1 break-words text-sm leading-snug text-primary-black/55">
                   {isDemoMode
                     ? t("Sala, drink e i servizi inclusi dal locale. Puoi scegliere più fasce.")
-                    : t("Sala e drink inclusi. Tocca una fascia.")}
+                    : t("Sala e drink inclusi. Puoi scegliere più fasce.")}
                 </p>
               ) : null}
-              {step === "services" && isDemoMode ? (
+              {step === "services" && demoPartyFlow ? (
                 <p className="mt-1 text-[14px] leading-snug text-[#A1A3AB]">
                   {t("Ti mostriamo prima le location che lo comprendono. Quello che manca lo aggiungi a parte con VibeUp.")}
                 </p>
@@ -300,23 +301,20 @@ export function PartyWizard({ open, onClose, startStep = null }: PartyWizardProp
                 criteria={criteria}
                 onChange={patch}
                 stepperRef={guestsRef}
-                demo={isDemoMode}
-                error={isDemoMode ? stepError : null}
+                demo={demoPartyFlow}
+                error={demoPartyFlow ? stepError : null}
               />
             ) : null}
             {step === "budget" ? (
               <BudgetStep
                 criteria={criteria}
                 onChange={patch}
-                demo={isDemoMode}
-                error={isDemoMode ? stepError : null}
+                demo={demoPartyFlow}
+                error={demoPartyFlow ? stepError : null}
               />
             ) : null}
-            {step === "drinks" ? (
-              <DrinksStep criteria={criteria} onChange={patch} />
-            ) : null}
             {step === "services" ? (
-              <ServicesStep criteria={criteria} onChange={patch} demo={isDemoMode} />
+              <ServicesStep criteria={criteria} onChange={patch} demo={demoPartyFlow} />
             ) : null}
           </div>
         </div>
@@ -329,7 +327,7 @@ export function PartyWizard({ open, onClose, startStep = null }: PartyWizardProp
         >
           {stepError &&
           !(
-            isDemoMode &&
+            demoPartyFlow &&
             (step === "guests" || step === "budget")
           ) ? (
             <p className="mb-2 text-xs font-semibold text-brand-pink">
@@ -337,7 +335,7 @@ export function PartyWizard({ open, onClose, startStep = null }: PartyWizardProp
             </p>
           ) : null}
           <div className="flex gap-3">
-            {isDemoMode ? (
+            {demoPartyFlow ? (
               <button
                 type="button"
                 onClick={back}
@@ -364,7 +362,7 @@ export function PartyWizard({ open, onClose, startStep = null }: PartyWizardProp
               {t("Indietro")}
             </Button>
             )}
-            {isDemoMode && isLast ? (
+            {demoPartyFlow && isLast ? (
               <button
                 type="button"
                 onClick={next}
@@ -372,7 +370,7 @@ export function PartyWizard({ open, onClose, startStep = null }: PartyWizardProp
               >
                 {t("Vedi le location →")}
               </button>
-            ) : !isDemoMode && step === "services" && criteria.partyServices.length === 0 ? (
+            ) : !demoPartyFlow && step === "services" && criteria.partyServices.length === 0 ? (
               <button
                 type="button"
                 onClick={next}
@@ -390,7 +388,7 @@ export function PartyWizard({ open, onClose, startStep = null }: PartyWizardProp
                 type="button"
                 onClick={next}
                 className={cn(
-                  isDemoMode
+                  demoPartyFlow
                     ? DEMO_PRIMARY_BUTTON
                     : "rounded-2xl bg-brand-pink font-bold text-[#0F1115] disabled:opacity-40",
                   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-background",
@@ -399,7 +397,7 @@ export function PartyWizard({ open, onClose, startStep = null }: PartyWizardProp
                     : "h-[52px] flex-[1.7] text-base",
                 )}
               >
-                {isDemoMode
+                {demoPartyFlow
                   ? t("Avanti")
                   : step === "services"
                     ? t("Continua")

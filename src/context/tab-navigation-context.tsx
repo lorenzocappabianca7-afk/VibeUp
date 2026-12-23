@@ -242,9 +242,10 @@ export function TabNavigationProvider({ children }: { children: ReactNode }) {
     params.delete("from");
     const query = params.toString();
     replaceHomeHref(`${window.location.pathname}${query ? `?${query}` : ""}`);
-    setPinnedTab("explore");
-    setTabParam("explore");
-  }, []);
+    const returnTab = isDemoMode ? "explore" : "home";
+    setPinnedTab(returnTab);
+    setTabParam(returnTab);
+  }, [isDemoMode]);
 
   useEffect(() => {
     router.prefetch("/");

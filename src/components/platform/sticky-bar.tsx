@@ -1,4 +1,4 @@
-import { cn, APP_SHELL_WIDTH_CLASS } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 import type { ReactNode } from "react";
 
 interface PlatformStickyBarProps {
@@ -13,8 +13,7 @@ export function PlatformStickyBar({
   return (
     <div
       className={cn(
-        "fixed inset-x-0 bottom-0 z-50 mx-auto box-border w-full max-w-full px-3 pt-2",
-        APP_SHELL_WIDTH_CLASS,
+        "fixed inset-x-0 bottom-0 z-50 mx-auto box-border w-full max-w-full px-3 pt-2 lg:inset-y-0 lg:left-0 lg:right-auto lg:mx-0 lg:flex lg:w-56 lg:max-w-none lg:items-stretch lg:px-3 lg:pt-6",
         className,
       )}
       style={{

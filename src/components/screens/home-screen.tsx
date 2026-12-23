@@ -5,6 +5,7 @@ import { DjCard } from "@/components/explore/dj-card";
 import { LocationCard } from "@/components/explore/location-card";
 import { DemoHomeLockedDim } from "@/components/demo/demo-confy-guide";
 import { DemoHomeCreateWrap } from "@/components/demo/demo-home-tip";
+import { ScopriScreen } from "@/components/screens/scopri-screen";
 import { HorizontalTouchScroll } from "@/components/ui/horizontal-touch-scroll";
 import { queueExploreCategory } from "@/lib/explore-category-queue";
 import { useAppState } from "@/context/app-state-context";
@@ -83,6 +84,12 @@ function buildDjHrefFromCriteria(djId: string, criteria: PartyCriteria): string 
 }
 
 export function HomeScreen() {
+  const { isDemoMode } = useDemoMode();
+  if (!isDemoMode) return <ScopriScreen />;
+  return <DemoHomeScreen />;
+}
+
+function DemoHomeScreen() {
   const { t } = useLocale();
   const { criteria, servicesStepRequest } = usePartyCriteria();
   const { isDemoMode, dismissHomeTip } = useDemoMode();
