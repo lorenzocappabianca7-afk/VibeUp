@@ -30,6 +30,8 @@ const SERVICE_PRIVS = {
   real_interest_requests: ["SELECT", "INSERT", "UPDATE", "DELETE"],
   provider_calendars: ["SELECT", "INSERT", "UPDATE", "DELETE"],
   provider_calendar_reservations: ["SELECT", "INSERT", "UPDATE", "DELETE"],
+  listing_blocked_dates: ["SELECT", "INSERT", "UPDATE", "DELETE"],
+  listing_calendar_feeds: ["SELECT", "INSERT", "UPDATE", "DELETE"],
   consent_log: ["SELECT", "INSERT", "DELETE"],
   waitlist_anonymous_referrals: ["SELECT", "INSERT"],
   waitlist_contest_exclusions: ["SELECT", "INSERT"],
