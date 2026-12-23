@@ -205,6 +205,8 @@ alter table public.provider_calendar_reservations enable row level security;
 
 revoke all on table public.provider_calendars from anon, authenticated, public;
 revoke all on table public.provider_calendar_reservations from anon, authenticated, public;
+grant select, insert, update, delete on table public.provider_calendars to service_role;
+grant select, insert, update, delete on table public.provider_calendar_reservations to service_role;
 
 revoke all on function public.upsert_provider_calendar(
   text,
@@ -223,3 +225,20 @@ revoke all on function public.upsert_provider_calendar(
 ) from public, anon, authenticated;
 
 revoke all on function public.get_provider_calendar(text, text) from public, anon, authenticated;
+
+grant execute on function public.upsert_provider_calendar(
+  text,
+  calendar_provider_role,
+  text,
+  provider_calendar_type,
+  text,
+  text,
+  text,
+  text,
+  text,
+  text,
+  text,
+  timestamptz,
+  text
+) to service_role;
+grant execute on function public.get_provider_calendar(text, text) to service_role;

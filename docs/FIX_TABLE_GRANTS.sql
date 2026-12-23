@@ -36,6 +36,22 @@ do $$ begin
   end if;
 end $$;
 
+-- Calendar tokens and reservations: service_role only
+do $$ begin
+  if to_regclass('public.provider_calendars') is not null then
+    execute 'grant select, insert, update, delete on table public.provider_calendars to service_role';
+    execute 'grant select, insert, update, delete on table public.provider_calendar_reservations to service_role';
+  end if;
+  if exists (
+    select 1 from pg_proc p
+    join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'public' and p.proname = 'upsert_provider_calendar'
+  ) then
+    execute 'grant execute on function public.upsert_provider_calendar(text, calendar_provider_role, text, provider_calendar_type, text, text, text, text, text, text, text, timestamptz, text) to service_role';
+    execute 'grant execute on function public.get_provider_calendar(text, text) to service_role';
+  end if;
+end $$;
+
 -- Demo (isolated from profiles / bookings; service_role only)
 do $$ begin
   if to_regclass('public.demo_submissions') is not null then

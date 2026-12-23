@@ -7,6 +7,9 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
+    "db:setup-dev": "node scripts/db-setup-dev.mjs",
+    "db:seed-dev": "node scripts/db-seed-dev.mjs",
+    "db:check-prod": "node scripts/db-check-prod.mjs",
     "locale:check": "node --experimental-strip-types --import ./scripts/register-locale-loader.mjs scripts/check-locale-parity.ts"
   },
   "dependencies": {
