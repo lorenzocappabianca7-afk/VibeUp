@@ -3,6 +3,7 @@
 import { SettingsShell } from "@/components/profile/settings/settings-shell";
 import { SafeImage } from "@/components/ui/safe-image";
 import { useAppState } from "@/context/app-state-context";
+import { useDemoMode } from "@/context/demo-mode-context";
 import { usePartyCriteria } from "@/context/party-criteria-context";
 import { MOCK_LOCATIONS } from "@/lib/mock/locations";
 import { buildLocationHrefFromCriteria } from "@/lib/location-href";
@@ -19,7 +20,8 @@ import { SoftNavLink } from "@/components/navigation/soft-nav-link";
 import { getFilteredLocationPricePresentation } from "@/lib/location-preview-price";
 import { formatCurrency } from "@/lib/utils";
 import { Briefcase, Heart, MapPin, X } from "lucide-react";
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
+import type { Location } from "@/types/location";
 
 interface FavoritesSettingsPanelProps {
   onBack: () => void;
@@ -34,6 +36,32 @@ export function FavoritesSettingsPanel({ onBack }: FavoritesSettingsPanelProps) 
     removeFavoriteService,
   } = useAppState();
   const { criteria } = usePartyCriteria();
+  const { isDemoMode } = useDemoMode();
+  const [catalogLocations, setCatalogLocations] = useState<Location[]>([]);
+  const [catalogServices, setCatalogServices] = useState<ServiceProvider[]>([]);
+
+  useEffect(() => {
+    if (isDemoMode) return;
+    let cancelled = false;
+    void fetch("/api/catalog/listings")
+      .then(async (response) => {
+        if (!response.ok) return;
+        const payload = (await response.json()) as {
+          locations?: Location[];
+          services?: ServiceProvider[];
+        };
+        if (!cancelled && Array.isArray(payload.locations)) {
+          setCatalogLocations(payload.locations);
+        }
+        if (!cancelled && Array.isArray(payload.services)) {
+          setCatalogServices(payload.services);
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [isDemoMode]);
 
   const favoriteLocations = useMemo(() => {
     const managedLocations = managedListings
@@ -44,10 +72,10 @@ export function FavoritesSettingsPanel({ onBack }: FavoritesSettingsPanelProps) 
       .map((listing) => listing.location);
     const allLocations = Array.from(
       new Map(
-        [...managedLocations, ...MOCK_LOCATIONS].map((location) => [
-          location.id,
-          location,
-        ]),
+        (isDemoMode
+          ? [...managedLocations, ...MOCK_LOCATIONS]
+          : catalogLocations
+        ).map((location) => [location.id, location]),
       ).values(),
     );
 
@@ -56,7 +84,7 @@ export function FavoritesSettingsPanel({ onBack }: FavoritesSettingsPanelProps) 
       .filter((location): location is NonNullable<typeof location> =>
         Boolean(location),
       );
-  }, [favoriteLocationIds, managedListings]);
+  }, [catalogLocations, favoriteLocationIds, isDemoMode, managedListings]);
 
   const favoriteServices = useMemo(() => {
     const managedServices: ServiceProvider[] = managedListings
@@ -77,17 +105,17 @@ export function FavoritesSettingsPanel({ onBack }: FavoritesSettingsPanelProps) 
       }));
     const allServices = Array.from(
       new Map(
-        [...managedServices, ...SERVICE_PROVIDERS].map((service) => [
-          service.id,
-          service,
-        ]),
+        (isDemoMode
+          ? [...managedServices, ...SERVICE_PROVIDERS]
+          : catalogServices
+        ).map((service) => [service.id, service]),
       ).values(),
     );
 
     return favoriteServiceIds
       .map((id) => allServices.find((service) => service.id === id))
       .filter((service): service is ServiceProvider => Boolean(service));
-  }, [favoriteServiceIds, managedListings]);
+  }, [catalogServices, favoriteServiceIds, isDemoMode, managedListings]);
 
   return (
     <SettingsShell

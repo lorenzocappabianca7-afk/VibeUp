@@ -10,9 +10,15 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { writeDemoLanguage, type DemoLanguage } from "@/lib/demo/language";
+import {
+  readDemoLanguage,
+  writeDemoLanguage,
+  type DemoLanguage,
+} from "@/lib/demo/language";
 import { writeLocaleChoice } from "@/lib/locale/cookies";
 import { translate } from "@/lib/locale/translate";
+import { isPlatformItalianOnlyPath } from "@/lib/platform-locale";
+import { usePathname } from "next/navigation";
 
 interface LocaleContextValue {
   locale: DemoLanguage;
@@ -31,31 +37,48 @@ export function LocaleProvider({
   locale: DemoLanguage;
   children: ReactNode;
 }) {
-  const [locale, setLocaleState] = useState(initialLocale);
+  const pathname = usePathname();
+  const platformItalian = isPlatformItalianOnlyPath(pathname);
+  const [locale, setLocaleState] = useState(
+    platformItalian ? "it" : initialLocale,
+  );
   const [fromServer, setFromServer] = useState(initialLocale);
   const saveQueue = useRef(Promise.resolve());
   if (initialLocale !== fromServer) {
     setFromServer(initialLocale);
-    setLocaleState(initialLocale);
+    setLocaleState(platformItalian ? "it" : initialLocale);
   }
 
   useLayoutEffect(() => {
-    window.__vibeupDemoLang = locale;
-    document.documentElement.lang = locale;
-    document.documentElement.dataset.vibeupLang = locale;
+    if (platformItalian) {
+      setLocaleState("it");
+      return;
+    }
+    setLocaleState(readDemoLanguage());
+  }, [platformItalian]);
+
+  useLayoutEffect(() => {
+    const active = platformItalian ? "it" : locale;
+    window.__vibeupDemoLang = active;
+    document.documentElement.lang = active;
+    document.documentElement.dataset.vibeupLang = active;
     window.__vibeupActivateDemoLang?.();
-    writeDemoLanguage(locale);
-    const siteTitle = translate(locale, "VibeUp — Organizza feste senza stress");
+    if (!platformItalian) writeDemoLanguage(active);
+    const siteTitle = translate(active, "VibeUp — Organizza feste senza stress");
     const otherTitle = translate(
-      locale === "en" ? "it" : "en",
+      active === "en" ? "it" : "en",
       "VibeUp — Organizza feste senza stress",
     );
     if (document.title === otherTitle || document.title === siteTitle) {
       document.title = siteTitle;
     }
-  }, [locale]);
+  }, [locale, platformItalian]);
 
   const setLocale = useCallback((next: DemoLanguage) => {
+    if (platformItalian) {
+      setLocaleState("it");
+      return;
+    }
     setLocaleState(next);
     window.__vibeupDemoLang = next;
     document.documentElement.lang = next;
@@ -71,12 +94,19 @@ export function LocaleProvider({
       )
       .then(() => undefined)
       .catch(() => undefined);
-  }, []);
+  }, [platformItalian]);
 
+  const activeLocale = platformItalian ? "it" : locale;
   const value = useMemo<LocaleContextValue>(() => {
-    const t = (text: string) => translate(locale, text);
-    return { locale, lang: locale, setLocale, setLang: setLocale, t };
-  }, [locale, setLocale]);
+    const t = (text: string) => translate(activeLocale, text);
+    return {
+      locale: activeLocale,
+      lang: activeLocale,
+      setLocale,
+      setLang: setLocale,
+      t,
+    };
+  }, [activeLocale, setLocale]);
 
   return <LocaleContext.Provider value={value}>{children}</LocaleContext.Provider>;
 }

@@ -197,9 +197,7 @@ function toLocation(
     zoneLabel: district ? district.replace("_", " ") : comune,
     latitude: 45.0703,
     longitude: 7.6869,
-    imageUrl:
-      sources.find((source) => source.dataUrl)?.dataUrl ??
-      "https://images.unsplash.com/photo-1511795409834-ef04bbd61622?w=800&q=80",
+    imageUrl: sources.find((source) => source.dataUrl)?.dataUrl ?? "",
     gallery: sources
       .filter((source) => source.dataUrl)
       .map((source) => source.dataUrl as string),

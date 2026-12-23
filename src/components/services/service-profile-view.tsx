@@ -120,13 +120,14 @@ function calculateServiceQuote(
   return service.price * days;
 }
 
-function getServiceTags(service: ServiceProvider) {
+function getServiceTags(service: ServiceProvider, allowDemoFallback: boolean) {
   if (service.category === "dj" && service.musicTypes) {
     return service.musicTypes.map((type) => MUSIC_LABELS[type]);
   }
   if (service.partyTypes) {
     return service.partyTypes.map((type) => PARTY_LABELS[type]);
   }
+  if (!allowDemoFallback) return [];
   if (service.category === "fotografo") {
     return ["Reportage", "Foto evento", "Gallery digitale"];
   }
@@ -169,7 +170,7 @@ export function ServiceProfileView({
   const { isDemoMode } = useDemoMode();
   const [requestError, setRequestError] = useState<string | null>(null);
   const service = useMemo(() => {
-    const staticService = getServiceProviderById(serviceId);
+    const staticService = isDemoMode ? getServiceProviderById(serviceId) : undefined;
     if (staticService) return staticService;
 
     const managedService = managedListings.find(
@@ -181,7 +182,7 @@ export function ServiceProfileView({
     }
 
     return initialService;
-  }, [initialService, managedListings, serviceId]);
+  }, [initialService, isDemoMode, managedListings, serviceId]);
   const event = initialContext?.eventId
     ? getEvent(initialContext.eventId)
     : undefined;
@@ -432,7 +433,7 @@ export function ServiceProfileView({
     );
   }
 
-  const tags = getServiceTags(service);
+  const tags = getServiceTags(service, isDemoMode);
 
   return (
     <div
@@ -493,6 +494,7 @@ export function ServiceProfileView({
               </p>
             </div>
 
+            {tags.length > 0 ? (
             <section className="render-contained rounded-2xl border border-primary-black/10 bg-surface p-3.5 sm:rounded-3xl sm:p-5">
               <h2 className="text-sm font-black text-primary-black sm:text-lg">
                 Preferenze e stile
@@ -508,6 +510,7 @@ export function ServiceProfileView({
                 ))}
               </div>
             </section>
+            ) : null}
 
             {isDemoMode ? (
             <section className="render-contained rounded-2xl border border-primary-black/10 bg-surface p-3.5 sm:rounded-3xl sm:p-5">

@@ -5,7 +5,6 @@ import { SafeImage } from "@/components/ui/safe-image";
 import { useAppState } from "@/context/app-state-context";
 import { useAvailabilityRequests } from "@/context/availability-request-context";
 import { useInboxBadge } from "@/context/inbox-badge-context";
-import { getLocationById } from "@/lib/location";
 import { listingsForBusiness } from "@/lib/manager-listings";
 import {
   isConfirmedRequest,
@@ -35,13 +34,12 @@ export function PlatformManagerRequestsScreen() {
     email: currentUser.email,
     businessName: businessProfile?.businessName,
   })[0];
-  const catalog = listing?.location ?? getLocationById("loc-vittorina");
   const venueName =
     listing?.location.name ??
     businessProfile?.businessName ??
     currentUser.name ??
     "Il locale";
-  const imageUrl = listing?.location.imageUrl ?? catalog?.imageUrl ?? "";
+  const imageUrl = listing?.location.imageUrl ?? "";
   const isVenue = !businessProfile || businessProfile.category === "locale";
 
   const today = todayIso();

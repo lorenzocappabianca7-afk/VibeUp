@@ -247,6 +247,10 @@ if(legacy==="en"||legacy==="it")return legacy;
 return "";
 }
 function resolveLocale(){
+try{
+var path=location.pathname||"";
+if(path!=="/demo"&&path.indexOf("/demo/")!==0&&document.documentElement.dataset.vibeupPlatformLive==="1")return "it";
+}catch(e){}
 var chosen=chosenLocale();
 if(chosen)return chosen;
 var nav=((navigator.language||"")+"").toLowerCase();

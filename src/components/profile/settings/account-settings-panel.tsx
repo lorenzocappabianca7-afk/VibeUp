@@ -7,6 +7,7 @@ import {
 } from "@/components/profile/settings/settings-section";
 import { SettingsShell } from "@/components/profile/settings/settings-shell";
 import { useAppState } from "@/context/app-state-context";
+import { useDemoMode } from "@/context/demo-mode-context";
 import { useTabNavigation } from "@/context/tab-navigation-context";
 import {
   canAccessAdminCatalog,
@@ -43,6 +44,7 @@ export function AccountSettingsPanel({ onBack }: AccountSettingsPanelProps) {
     updateUserSettings,
     changeAccountEmail,
   } = useAppState();
+  const { isDemoMode } = useDemoMode();
   const { setTab } = useTabNavigation();
   const settings = normalizeUserSettings(currentUser.settings);
   const canOpenManagerView = canAccessAdminCatalog(
@@ -261,6 +263,7 @@ export function AccountSettingsPanel({ onBack }: AccountSettingsPanelProps) {
         title="Preferenze"
         description="Queste scelte restano salvate sul tuo account."
       >
+        {isDemoMode ? (
         <SettingsNavRow
           icon={Globe}
           label="Lingua"
@@ -274,6 +277,7 @@ export function AccountSettingsPanel({ onBack }: AccountSettingsPanelProps) {
           }
           disabled={isGuest}
         />
+        ) : null}
         <SettingsNavRow
           icon={Globe}
           label="Valuta"

@@ -100,9 +100,6 @@ export const EMPTY_LOCATION_PUBLISH_FORM = (): LocationPublishFormData => ({
   galleryImageUrls: [],
 });
 
-const FALLBACK_IMAGE =
-  "https://images.unsplash.com/photo-1511795409834-ef04bbd61622?w=800&q=80";
-
 const TORINO_COORDS: Record<TorinoDistrict, { lat: number; lng: number }> = {
   centro: { lat: 45.0703, lng: 7.6869 },
   san_salvario: { lat: 45.0578, lng: 7.6789 },
@@ -273,7 +270,9 @@ export function buildLocationFromPublishForm(
   const gallery =
     form.galleryImageUrls.length > 0
       ? form.galleryImageUrls
-      : [form.imageUrl.trim() || FALLBACK_IMAGE];
+      : form.imageUrl.trim()
+        ? [form.imageUrl.trim()]
+        : [];
   const coords = resolveCoords(form);
   const city = form.city.trim() || "Torino";
 
@@ -301,7 +300,7 @@ export function buildLocationFromPublishForm(
     zoneLabel: resolveZoneLabel(form),
     latitude: coords.lat,
     longitude: coords.lng,
-    imageUrl: gallery[0],
+    imageUrl: gallery[0] ?? "",
     gallery,
     description: venueAtmosphereDescription(
       form.description,

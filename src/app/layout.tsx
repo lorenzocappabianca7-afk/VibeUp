@@ -25,6 +25,7 @@ import {
 } from "@/lib/splash";
 import { BROWSER_TRANSLATE_GUARD_SCRIPT } from "@/lib/browser-translate-guard";
 import { demoEnUiBootstrapScript } from "@/lib/demo/en-ui";
+import { isPlatformLive } from "@/lib/platform";
 import { getSiteUrl } from "@/lib/site";
 /* App CSS is loaded by AppCssLoader after first paint. Do not import
    globals.css here — Next hoists it as a render-blocking <link> and iOS
@@ -184,6 +185,7 @@ export default async function RootLayout({
     <html
       lang={locale}
       translate="yes"
+      data-vibeup-platform-live={isPlatformLive() ? "1" : "0"}
       className={`${geistSans.variable} ${geistMono.variable} ${brandDisplay.variable} ${eventsScript.variable} h-full antialiased`}
       style={{ backgroundColor: "#000000", colorScheme: "only dark" }}
       suppressHydrationWarning

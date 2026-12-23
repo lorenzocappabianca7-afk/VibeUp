@@ -3,7 +3,6 @@
 import { SafeImage } from "@/components/ui/safe-image";
 import { ProfileSettingsView } from "@/components/profile/settings/profile-settings-view";
 import { useAppState } from "@/context/app-state-context";
-import { getLocationById } from "@/lib/location";
 import { locationSheetTraits } from "@/lib/location-sheet-traits";
 import { listingsForBusiness } from "@/lib/manager-listings";
 import type { ManagedLocationListing, ManagedServiceListing } from "@/types/admin";
@@ -104,16 +103,8 @@ export function PlatformManagerProfileScreen() {
     email: currentUser.email,
     businessName: businessProfile?.businessName,
   })[0];
-  const catalog =
-    listing?.location ??
-    getLocationById(
-      businessProfile?.businessName?.toLowerCase().includes("vittorina")
-        ? "loc-vittorina"
-        : "",
-    );
   const initial =
     listing?.location ??
-    catalog ??
     emptyLocation(businessProfile?.businessName ?? currentUser.name);
   const [location, setLocation] = useState<Location>(initial);
   const initialTraits = useMemo(() => {

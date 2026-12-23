@@ -2,7 +2,6 @@
 
 import { PlatformLocationSheet } from "@/components/location/platform-location-sheet";
 import { useAppState } from "@/context/app-state-context";
-import { getLocationById } from "@/lib/location";
 import { PLATFORM_SHELL_WIDTH_CLASS, cn } from "@/lib/utils";
 import type { ManagedLocationListing } from "@/types/admin";
 import { isManagedListingLive } from "@/types/admin";
@@ -40,8 +39,7 @@ export function LocationPageClient({
       isManagedListingLive(listing) &&
       listing.location.id === id,
   );
-  const location =
-    managedLocation?.location ?? initialLocation ?? getLocationById(id);
+  const location = managedLocation?.location ?? initialLocation;
 
   if (!location) {
     return (

@@ -4,12 +4,8 @@ import { SafeImage } from "@/components/ui/safe-image";
 import { useAppState } from "@/context/app-state-context";
 import { useDemoLanguage } from "@/context/demo-language-context";
 import { parseIsoDate } from "@/lib/calendar-date";
-import {
-  SERVICE_PROVIDERS,
-  type ServiceProvider,
-} from "@/lib/mock/service-providers";
+import { type ServiceProvider } from "@/lib/mock/service-providers";
 import { pickPartyService, skipPartyService } from "@/lib/party-festa-store";
-import { isManagedListingLive } from "@/types/admin";
 import type { PartyServicePick } from "@/types/party-criteria";
 import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
@@ -58,7 +54,7 @@ export function ChooseServiceScreen() {
   const router = useRouter();
   const params = useSearchParams();
   const { lang, t } = useDemoLanguage();
-  const { currentUser, events, managedListings, addServiceToEvent } = useAppState();
+  const { currentUser, events, addServiceToEvent } = useAppState();
   const userId = currentUser.id;
   const partyId = params.get("party") ?? "";
   const kind = params.get("kind") === "event" ? "event" : "request";
@@ -68,6 +64,7 @@ export function ChooseServiceScreen() {
   const [filter, setFilter] = useState<"Consigliati" | "Prezzo" | "Stile">("Consigliati");
   const [openId, setOpenId] = useState<string | null>(null);
   const [catalogServices, setCatalogServices] = useState<ServiceProvider[]>([]);
+  const [catalogReady, setCatalogReady] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -79,30 +76,18 @@ export function ChooseServiceScreen() {
           setCatalogServices(payload.services);
         }
       })
-      .catch(() => undefined);
+      .catch(() => undefined)
+      .finally(() => {
+        if (!cancelled) setCatalogReady(true);
+      });
     return () => {
       cancelled = true;
     };
   }, []);
 
   const providers = useMemo(() => {
-    const managed = managedListings.flatMap((listing) => {
-      if (listing.category === "locali" || !isManagedListingLive(listing)) return [];
-      return [
-        {
-          id: listing.id,
-          category: listing.category,
-          name: listing.name,
-          description: listing.description,
-          providerZone: listing.providerZone,
-          price: listing.price,
-          priceSuffix: listing.priceSuffix,
-          imageUrl: listing.imageUrl,
-        } satisfies ServiceProvider,
-      ];
-    });
     const seen = new Set<string>();
-    const list = [...catalogServices, ...managed, ...SERVICE_PROVIDERS].filter((item) => {
+    const list = catalogServices.filter((item) => {
       if (!matchesPick(item, service) || seen.has(item.id)) return false;
       seen.add(item.id);
       return true;
@@ -112,7 +97,7 @@ export function ChooseServiceScreen() {
       return [...list].sort((a, b) => a.description.localeCompare(b.description, "it"));
     }
     return list;
-  }, [catalogServices, filter, managedListings, service]);
+  }, [catalogServices, filter, service]);
 
   function goBack() {
     router.push("/?tab=events");
@@ -205,7 +190,7 @@ export function ChooseServiceScreen() {
       </div>
 
       <div className="mt-4 flex flex-col gap-2.5">
-        {providers.length === 0 ? (
+        {!catalogReady ? null : providers.length === 0 ? (
           <div className="rounded-[20px] border border-platform-border bg-platform-surface px-4 py-8 text-center">
             <p className="font-[family-name:var(--font-brand)] text-[18px] font-extrabold">
               {t("Presto disponibili")}
@@ -295,9 +280,6 @@ export function ChooseServiceScreen() {
           >
             {t("Ce l'ho già, salta questo passo")}
           </button>
-          <p className="mt-1 text-center text-[12px] text-platform-text-tertiary">
-            {t("Con VibeUp hai uno sconto sulla location")}
-          </p>
         </div>
       ) : null}
     </div>

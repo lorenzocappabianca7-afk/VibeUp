@@ -1,6 +1,5 @@
 import { parseIsoDate } from "@/lib/calendar-date";
 import { includedPartyServices, partyServiceLabel } from "@/lib/included-party-services";
-import { getLocationById } from "@/lib/location";
 import type { AvailabilityRequest } from "@/types/availability-request";
 import type { BookedService, UserEvent } from "@/types/event";
 import type { Location } from "@/types/location";
@@ -179,10 +178,9 @@ export function partyFromEvent(
     skipped?: string[];
     picks?: Record<string, { name: string; price: number }>;
   } = {},
+  catalogLocation?: Location,
 ): PartyView {
-  const location = event.locationId
-    ? getLocationById(event.locationId)
-    : undefined;
+  const location = catalogLocation;
   const services = [...event.services];
   for (const [pick, choice] of Object.entries(extras.picks ?? {})) {
     const category =
@@ -237,9 +235,10 @@ export function partyFromRequest(
     checklist?: string[];
     picks?: Record<string, { name: string; price: number }>;
   } = {},
+  catalogLocation?: Location,
 ): PartyView {
   const payload = request.eventPayload;
-  const location = getLocationById(payload.locationId);
+  const location = catalogLocation;
   const services = [...payload.services];
   for (const [pick, choice] of Object.entries(extras.picks ?? {})) {
     const category =

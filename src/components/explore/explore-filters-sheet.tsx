@@ -5,6 +5,7 @@ import { GuestCountStepper } from "@/components/explore/guest-count-stepper";
 import { PriceRangeInputs } from "@/components/explore/price-range-inputs";
 import { VibeUpCalendar } from "@/components/ui/vibeup-calendar";
 import { useDemoLanguage } from "@/context/demo-language-context";
+import { useDemoMode } from "@/context/demo-mode-context";
 import { togglePartyDate } from "@/lib/calendar-date";
 import { formatLongDate } from "@/lib/locale/format";
 import { DINTORNI_ZONES, TORINO_DISTRICTS } from "@/lib/mock/locations";
@@ -83,6 +84,7 @@ export function ExploreFiltersSheet({
   onApplyServiceFilters,
 }: ExploreFiltersSheetProps) {
   const { lang } = useDemoLanguage();
+  const { isDemoMode } = useDemoMode();
   const [nearMeLoading, setNearMeLoading] = useState(false);
   const [nearMeError, setNearMeError] = useState<string | null>(null);
   const [datePickerOpen, setDatePickerOpen] = useState(false);
@@ -383,10 +385,12 @@ export function ExploreFiltersSheet({
                 {formatLongDate(lang, eventContext.date)} · ore {eventContext.time} ·{" "}
                 {eventContext.guestCount} ospiti
               </p>
+              {isDemoMode ? (
               <p className="mt-2 rounded-xl bg-brand-pink/14 px-3 py-2.5 text-sm font-black leading-snug text-primary-black">
                 Richiedendo servizi tramite VibeUp puoi ottenere uno sconto
                 sulla location.
               </p>
+              ) : null}
             </div>
           )}
 

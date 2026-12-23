@@ -1,3 +1,4 @@
+import { isDemoModeServer } from "@/lib/demo/mode.server";
 import { getLocationById } from "@/lib/location";
 import {
   getServiceProviderById,
@@ -13,8 +14,10 @@ import type { Location } from "@/types/location";
 export async function resolvePublicLocation(
   id: string,
 ): Promise<Location | null> {
-  const mock = getLocationById(id);
-  if (mock) return mock;
+  if (await isDemoModeServer()) {
+    const mock = getLocationById(id);
+    if (mock) return mock;
+  }
 
   const row = await getPublishedCatalogListingById(id);
   return row ? catalogRowToLocation(row) : null;
@@ -23,8 +26,10 @@ export async function resolvePublicLocation(
 export async function resolvePublicService(
   id: string,
 ): Promise<ServiceProvider | null> {
-  const mock = getServiceProviderById(id);
-  if (mock) return mock;
+  if (await isDemoModeServer()) {
+    const mock = getServiceProviderById(id);
+    if (mock) return mock;
+  }
 
   const row = await getPublishedCatalogListingById(id);
   return row ? catalogRowToService(row) : null;

@@ -7,6 +7,7 @@ import {
   responseDeadlineLabel,
 } from "@/lib/manager-request-view";
 import { formatEuro } from "@/lib/locale/format";
+import { requestServiceLines } from "@/lib/request-service-lines";
 import type { AvailabilityRequest } from "@/types/availability-request";
 import { ChevronRight } from "lucide-react";
 import { useState } from "react";
@@ -33,6 +34,7 @@ export function ManagerRequestCard({
   onPropose: (input: { date: string; time: string; endTime: string; note: string }) => void;
 }) {
   const payload = request.eventPayload;
+  const serviceLines = requestServiceLines(payload.services);
   const occupied = requestDateOccupied(request, others);
   const [proposing, setProposing] = useState(false);
   const [date, setDate] = useState(payload.date);
@@ -89,6 +91,19 @@ export function ManagerRequestCard({
           </div>
         ))}
       </div>
+
+      {serviceLines.length > 0 ? (
+        <div className="rounded-[14px] bg-platform-divider px-3 py-2.5">
+          <p className="text-[12px] text-platform-text-secondary">Servizi</p>
+          <ul className="mt-1 flex flex-col gap-0.5">
+            {serviceLines.map((line) => (
+              <li key={line} className="text-[14px] font-semibold text-platform-text">
+                {line}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
 
       {occupied ? (
         <p className="text-[13px] font-semibold text-platform-pink">

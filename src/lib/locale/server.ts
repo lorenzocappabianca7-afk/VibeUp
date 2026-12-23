@@ -3,6 +3,7 @@ import { isUuid } from "@/server/launch/request";
 import { signupIdFromCookie, verifyIdFromCookie } from "@/server/launch/signup-cookie";
 import { readSignupLocaleChoice } from "@/server/repositories/waitlist";
 import { resolveLocale, LOCALE_COOKIE, LOCALE_EXPLICIT_COOKIE } from "@/lib/locale/resolve";
+import { isPlatformItalianOnlyPath } from "@/lib/platform-locale";
 import { cookies, headers } from "next/headers";
 import { cache } from "react";
 
@@ -10,6 +11,7 @@ import { cache } from "react";
 export const getRequestLocale = cache(async () => {
   const jar = await cookies();
   const headerStore = await headers();
+  if (isPlatformItalianOnlyPath(headerStore.get("x-vu-path"))) return "it";
   const explicit = jar.get(LOCALE_EXPLICIT_COOKIE)?.value;
   const chosen = jar.get(LOCALE_COOKIE)?.value;
   let signupLocale: string | null = null;

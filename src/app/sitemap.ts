@@ -1,5 +1,6 @@
 import { MOCK_LOCATIONS } from "@/lib/mock/locations";
 import { SERVICE_PROVIDERS } from "@/lib/mock/service-providers";
+import { isPlatformLive } from "@/lib/platform";
 import { getSiteUrl } from "@/lib/site";
 import { listPublishedCatalogListingRefs } from "@/server/repositories/catalog";
 import type { MetadataRoute } from "next";
@@ -24,18 +25,20 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   add("/", { changeFrequency: "weekly", priority: 1 });
   add("/business/onboarding", { changeFrequency: "monthly", priority: 0.6 });
 
-  for (const location of MOCK_LOCATIONS) {
-    add(`/location/${location.id}`, {
-      changeFrequency: "weekly",
-      priority: 0.8,
-    });
-  }
+  if (!isPlatformLive()) {
+    for (const location of MOCK_LOCATIONS) {
+      add(`/location/${location.id}`, {
+        changeFrequency: "weekly",
+        priority: 0.8,
+      });
+    }
 
-  for (const service of SERVICE_PROVIDERS) {
-    add(`/service/${service.id}`, {
-      changeFrequency: "weekly",
-      priority: 0.7,
-    });
+    for (const service of SERVICE_PROVIDERS) {
+      add(`/service/${service.id}`, {
+        changeFrequency: "weekly",
+        priority: 0.7,
+      });
+    }
   }
 
   const catalogListings = await listPublishedCatalogListingRefs();

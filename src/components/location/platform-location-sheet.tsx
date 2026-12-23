@@ -237,6 +237,11 @@ export function PlatformLocationSheet({
       ? criteria.partyServices
       : partyServicesFromQuery(initialQuoteContext?.services);
   const included = new Set(includedPartyServices(location, wanted));
+  const serviceLines = wanted.map((id) =>
+    included.has(id)
+      ? `${partyServiceLabel(id, "it")} incluso`
+      : `${partyServiceLabel(id, "it")} a parte`,
+  );
   const place = location.zoneLabel || location.city;
   const vibe = location.characteristics?.[0] ?? "";
   const capacity =
@@ -534,6 +539,7 @@ export function PlatformLocationSheet({
         endTime={endTime}
         guestCount={guestCount}
         price={price}
+        serviceLines={serviceLines}
         sending={sending}
         error={requestError}
         returnPath={returnPath}

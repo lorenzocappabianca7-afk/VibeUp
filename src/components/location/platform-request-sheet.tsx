@@ -22,6 +22,7 @@ interface PlatformRequestSheetProps {
   endTime: string;
   guestCount: number;
   price: number;
+  serviceLines?: string[];
   sending: boolean;
   error: string | null;
   returnPath: string;
@@ -52,6 +53,7 @@ export function PlatformRequestSheet({
   endTime,
   guestCount,
   price,
+  serviceLines = [],
   sending,
   error,
   returnPath,
@@ -247,6 +249,21 @@ export function PlatformRequestSheet({
                   {formatEuro(lang, price)}
                 </span>
               </div>
+              {serviceLines.length > 0 ? (
+                <div className="border-t border-platform-divider py-3">
+                  <p className="text-[13px] text-platform-text-secondary">Servizi</p>
+                  <ul className="mt-1.5 flex flex-col gap-1">
+                    {serviceLines.map((line) => (
+                      <li
+                        key={line}
+                        className="text-[14.5px] font-semibold text-platform-text"
+                      >
+                        {line}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ) : null}
             </div>
           </div>
 

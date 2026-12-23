@@ -16,6 +16,11 @@ import {
   partyTodos,
   type PartyView,
 } from "@/lib/party-festa";
+import type { Location } from "@/types/location";
+import {
+  PARTY_SERVICE_OPTIONS,
+  type PartyServicePick,
+} from "@/types/party-criteria";
 import {
   readPartyFestaExtra,
   togglePartyChecklist,
@@ -33,6 +38,7 @@ import {
   UtensilsCrossed,
 } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 
 const SERVICE_ICONS = {
@@ -108,6 +114,7 @@ export function PlatformPartyScreen({
   focusId?: string;
   onCreateEvent?: () => void;
 }) {
+  const router = useRouter();
   const { lang, t } = useDemoLanguage();
   const { currentUser, events, toggleEventChecklistItem, updateEventTitle } =
     useAppState();
@@ -121,17 +128,49 @@ export function PlatformPartyScreen({
   const [tick, setTick] = useState(0);
   const [editing, setEditing] = useState(false);
   const [titleDraft, setTitleDraft] = useState("");
+  const [catalogLocations, setCatalogLocations] = useState<Location[]>([]);
+  const [serviceSheetOpen, setServiceSheetOpen] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    void fetch("/api/catalog/listings")
+      .then(async (response) => {
+        if (!response.ok) return;
+        const payload = (await response.json()) as { locations?: Location[] };
+        if (!cancelled && Array.isArray(payload.locations)) {
+          setCatalogLocations(payload.locations);
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const catalogById = useMemo(() => {
+    return new Map(catalogLocations.map((location) => [location.id, location]));
+  }, [catalogLocations]);
 
   const parties = useMemo(() => {
     const requestParties = organizerOpenRequests
       .filter((request) => request.eventPayload.requestKind !== "service")
       .map((request) => {
         const extra = readPartyFestaExtra(userId, request.id);
-        return partyFromRequest(request, extra);
+        return partyFromRequest(
+          request,
+          extra,
+          catalogById.get(request.eventPayload.locationId),
+        );
       });
     const eventParties = events
       .filter((event) => !event.id.startsWith("demo-"))
-      .map((event) => partyFromEvent(event, readPartyFestaExtra(userId, event.id)));
+      .map((event) =>
+        partyFromEvent(
+          event,
+          readPartyFestaExtra(userId, event.id),
+          event.locationId ? catalogById.get(event.locationId) : undefined,
+        ),
+      );
     const seen = new Set(eventParties.map((party) => `${party.locationId}:${party.date}`));
     const pending = requestParties.filter(
       (party) => !seen.has(`${party.locationId}:${party.date}`),
@@ -139,7 +178,7 @@ export function PlatformPartyScreen({
     return [...pending, ...eventParties];
     // tick refreshes local festa extras after checklist toggles.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [events, organizerOpenRequests, tick, userId]);
+  }, [catalogById, events, organizerOpenRequests, tick, userId]);
 
   const party = focusId
     ? (parties.find((item) => item.id === focusId) ?? null)
@@ -481,12 +520,13 @@ export function PlatformPartyScreen({
           );
         })}
 
-        <Link
-          href="/?tab=home"
-          className="flex h-12 items-center justify-center border-t border-platform-divider text-[14px] font-semibold text-platform-teal"
+        <button
+          type="button"
+          onClick={() => setServiceSheetOpen(true)}
+          className="flex h-12 w-full items-center justify-center border-t border-platform-divider text-[14px] font-semibold text-platform-teal"
         >
           + {t("Aggiungi un servizio")}
-        </Link>
+        </button>
       </section>
 
       <div className="flex items-baseline justify-between px-1">
@@ -495,6 +535,49 @@ export function PlatformPartyScreen({
           {formatEuro(lang, party.total)}
         </span>
       </div>
+
+      {serviceSheetOpen ? (
+        <div className="fixed inset-0 z-[80] flex items-end justify-center bg-black/55 p-4 sm:items-center">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="add-service-title"
+            className="w-full max-w-md rounded-[24px] bg-platform-surface p-5"
+          >
+            <h2
+              id="add-service-title"
+              className="font-[family-name:var(--font-brand)] text-[20px] font-extrabold"
+            >
+              Aggiungi un servizio
+            </h2>
+            <div className="mt-4 grid grid-cols-2 gap-2">
+              {PARTY_SERVICE_OPTIONS.map((option) => (
+                <button
+                  key={option.id}
+                  type="button"
+                  onClick={() => {
+                    const service = option.id as PartyServicePick;
+                    setServiceSheetOpen(false);
+                    router.push(
+                      `/scegli-servizio?party=${encodeURIComponent(party.id)}&kind=${party.kind}&service=${service}&date=${encodeURIComponent(party.date)}`,
+                    );
+                  }}
+                  className="flex h-12 items-center justify-center rounded-[16px] border border-platform-border text-[14px] font-semibold"
+                >
+                  {option.label}
+                </button>
+              ))}
+            </div>
+            <button
+              type="button"
+              onClick={() => setServiceSheetOpen(false)}
+              className="mt-4 h-11 w-full rounded-full border border-platform-border text-[14px] font-semibold text-platform-text-secondary"
+            >
+              Chiudi
+            </button>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }

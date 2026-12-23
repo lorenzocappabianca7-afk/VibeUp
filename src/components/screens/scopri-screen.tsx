@@ -23,11 +23,7 @@ import { partyServiceLabel } from "@/lib/included-party-services";
 import { formatLongDate } from "@/lib/locale/format";
 import { buildLocationHrefFromCriteria } from "@/lib/location-href";
 import { estimateLocationFilteredCostRange } from "@/lib/location-preview-price";
-import { MOCK_LOCATIONS } from "@/lib/mock/locations";
-import {
-  SERVICE_PROVIDERS,
-  type ServiceProvider,
-} from "@/lib/mock/service-providers";
+import { type ServiceProvider } from "@/lib/mock/service-providers";
 import { rankLocationsByKeywords } from "@/lib/rank-locations-by-keywords";
 import { cn, formatCurrency } from "@/lib/utils";
 import {
@@ -41,8 +37,6 @@ import {
   partyCriteriaRankingText,
   type PartyCriteria,
 } from "@/types/party-criteria";
-import { isManagedListingLive } from "@/types/admin";
-import type { ManagedListing, ManagedLocationListing } from "@/types/admin";
 import {
   ArrowRight,
   Bell,
@@ -82,7 +76,8 @@ type ScopriPick =
   | "fotografo"
   | "torta"
   | "decorazioni"
-  | "security";
+  | "security"
+  | "catering";
 
 const SCOPRI_PICKS: { id: ScopriPick; label: string }[] = [
   { id: "locali", label: "Location" },
@@ -91,6 +86,7 @@ const SCOPRI_PICKS: { id: ScopriPick; label: string }[] = [
   { id: "torta", label: "Torta" },
   { id: "decorazioni", label: "Decorazioni" },
   { id: "security", label: "Security" },
+  { id: "catering", label: "Catering" },
 ];
 
 function parseScopriPick(value: string | null): ScopriPick | null {
@@ -104,11 +100,14 @@ function parseScopriPick(value: string | null): ScopriPick | null {
   }
   if (value === "altri" || value === "torta") return "torta";
   if (value === "security") return "security";
+  if (value === "catering") return "catering";
   return null;
 }
 
 function exploreCategoryForPick(pick: ScopriPick) {
-  if (pick === "torta" || pick === "security") return "altri" as const;
+  if (pick === "torta" || pick === "security" || pick === "catering") {
+    return "altri" as const;
+  }
   return pick;
 }
 
@@ -130,35 +129,13 @@ function matchesServicePick(service: ServiceProvider, pick: ScopriPick) {
       )
     );
   }
+  if (pick === "catering") {
+    return (
+      service.category === "altri" &&
+      /catering|buffet/i.test(`${service.name} ${service.description}`)
+    );
+  }
   return false;
-}
-
-function getPublishedManagedLocations(listings: ManagedListing[]) {
-  return listings
-    .filter(
-      (listing): listing is ManagedLocationListing =>
-        listing.category === "locali" && isManagedListingLive(listing),
-    )
-    .map((listing) => listing.location);
-}
-
-function getPublishedManagedServices(listings: ManagedListing[]): ServiceProvider[] {
-  return listings.flatMap((listing) => {
-    if (listing.category === "locali" || !isManagedListingLive(listing)) return [];
-    return {
-      id: listing.id,
-      category: listing.category,
-      name: listing.name,
-      description: listing.description,
-      providerZone: listing.providerZone,
-      price: listing.price,
-      priceSuffix: listing.priceSuffix,
-      imageUrl: listing.imageUrl,
-      galleryImageUrls: listing.galleryImageUrls,
-      musicTypes: listing.musicTypes,
-      partyTypes: listing.partyTypes,
-    };
-  });
 }
 
 function locationMatchesQuery(location: Location, query: string) {
@@ -279,7 +256,6 @@ export function ScopriScreen() {
     compareLocationIds,
     favoriteLocationIds,
     favoriteServiceIds,
-    managedListings,
     removeCompareLocation,
     toggleCompareLocation,
     toggleFavoriteLocation,
@@ -302,6 +278,7 @@ export function ScopriScreen() {
   );
   const [catalogLocations, setCatalogLocations] = useState<Location[]>([]);
   const [catalogServices, setCatalogServices] = useState<ServiceProvider[]>([]);
+  const [catalogReady, setCatalogReady] = useState(false);
   const [urlCategory, setUrlCategory] = useState<string | null>(null);
   const [urlView, setUrlView] = useState<string | null>(null);
 
@@ -364,33 +341,17 @@ export function ScopriScreen() {
           setCatalogServices(payload.services);
         }
       })
-      .catch(() => undefined);
+      .catch(() => undefined)
+      .finally(() => {
+        if (!cancelled) setCatalogReady(true);
+      });
     return () => {
       cancelled = true;
     };
   }, []);
 
-  const allLocations = useMemo(
-    () =>
-      Array.from(
-        new Map(
-          [
-            ...MOCK_LOCATIONS,
-            ...catalogLocations,
-            ...getPublishedManagedLocations(managedListings),
-          ].map((location) => [location.id, location]),
-        ).values(),
-      ),
-    [catalogLocations, managedListings],
-  );
-  const allServices = useMemo(
-    () => [
-      ...catalogServices,
-      ...getPublishedManagedServices(managedListings),
-      ...SERVICE_PROVIDERS,
-    ],
-    [catalogServices, managedListings],
-  );
+  const allLocations = catalogLocations;
+  const allServices = catalogServices;
 
   const searching = deferredQuery.trim().length > 0;
   const browsing =
@@ -425,7 +386,7 @@ export function ScopriScreen() {
 
   const serviceResults = useMemo(() => {
     const picks: ScopriPick[] = searching
-      ? ["dj", "fotografo", "torta", "decorazioni", "security"]
+      ? ["dj", "fotografo", "torta", "decorazioni", "security", "catering"]
       : pick === "locali"
         ? []
         : [pick];
@@ -721,6 +682,25 @@ export function ScopriScreen() {
       ) : null}
 
       {!browsing ? (
+        catalogReady && allLocations.length === 0 ? (
+          <section className="rounded-[22px] border border-platform-border bg-platform-surface px-5 py-8 text-center">
+            <h2 className="font-[family-name:var(--font-brand)] text-[20px] font-extrabold text-platform-text">
+              Stiamo aggiungendo i locali di Torino
+            </h2>
+            <p className="mt-2 text-[14.5px] leading-[1.45] text-platform-text-secondary">
+              Intanto crea la tua festa: ti avvisiamo appena ci sono location per te.
+            </p>
+            <PlatformButton
+              className="mt-5 h-[50px] w-full"
+              onClick={() => {
+                setWizardStart(null);
+                setWizardOpen(true);
+              }}
+            >
+              Crea la tua festa
+            </PlatformButton>
+          </section>
+        ) : (
         <section className="space-y-3">
           <div className="flex items-baseline justify-between gap-3">
             <h2 className="font-[family-name:var(--font-brand)] text-[19px] font-extrabold text-platform-text">
@@ -753,6 +733,7 @@ export function ScopriScreen() {
             </div>
           </HorizontalTouchScroll>
         </section>
+        )
       ) : null}
 
       {browsing && pick === "locali" && view !== "compare" ? (
@@ -825,7 +806,25 @@ export function ScopriScreen() {
               </button>
             ) : null}
           </div>
-          {locationResults.length > 0 ? (
+          {catalogReady && allLocations.length === 0 ? (
+            <div className="rounded-[22px] border border-platform-border bg-platform-surface px-5 py-8 text-center">
+              <h3 className="font-[family-name:var(--font-brand)] text-[20px] font-extrabold text-platform-text">
+                Stiamo aggiungendo i locali di Torino
+              </h3>
+              <p className="mt-2 text-[14.5px] leading-[1.45] text-platform-text-secondary">
+                Intanto crea la tua festa: ti avvisiamo appena ci sono location per te.
+              </p>
+              <PlatformButton
+                className="mt-5 h-[50px] w-full"
+                onClick={() => {
+                  setWizardStart(null);
+                  setWizardOpen(true);
+                }}
+              >
+                Crea la tua festa
+              </PlatformButton>
+            </div>
+          ) : locationResults.length > 0 ? (
             <ul className="grid min-w-0 gap-5 md:grid-cols-2 xl:grid-cols-3">
               {locationResults.map((location, index) => (
                 <li key={location.id} className="min-w-0">
@@ -857,7 +856,11 @@ export function ScopriScreen() {
               ? t("1 servizio")
               : t("{count} servizi").replaceAll("{count}", String(serviceResults.length))}
           </h2>
-          {serviceResults.length > 0 ? (
+          {catalogReady && serviceResults.length === 0 ? (
+            <p className="rounded-[20px] border border-platform-border bg-platform-surface px-4 py-8 text-center font-[family-name:var(--font-brand)] text-[18px] font-extrabold text-platform-text">
+              Presto disponibili
+            </p>
+          ) : serviceResults.length > 0 ? (
             <ul className="grid min-w-0 gap-3 md:grid-cols-2 xl:grid-cols-3">
               {serviceResults.map((service) => (
                 <li key={service.id}>
@@ -918,11 +921,7 @@ export function ScopriScreen() {
                 </li>
               ))}
             </ul>
-          ) : (
-            <p className="rounded-[20px] border border-dashed border-platform-border p-8 text-center text-sm text-platform-text-secondary">
-              {t("Nessun servizio corrisponde alla ricerca.")}
-            </p>
-          )}
+          ) : null}
         </section>
       ) : null}
 
