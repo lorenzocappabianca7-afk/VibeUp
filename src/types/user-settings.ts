@@ -92,6 +92,7 @@ export type SettingsPanelId =
   | "payments"
   | "help"
   | "privacy"
+  | "privacySecurity"
   | "notifications"
   | "security";
 
@@ -102,6 +103,7 @@ export const SETTINGS_PANEL_TITLES: Record<SettingsPanelId, string> = {
   payments: "Pagamenti e abbonamento",
   help: "Aiuto e supporto",
   privacy: "Privacy e Visibilità",
+  privacySecurity: "Privacy e sicurezza",
   notifications: "Notifiche e Comunicazioni",
   security: "Sicurezza e Recensioni",
 };

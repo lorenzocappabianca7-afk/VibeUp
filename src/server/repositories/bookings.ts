@@ -619,6 +619,33 @@ export async function createAvailabilityRequest(params: {
     console.error("[bookings] status-change notify on create", request.id, err);
   });
 
+  try {
+    const { ensureChatForAvailabilityRequest } = await import(
+      "@/server/repositories/chat"
+    );
+    const pendingService = params.eventPayload.pendingService;
+    await ensureChatForAvailabilityRequest({
+      requesterId: params.requesterId,
+      requesterName: params.requesterName,
+      locationId: params.locationId,
+      locationName: params.locationName,
+      serviceId:
+        params.eventPayload.requestKind === "service"
+          ? pendingService?.id
+          : undefined,
+      serviceName:
+        params.eventPayload.requestKind === "service"
+          ? pendingService?.providerName
+          : undefined,
+      category:
+        params.eventPayload.requestKind === "service"
+          ? pendingService?.category
+          : "locali",
+    });
+  } catch (error) {
+    console.error("[bookings] chat conversazione non creata", request.id, error);
+  }
+
   return {
     ok: true,
     request,

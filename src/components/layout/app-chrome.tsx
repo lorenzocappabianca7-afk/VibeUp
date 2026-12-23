@@ -14,6 +14,7 @@ import { PwaInstallBanner } from "@/components/pwa/pwa-install-banner";
 import { useDemoMode } from "@/context/demo-mode-context";
 import { useDemoLockedTab } from "@/lib/demo/chrome-lock";
 import { requestDemoNudge } from "@/lib/demo/nudge";
+import { useChat } from "@/context/chat-context";
 import { useTabNavigation } from "@/context/tab-navigation-context";
 import { prelaunchChromeHideCss } from "@/components/home/prelaunch-critical-css";
 import { isPlatformLive } from "@/lib/platform";
@@ -114,6 +115,7 @@ export function AppChrome({ children }: { children: ReactNode }) {
   const hideFooter = shouldHideFooter(pathname);
   const chromeLocked = useDemoLockedTab() !== null;
   const { isDemoMode, demoEntryReady, bookingConfirmed } = useDemoMode();
+  const { openConversationId } = useChat();
   const demoRequestLocation = useDemoAvailabilityTarget();
   const vendorStep =
     pathname.startsWith("/demo/dj") || pathname.startsWith("/demo/photographer");
@@ -135,7 +137,12 @@ export function AppChrome({ children }: { children: ReactNode }) {
     demoRoute ||
     isDemoMode ||
     (isPlatformLive() && (pathname === "/" || pathname.startsWith("/service/")));
-  const showTabs = !hideNav && !prelaunchLanding && (!demoRoute || demoEntryReady);
+  const hideChatNav = !isDemoMode && Boolean(openConversationId);
+  const showTabs =
+    !hideNav &&
+    !hideChatNav &&
+    !prelaunchLanding &&
+    (!demoRoute || demoEntryReady);
 
   return (
     <>

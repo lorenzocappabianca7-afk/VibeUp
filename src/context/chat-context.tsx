@@ -33,6 +33,8 @@ export interface ChatMessage {
   status?: ChatDeliveryStatus;
 }
 
+export type ChatPartyStatus = "pending" | "confirmed" | "proposal";
+
 export interface ChatConversation {
   id: string;
   title: string;
@@ -42,6 +44,16 @@ export interface ChatConversation {
   unreadCount: number;
   /** Peer profile photo (vendor / AI). */
   avatarUrl?: string;
+  locationId?: string;
+  serviceId?: string;
+  peerSubtitle?: string;
+  partyTitle?: string;
+  partyDate?: string;
+  partyStatus?: ChatPartyStatus;
+  guestCount?: number;
+  startTime?: string;
+  endTime?: string;
+  viewerRole?: "user" | "provider";
 }
 
 interface ChatContextValue {
@@ -313,6 +325,33 @@ function formatPreviewTime(iso: string) {
   return "Ieri";
 }
 
+export function formatInboxTime(iso: string) {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return "";
+  const now = new Date();
+  const startToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const startThat = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+  const dayDiff = Math.round(
+    (startToday.getTime() - startThat.getTime()) / 86_400_000,
+  );
+  if (dayDiff <= 0) {
+    return new Intl.DateTimeFormat("it-IT", {
+      hour: "2-digit",
+      minute: "2-digit",
+    }).format(date);
+  }
+  if (dayDiff === 1) return "ieri";
+  if (dayDiff < 7) {
+    return new Intl.DateTimeFormat("it-IT", { weekday: "short" })
+      .format(date)
+      .replace(".", "");
+  }
+  return new Intl.DateTimeFormat("it-IT", {
+    day: "numeric",
+    month: "short",
+  }).format(date);
+}
+
 export function formatChatTime(iso: string) {
   try {
     return new Intl.DateTimeFormat("it-IT", {
@@ -446,45 +485,69 @@ export function ChatProvider({ children }: { children: ReactNode }) {
     if (!cloudChatEnabled) return;
 
     let cancelled = false;
-    void fetch("/api/chat/conversations", { credentials: "same-origin" })
-      .then(async (response) => {
-        if (!response.ok) return null;
-        return (await response.json().catch(() => null)) as {
-          conversations?: Array<{
-            id: string;
-            title: string;
-            preview: string;
-            updatedAt: string;
-            unreadCount: number;
-          }>;
-        } | null;
-      })
-      .then((payload) => {
-        if (cancelled || !payload?.conversations) return;
-        const remote = payload.conversations.map((item) => ({
-          id: item.id,
-          title: item.title,
-          preview: item.preview,
-          kind: "vendor" as const,
-          updatedAt: item.updatedAt,
-          unreadCount: item.unreadCount ?? 0,
-        }));
-        setConversations((prev) => {
-          const seedOnly = isDemoMode
-            ? prev.filter((item) => item.id.startsWith("msg-"))
-            : [];
-          const byId = new Map<string, ChatConversation>();
-          for (const item of seedOnly) byId.set(item.id, item);
-          for (const item of remote) byId.set(item.id, item);
-          return Array.from(byId.values()).sort(
-            (a, b) =>
-              new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime(),
-          );
-        });
+
+    async function refreshInbox() {
+      const response = await fetch("/api/chat/conversations", {
+        credentials: "same-origin",
       });
+      if (!response.ok) return;
+      const payload = (await response.json().catch(() => null)) as {
+        conversations?: Array<
+          ChatConversation & {
+            unreadCount?: number;
+          }
+        >;
+      } | null;
+      if (cancelled || !payload?.conversations) return;
+      const remote = payload.conversations.map((item) => ({
+        id: item.id,
+        title: item.title,
+        preview: item.preview,
+        kind: "vendor" as const,
+        updatedAt: item.updatedAt,
+        unreadCount: item.unreadCount ?? 0,
+        avatarUrl: item.avatarUrl,
+        locationId: item.locationId,
+        serviceId: item.serviceId,
+        peerSubtitle: item.peerSubtitle,
+        partyTitle: item.partyTitle,
+        partyDate: item.partyDate,
+        partyStatus: item.partyStatus,
+        guestCount: item.guestCount,
+        startTime: item.startTime,
+        endTime: item.endTime,
+        viewerRole: item.viewerRole,
+      }));
+      setConversations((prev) => {
+        const seedOnly = isDemoMode
+          ? prev.filter((item) => item.id.startsWith("msg-"))
+          : [];
+        const byId = new Map<string, ChatConversation>();
+        for (const item of seedOnly) byId.set(item.id, item);
+        for (const item of remote) {
+          const previous = prev.find((entry) => entry.id === item.id);
+          const viewing = openConversationIdRef.current === item.id;
+          byId.set(item.id, {
+            ...item,
+            unreadCount: viewing ? 0 : item.unreadCount,
+            avatarUrl: item.avatarUrl || previous?.avatarUrl,
+          });
+        }
+        return Array.from(byId.values()).sort(
+          (a, b) =>
+            new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime(),
+        );
+      });
+    }
+
+    void refreshInbox();
+    const timer = window.setInterval(() => {
+      void refreshInbox();
+    }, 4000);
 
     return () => {
       cancelled = true;
+      window.clearInterval(timer);
     };
   }, [cloudChatEnabled, isDemoMode, userId]);
 
@@ -493,26 +556,31 @@ export function ChatProvider({ children }: { children: ReactNode }) {
     if (openConversationId.startsWith("msg-")) return;
 
     let cancelled = false;
-    void fetch(
-      `/api/chat/messages?conversationId=${encodeURIComponent(openConversationId)}`,
-      { credentials: "same-origin" },
-    )
-      .then(async (response) => {
-        if (!response.ok) return null;
-        return (await response.json().catch(() => null)) as {
-          messages?: ChatMessage[];
-        } | null;
-      })
-      .then((payload) => {
-        if (cancelled || !payload?.messages) return;
-        setMessagesById((prev) => ({
-          ...prev,
-          [openConversationId]: payload.messages ?? [],
-        }));
-      });
+
+    async function refreshThread() {
+      const response = await fetch(
+        `/api/chat/messages?conversationId=${encodeURIComponent(openConversationId!)}`,
+        { credentials: "same-origin" },
+      );
+      if (!response.ok) return;
+      const payload = (await response.json().catch(() => null)) as {
+        messages?: ChatMessage[];
+      } | null;
+      if (cancelled || !payload?.messages) return;
+      setMessagesById((prev) => ({
+        ...prev,
+        [openConversationId!]: payload.messages ?? [],
+      }));
+    }
+
+    void refreshThread();
+    const timer = window.setInterval(() => {
+      void refreshThread();
+    }, 3000);
 
     return () => {
       cancelled = true;
+      window.clearInterval(timer);
     };
   }, [cloudChatEnabled, openConversationId]);
 

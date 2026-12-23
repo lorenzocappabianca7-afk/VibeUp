@@ -27,6 +27,15 @@ grant select, insert, update on table public.bookings to authenticated;
 grant select, insert, update, delete on table public.booking_payments to service_role;
 grant select, insert, update on table public.booking_payments to authenticated;
 
+-- Chat in-app
+do $$ begin
+  if to_regclass('public.chat_participants') is not null then
+    execute 'grant select, insert, update, delete on table public.chat_participants to service_role';
+    execute 'grant select, insert, update, delete on table public.chat_conversations to service_role';
+    execute 'grant select, insert, update, delete on table public.chat_messages to service_role';
+  end if;
+end $$;
+
 -- Demo (isolated from profiles / bookings; service_role only)
 do $$ begin
   if to_regclass('public.demo_submissions') is not null then

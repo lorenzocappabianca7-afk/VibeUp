@@ -26,6 +26,13 @@ const ProfileScreen = dynamic(
   () => import("@/components/screens/profile-screen").then((mod) => mod.ProfileScreen),
   { loading: () => null },
 );
+const PlatformProfileScreen = dynamic(
+  () =>
+    import("@/components/screens/platform-profile-screen").then(
+      (mod) => mod.PlatformProfileScreen,
+    ),
+  { loading: () => null },
+);
 const BusinessCalendarScreen = dynamic(
   () =>
     import("@/components/screens/business-calendar-screen").then(
@@ -237,7 +244,11 @@ export function MobileShell() {
                 activeTab={activeTab}
                 visited={visitedTabs.has("profile")}
               >
-                <ProfileScreen isActive={activeTab === "profile"} />
+                {isDemoMode ? (
+                  <ProfileScreen isActive={activeTab === "profile"} />
+                ) : (
+                  <PlatformProfileScreen isActive={activeTab === "profile"} />
+                )}
               </TabPanel>
               <TabPanel
                 tab="notifications"

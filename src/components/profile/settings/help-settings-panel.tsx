@@ -6,6 +6,7 @@ import {
   SettingsSection,
 } from "@/components/profile/settings/settings-section";
 import { SettingsShell } from "@/components/profile/settings/settings-shell";
+import { useDemoMode } from "@/context/demo-mode-context";
 import { useTabNavigation } from "@/context/tab-navigation-context";
 import {
   BookOpenText,
@@ -53,6 +54,7 @@ const FAQS = [
 
 export function HelpSettingsPanel({ onBack }: HelpSettingsPanelProps) {
   const { setTab } = useTabNavigation();
+  const { isDemoMode } = useDemoMode();
   const [view, setView] = useState<HelpSubview>("home");
   const [openFaqId, setOpenFaqId] = useState<string | null>(
     ONLINE_PAYMENTS_ENABLED ? (FAQS[0]?.id ?? null) : "faq-2",
@@ -179,7 +181,7 @@ export function HelpSettingsPanel({ onBack }: HelpSettingsPanelProps) {
 
   return (
     <SettingsShell
-      title="Aiuto e supporto"
+      title={isDemoMode ? "Aiuto e supporto" : "Aiuto"}
       subtitle="FAQ, contatti e segnalazioni"
       onBack={onBack}
     >

@@ -3,6 +3,8 @@
 import { SafeImage } from "@/components/ui/safe-image";
 import { useAppState } from "@/context/app-state-context";
 import { useAvailabilityRequests } from "@/context/availability-request-context";
+import { useChat } from "@/context/chat-context";
+import { useTabNavigation } from "@/context/tab-navigation-context";
 import { useDemoLanguage } from "@/context/demo-language-context";
 import { parseIsoDate } from "@/lib/calendar-date";
 import { formatEuro } from "@/lib/locale/format";
@@ -119,6 +121,9 @@ export function PlatformPartyScreen({
   const { currentUser, events, toggleEventChecklistItem, updateEventTitle } =
     useAppState();
   const { organizerOpenRequests } = useAvailabilityRequests();
+  const { startVendorConversation } = useChat();
+  const { setTab: setAppTab } = useTabNavigation();
+  const [chatBusy, setChatBusy] = useState(false);
   const userId = currentUser.id;
   const [selectedId, setSelectedId] = useState(focusId ?? "");
   const [open, setOpen] = useState(true);
@@ -466,6 +471,27 @@ export function PlatformPartyScreen({
             {t(locationStatusLabel(party.locationStatus))}
           </span>
         </div>
+        {party.locationId ? (
+          <button
+            type="button"
+            disabled={chatBusy}
+            onClick={() => {
+              setChatBusy(true);
+              void startVendorConversation({
+                displayName: party.locationName,
+                locationId: party.locationId,
+                category: "locali",
+              })
+                .then((result) => {
+                  if (result.ok) setAppTab("messages");
+                })
+                .finally(() => setChatBusy(false));
+            }}
+            className="flex h-11 w-full items-center justify-center border-t border-platform-divider text-[14px] font-semibold text-platform-teal disabled:opacity-50"
+          >
+            {chatBusy ? "Apro la chat…" : "Scrivi al locale"}
+          </button>
+        ) : null}
 
         {party.services.map((service) => {
           const Icon = SERVICE_ICONS[service.id];

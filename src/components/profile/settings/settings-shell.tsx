@@ -1,5 +1,6 @@
 "use client";
 
+import { useDemoMode } from "@/context/demo-mode-context";
 import { ArrowLeft } from "lucide-react";
 import { useEffect, type ReactNode } from "react";
 
@@ -18,6 +19,8 @@ export function SettingsShell({
   children,
   footer,
 }: SettingsShellProps) {
+  const { isDemoMode } = useDemoMode();
+
   useEffect(() => {
     window.scrollTo({ top: 0, left: 0, behavior: "auto" });
     const frame = window.requestAnimationFrame(() => {
@@ -33,6 +36,38 @@ export function SettingsShell({
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [onBack]);
+
+  if (!isDemoMode) {
+    return (
+      <div className="flex min-h-[min(70dvh,640px)] min-w-0 flex-col text-platform-text">
+        <header className="sticky top-0 z-10 -mx-1 mb-4 bg-platform-bg/95 px-1 pb-3 pt-1 backdrop-blur-md">
+          <button
+            type="button"
+            onClick={onBack}
+            className="mb-3 inline-flex min-h-11 items-center gap-2 rounded-full border border-platform-border px-3 text-[14px] font-semibold text-platform-text"
+            aria-label="Indietro"
+          >
+            <ArrowLeft className="h-4 w-4" aria-hidden />
+            Indietro
+          </button>
+          <h1 className="font-[family-name:var(--font-brand)] text-[26px] font-extrabold tracking-tight text-platform-text">
+            {title}
+          </h1>
+          {subtitle ? (
+            <p className="mt-1 text-[14px] text-platform-text-secondary">
+              {subtitle}
+            </p>
+          ) : null}
+        </header>
+
+        <div className="min-w-0 flex-1 space-y-5 pb-4">{children}</div>
+
+        {footer ? (
+          <div className="mt-auto border-t border-platform-border pt-4">{footer}</div>
+        ) : null}
+      </div>
+    );
+  }
 
   return (
     <div className="flex min-h-[min(70dvh,640px)] min-w-0 flex-col">

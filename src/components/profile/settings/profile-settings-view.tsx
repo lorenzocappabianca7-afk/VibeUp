@@ -6,6 +6,7 @@ import { HelpSettingsPanel } from "@/components/profile/settings/help-settings-p
 import { NotificationsSettingsPanel } from "@/components/profile/settings/notifications-settings-panel";
 import { PaymentsSettingsPanel } from "@/components/profile/settings/payments-settings-panel";
 import { PrivacySettingsPanel } from "@/components/profile/settings/privacy-settings-panel";
+import { PrivacySecuritySettingsPanel } from "@/components/profile/settings/privacy-security-settings-panel";
 import { SavedQuotesSettingsPanel } from "@/components/profile/settings/saved-quotes-settings-panel";
 import { SecuritySettingsPanel } from "@/components/profile/settings/security-settings-panel";
 import type { SettingsPanelId } from "@/types/user-settings";
@@ -32,6 +33,8 @@ export function ProfileSettingsView({
       return <HelpSettingsPanel onBack={onClose} />;
     case "privacy":
       return <PrivacySettingsPanel onBack={onClose} />;
+    case "privacySecurity":
+      return <PrivacySecuritySettingsPanel onBack={onClose} />;
     case "notifications":
       return <NotificationsSettingsPanel onBack={onClose} />;
     case "security":

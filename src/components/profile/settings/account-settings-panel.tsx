@@ -6,6 +6,7 @@ import {
   SettingsSection,
 } from "@/components/profile/settings/settings-section";
 import { SettingsShell } from "@/components/profile/settings/settings-shell";
+import { PlatformButton } from "@/components/platform/button";
 import { useAppState } from "@/context/app-state-context";
 import { useDemoMode } from "@/context/demo-mode-context";
 import { useTabNavigation } from "@/context/tab-navigation-context";
@@ -142,8 +143,8 @@ export function AccountSettingsPanel({ onBack }: AccountSettingsPanelProps) {
 
   return (
     <SettingsShell
-      title="Impostazioni account"
-      subtitle="Dati personali e preferenze base"
+      title={isDemoMode ? "Impostazioni account" : "Dati personali"}
+      subtitle={isDemoMode ? "Dati personali e preferenze base" : "Nome, email e contatti"}
       onBack={onBack}
     >
       {isGuest && (
@@ -241,16 +242,25 @@ export function AccountSettingsPanel({ onBack }: AccountSettingsPanelProps) {
           </SettingsSection>
         )}
 
-      {!isGuest && (
-        <button
-          type="button"
-          onClick={() => void saveProfile()}
-          disabled={saving}
-          className="w-full rounded-2xl bg-paper px-4 py-3 text-sm font-black text-ink-inverse transition-colors hover:bg-paper-deep disabled:opacity-60"
-        >
-          {saving ? "Salvataggio…" : "Salva modifiche"}
-        </button>
-      )}
+      {!isGuest &&
+        (isDemoMode ? (
+          <button
+            type="button"
+            onClick={() => void saveProfile()}
+            disabled={saving}
+            className="w-full rounded-2xl bg-paper px-4 py-3 text-sm font-black text-ink-inverse transition-colors hover:bg-paper-deep disabled:opacity-60"
+          >
+            {saving ? "Salvataggio…" : "Salva modifiche"}
+          </button>
+        ) : (
+          <PlatformButton
+            className="w-full"
+            disabled={saving}
+            onClick={() => void saveProfile()}
+          >
+            {saving ? "Salvataggio…" : "Salva modifiche"}
+          </PlatformButton>
+        ))}
 
       {emailError ? (
         <SettingsInfoCard tone="pink">{emailError}</SettingsInfoCard>

@@ -119,7 +119,7 @@ export function FavoritesSettingsPanel({ onBack }: FavoritesSettingsPanelProps) 
 
   return (
     <SettingsShell
-      title="I tuoi preferiti"
+      title={isDemoMode ? "I tuoi preferiti" : "Preferiti"}
       subtitle="Location e servizi salvati con il cuore"
       onBack={onBack}
     >

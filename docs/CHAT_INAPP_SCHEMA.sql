@@ -133,3 +133,7 @@ create policy "chat_messages_select_own"
         and p.app_user_id = auth.uid()::text
     )
   );
+
+grant select, insert, update, delete on table public.chat_participants to service_role;
+grant select, insert, update, delete on table public.chat_conversations to service_role;
+grant select, insert, update, delete on table public.chat_messages to service_role;

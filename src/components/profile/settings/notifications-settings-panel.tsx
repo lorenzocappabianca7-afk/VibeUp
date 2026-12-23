@@ -123,8 +123,8 @@ export function NotificationsSettingsPanel({
 
   return (
     <SettingsShell
-      title="Notifiche e Comunicazioni"
-      subtitle="Scegli come e quando sentirci"
+      title={isDemoMode ? "Notifiche e Comunicazioni" : "Notifiche"}
+      subtitle={isDemoMode ? "Scegli come e quando sentirci" : "Email e WhatsApp"}
       onBack={onBack}
     >
       {isGuest && (

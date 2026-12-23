@@ -12,6 +12,8 @@ export type ChatParticipantRole =
   | "other_provider"
   | "system";
 
+export type ChatPartyStatus = "pending" | "confirmed" | "proposal";
+
 export interface ChatInboxItem {
   id: string;
   title: string;
@@ -21,6 +23,15 @@ export interface ChatInboxItem {
   locationId?: string;
   serviceId?: string;
   kind: "vendor";
+  avatarUrl?: string;
+  peerSubtitle?: string;
+  partyTitle?: string;
+  partyDate?: string;
+  partyStatus?: ChatPartyStatus;
+  guestCount?: number;
+  startTime?: string;
+  endTime?: string;
+  viewerRole?: "user" | "provider";
 }
 
 export interface ChatThreadMessage {
@@ -32,12 +43,104 @@ export interface ChatThreadMessage {
   status?: "sent" | "delivered" | "read";
 }
 
+interface ConversationRow {
+  id: string;
+  user_participant_id: string;
+  provider_participant_id: string;
+  event_id: string;
+  location_id: string;
+  service_id: string;
+  subject: string | null;
+  last_message_at: string | null;
+  updated_at: string;
+  created_at: string;
+}
+
+interface ParticipantRow {
+  id: string;
+  app_user_id: string | null;
+  role: ChatParticipantRole;
+  display_name: string;
+  location_id: string | null;
+  service_id: string | null;
+}
+
+interface ListingMeta {
+  id: string;
+  owner_id: string | null;
+  kind: string;
+  category: string | null;
+  name: string;
+  cover_image_url: string | null;
+}
+
+interface RequestMeta {
+  id: string;
+  requester_id: string;
+  requester_name: string;
+  location_id: string;
+  location_name: string;
+  status: string;
+  event_payload: {
+    title?: string;
+    date?: string;
+    time?: string;
+    endTime?: string;
+    guestCount?: number;
+    requestKind?: string;
+    pendingService?: { id?: string; providerName?: string };
+  } | null;
+  updated_at: string;
+}
+
+interface ConversationAccess {
+  conversation: ConversationRow;
+  myParticipantId: string;
+  role: "user" | "provider";
+  userParticipant: ParticipantRow;
+  providerParticipant: ParticipantRow;
+}
+
 function roleForCategory(category?: string): ChatParticipantRole {
   if (category === "dj") return "dj";
-  if (category === "fotografo") return "photographer";
-  if (category === "decorazioni") return "decorator";
-  if (category === "locali") return "venue_manager";
+  if (category === "fotografo" || category === "photographer") return "photographer";
+  if (category === "decorazioni" || category === "decorations") return "decorator";
+  if (category === "locali" || category === "location") return "venue_manager";
   return "other_provider";
+}
+
+function partyStatusFromRequest(status: string): ChatPartyStatus {
+  if (status === "pending_user_review_proposal") return "proposal";
+  if (
+    status === "pending_user_confirm" ||
+    status === "pending_deposit_payment" ||
+    status === "confirmed"
+  ) {
+    return "confirmed";
+  }
+  return "pending";
+}
+
+async function getListingMeta(listingId: string): Promise<ListingMeta | null> {
+  if (!listingId) return null;
+  const supabase = getSupabaseAdmin();
+  const { data } = await supabase
+    .from("listings")
+    .select("id, owner_id, kind, category, name, cover_image_url")
+    .eq("id", listingId)
+    .maybeSingle();
+  return (data as ListingMeta | null) ?? null;
+}
+
+async function listingOwnedByUser(
+  userId: string,
+  locationId?: string,
+  serviceId?: string,
+): Promise<boolean> {
+  const listingId = locationId?.trim() || serviceId?.trim() || "";
+  if (!listingId) return false;
+  const listing = await getListingMeta(listingId);
+  return Boolean(listing?.owner_id && listing.owner_id === userId);
 }
 
 export async function ensureUserParticipant(params: {
@@ -79,20 +182,34 @@ export async function ensureProviderParticipant(params: {
   const supabase = getSupabaseAdmin();
   const locationId = params.locationId?.trim() || null;
   const serviceId = params.serviceId?.trim() || null;
-  const role = roleForCategory(params.category);
+  const listing = await getListingMeta(locationId || serviceId || "");
+  const role = roleForCategory(params.category || listing?.category || undefined);
+  const ownerId = listing?.owner_id ?? null;
 
-  let query = supabase.from("chat_participants").select("id").eq("role", role);
+  let query = supabase
+    .from("chat_participants")
+    .select("id, app_user_id")
+    .eq("role", role);
   if (locationId) query = query.eq("location_id", locationId);
   if (serviceId) query = query.eq("service_id", serviceId);
 
-  const { data: existing } = await query.maybeSingle();
-  if (existing?.id) return existing.id as string;
+  const { data: existing } = await query.limit(1).maybeSingle();
+  if (existing?.id) {
+    if (ownerId && existing.app_user_id !== ownerId) {
+      await supabase
+        .from("chat_participants")
+        .update({ app_user_id: ownerId, updated_at: new Date().toISOString() })
+        .eq("id", existing.id);
+    }
+    return existing.id as string;
+  }
 
   const { data, error } = await supabase
     .from("chat_participants")
     .insert({
+      app_user_id: ownerId,
       role,
-      display_name: params.displayName,
+      display_name: params.displayName || listing?.name || "Fornitore",
       location_id: locationId,
       service_id: serviceId,
       whatsapp_phone: null,
@@ -150,99 +267,474 @@ export async function ensureConversation(params: {
   return { id: data.id as string, created: true };
 }
 
+export async function ensureChatForAvailabilityRequest(params: {
+  requesterId: string;
+  requesterName: string;
+  locationId: string;
+  locationName: string;
+  serviceId?: string;
+  serviceName?: string;
+  category?: string;
+}): Promise<void> {
+  if (!isSupabaseConfigured()) return;
+  const locationId = params.locationId.trim();
+  const serviceId = params.serviceId?.trim() || "";
+  if (!params.requesterId || (!locationId && !serviceId)) return;
+
+  const userParticipantId = await ensureUserParticipant({
+    userId: params.requesterId,
+    displayName: params.requesterName,
+  });
+  const providerParticipantId = await ensureProviderParticipant({
+    displayName: params.serviceName || params.locationName,
+    locationId: serviceId ? undefined : locationId || undefined,
+    serviceId: serviceId || undefined,
+    category: params.category || (serviceId ? undefined : "locali"),
+  });
+  await ensureConversation({
+    userParticipantId,
+    providerParticipantId,
+    locationId: serviceId ? undefined : locationId || undefined,
+    serviceId: serviceId || undefined,
+    subject: params.serviceName || params.locationName,
+  });
+}
+
+async function conversationAlreadyExists(params: {
+  requesterId: string;
+  locationId?: string;
+  serviceId?: string;
+}) {
+  const supabase = getSupabaseAdmin();
+  const { data: userPart } = await supabase
+    .from("chat_participants")
+    .select("id")
+    .eq("app_user_id", params.requesterId)
+    .eq("role", "user")
+    .maybeSingle();
+  if (!userPart?.id) return false;
+
+  let query = supabase
+    .from("chat_conversations")
+    .select("id")
+    .eq("user_participant_id", userPart.id)
+    .eq("event_id", "");
+  if (params.serviceId) query = query.eq("service_id", params.serviceId);
+  else query = query.eq("location_id", params.locationId || "");
+  const { data } = await query.limit(1).maybeSingle();
+  return Boolean(data?.id);
+}
+
+async function loadParticipant(id: string): Promise<ParticipantRow | null> {
+  const supabase = getSupabaseAdmin();
+  const { data } = await supabase
+    .from("chat_participants")
+    .select("id, app_user_id, role, display_name, location_id, service_id")
+    .eq("id", id)
+    .maybeSingle();
+  return (data as ParticipantRow | null) ?? null;
+}
+
+async function resolveConversationAccess(
+  userId: string,
+  conversationId: string,
+): Promise<ConversationAccess | null> {
+  const supabase = getSupabaseAdmin();
+  const { data: conversation } = await supabase
+    .from("chat_conversations")
+    .select(
+      "id, user_participant_id, provider_participant_id, event_id, location_id, service_id, subject, last_message_at, updated_at, created_at",
+    )
+    .eq("id", conversationId)
+    .maybeSingle();
+
+  if (!conversation) return null;
+
+  const userParticipant = await loadParticipant(
+    conversation.user_participant_id as string,
+  );
+  const providerParticipant = await loadParticipant(
+    conversation.provider_participant_id as string,
+  );
+  if (!userParticipant || !providerParticipant) return null;
+
+  if (userParticipant.app_user_id === userId) {
+    return {
+      conversation: conversation as ConversationRow,
+      myParticipantId: userParticipant.id,
+      role: "user",
+      userParticipant,
+      providerParticipant,
+    };
+  }
+
+  const ownsListing = await listingOwnedByUser(
+    userId,
+    (conversation.location_id as string) || providerParticipant.location_id || "",
+    (conversation.service_id as string) || providerParticipant.service_id || "",
+  );
+
+  if (providerParticipant.app_user_id === userId || ownsListing) {
+    if (ownsListing && providerParticipant.app_user_id !== userId) {
+      await supabase
+        .from("chat_participants")
+        .update({ app_user_id: userId, updated_at: new Date().toISOString() })
+        .eq("id", providerParticipant.id);
+    }
+    return {
+      conversation: conversation as ConversationRow,
+      myParticipantId: providerParticipant.id,
+      role: "provider",
+      userParticipant,
+      providerParticipant,
+    };
+  }
+
+  return null;
+}
+
+async function latestRequestForConversation(params: {
+  requesterId: string;
+  locationId?: string;
+  serviceId?: string;
+}): Promise<RequestMeta | null> {
+  const supabase = getSupabaseAdmin();
+  let query = supabase
+    .from("availability_requests")
+    .select(
+      "id, requester_id, requester_name, location_id, location_name, status, event_payload, updated_at",
+    )
+    .eq("requester_id", params.requesterId)
+    .order("updated_at", { ascending: false })
+    .limit(20);
+
+  if (params.locationId) {
+    query = query.eq("location_id", params.locationId);
+  }
+
+  const { data } = await query;
+  const rows = (data as RequestMeta[] | null) ?? [];
+  if (params.serviceId) {
+    const match = rows.find(
+      (row) => row.event_payload?.pendingService?.id === params.serviceId,
+    );
+    if (match) return match;
+  }
+  return rows[0] ?? null;
+}
+
+async function unreadCountFor(
+  conversationId: string,
+  myParticipantId: string,
+): Promise<number> {
+  const supabase = getSupabaseAdmin();
+  const { count } = await supabase
+    .from("chat_messages")
+    .select("id", { count: "exact", head: true })
+    .eq("conversation_id", conversationId)
+    .neq("sender_participant_id", myParticipantId)
+    .is("read_at", null);
+  return count ?? 0;
+}
+
+async function lastMessageFor(conversationId: string) {
+  const supabase = getSupabaseAdmin();
+  const { data } = await supabase
+    .from("chat_messages")
+    .select("body, created_at, sender_participant_id")
+    .eq("conversation_id", conversationId)
+    .order("created_at", { ascending: false })
+    .limit(1);
+  return data?.[0] ?? null;
+}
+
+async function enrichInboxItem(params: {
+  conversation: ConversationRow;
+  accessRole: "user" | "provider";
+  myParticipantId: string;
+  userParticipant: ParticipantRow;
+  providerParticipant: ParticipantRow;
+}): Promise<ChatInboxItem> {
+  const listingId =
+    params.conversation.location_id ||
+    params.conversation.service_id ||
+    params.providerParticipant.location_id ||
+    params.providerParticipant.service_id ||
+    "";
+  const listing = listingId ? await getListingMeta(listingId) : null;
+  const request = params.userParticipant.app_user_id
+    ? await latestRequestForConversation({
+        requesterId: params.userParticipant.app_user_id,
+        locationId: params.conversation.location_id || undefined,
+        serviceId: params.conversation.service_id || undefined,
+      })
+    : null;
+  const last = await lastMessageFor(params.conversation.id);
+  const unreadCount = await unreadCountFor(
+    params.conversation.id,
+    params.myParticipantId,
+  );
+
+  const payload = request?.event_payload;
+  const title =
+    params.accessRole === "provider"
+      ? params.userParticipant.display_name ||
+        request?.requester_name ||
+        "Organizzatore"
+      : listing?.name ||
+        params.conversation.subject ||
+        params.providerParticipant.display_name ||
+        "Conversazione";
+
+  const previewBody = (last?.body as string | undefined) || "";
+  const preview = previewBody
+    ? last?.sender_participant_id === params.myParticipantId
+      ? `Tu: ${previewBody}`
+      : previewBody
+    : "Nessun messaggio ancora";
+
+  return {
+    id: params.conversation.id,
+    title,
+    preview,
+    updatedAt:
+      (last?.created_at as string | undefined) ||
+      params.conversation.last_message_at ||
+      params.conversation.updated_at ||
+      params.conversation.created_at,
+    unreadCount,
+    locationId: params.conversation.location_id || undefined,
+    serviceId: params.conversation.service_id || undefined,
+    kind: "vendor",
+    avatarUrl:
+      params.accessRole === "user"
+        ? listing?.cover_image_url || undefined
+        : undefined,
+    peerSubtitle:
+      params.accessRole === "provider"
+        ? listing?.name || request?.location_name || undefined
+        : listing?.kind === "service"
+          ? listing.category === "dj"
+            ? "DJ"
+            : listing.category === "fotografo"
+              ? "Fotografo"
+              : "Servizio"
+          : "Di solito risponde in giornata",
+    partyTitle: payload?.title || undefined,
+    partyDate: payload?.date || undefined,
+    partyStatus: request ? partyStatusFromRequest(request.status) : undefined,
+    guestCount:
+      typeof payload?.guestCount === "number" ? payload.guestCount : undefined,
+    startTime: payload?.time || undefined,
+    endTime: payload?.endTime || undefined,
+    viewerRole: params.accessRole,
+  };
+}
+
+async function backfillOrganizerConversations(userId: string) {
+  const supabase = getSupabaseAdmin();
+  const { data: requests } = await supabase
+    .from("availability_requests")
+    .select("requester_id, requester_name, location_id, location_name, event_payload")
+    .eq("requester_id", userId)
+    .limit(40);
+
+  for (const row of requests ?? []) {
+    const payload = row.event_payload as RequestMeta["event_payload"];
+    const serviceId = payload?.pendingService?.id;
+    const exists = await conversationAlreadyExists({
+      requesterId: row.requester_id as string,
+      locationId: (row.location_id as string) || "",
+      serviceId,
+    });
+    if (exists) continue;
+    try {
+      await ensureChatForAvailabilityRequest({
+        requesterId: row.requester_id as string,
+        requesterName: (row.requester_name as string) || "Utente VibeUp",
+        locationId: (row.location_id as string) || "",
+        locationName: (row.location_name as string) || "Locale",
+        serviceId,
+        serviceName: payload?.pendingService?.providerName,
+        category: serviceId ? undefined : "locali",
+      });
+    } catch (error) {
+      console.error("[chat] backfill organizer conversation", error);
+    }
+  }
+}
+
+async function backfillProviderConversations(userId: string) {
+  const supabase = getSupabaseAdmin();
+  const { data: listings } = await supabase
+    .from("listings")
+    .select("id, kind, name, category")
+    .eq("owner_id", userId);
+
+  for (const listing of listings ?? []) {
+    const listingId = listing.id as string;
+    const { data: requests } = await supabase
+      .from("availability_requests")
+      .select("requester_id, requester_name, location_id, location_name, event_payload")
+      .eq("location_id", listingId)
+      .limit(40);
+
+    const serviceRequests =
+      listing.kind === "service"
+        ? (
+            await supabase
+              .from("availability_requests")
+              .select(
+                "requester_id, requester_name, location_id, location_name, event_payload",
+              )
+              .limit(80)
+          ).data?.filter((row) => {
+            const payload = row.event_payload as RequestMeta["event_payload"];
+            return payload?.pendingService?.id === listingId;
+          }) ?? []
+        : [];
+
+    const rows = [...(requests ?? []), ...serviceRequests];
+    for (const row of rows) {
+      const payload = row.event_payload as RequestMeta["event_payload"];
+      const serviceId =
+        listing.kind === "service" ? listingId : payload?.pendingService?.id;
+      const exists = await conversationAlreadyExists({
+        requesterId: row.requester_id as string,
+        locationId: (row.location_id as string) || listingId,
+        serviceId,
+      });
+      if (exists) continue;
+      try {
+        await ensureChatForAvailabilityRequest({
+          requesterId: row.requester_id as string,
+          requesterName: (row.requester_name as string) || "Utente VibeUp",
+          locationId: (row.location_id as string) || listingId,
+          locationName: (row.location_name as string) || (listing.name as string),
+          serviceId: listing.kind === "service" ? listingId : undefined,
+          serviceName:
+            listing.kind === "service" ? (listing.name as string) : undefined,
+          category:
+            listing.kind === "service"
+              ? ((listing.category as string) ?? undefined)
+              : "locali",
+        });
+      } catch (error) {
+        console.error("[chat] backfill conversation", error);
+      }
+    }
+  }
+}
+
 export async function listInboxForUser(
   userId: string,
 ): Promise<ChatInboxItem[]> {
   if (!isSupabaseConfigured()) return [];
   const supabase = getSupabaseAdmin();
 
-  const { data: userParts } = await supabase
+  await backfillOrganizerConversations(userId);
+  await backfillProviderConversations(userId);
+
+  const { data: myParts } = await supabase
     .from("chat_participants")
-    .select("id")
-    .eq("app_user_id", userId)
-    .eq("role", "user");
+    .select("id, app_user_id, role, display_name, location_id, service_id")
+    .eq("app_user_id", userId);
 
-  const userPartIds = (userParts ?? []).map((row) => row.id as string);
-  if (userPartIds.length === 0) return [];
+  const participants = (myParts as ParticipantRow[] | null) ?? [];
+  const userPartIds = participants
+    .filter((row) => row.role === "user")
+    .map((row) => row.id);
+  const providerPartIds = participants
+    .filter((row) => row.role !== "user")
+    .map((row) => row.id);
 
-  const { data: conversations, error } = await supabase
-    .from("chat_conversations")
-    .select(
-      "id, subject, location_id, service_id, last_message_at, updated_at, created_at, provider_participant_id",
-    )
-    .in("user_participant_id", userPartIds)
-    .order("last_message_at", { ascending: false, nullsFirst: false })
-    .limit(50);
-
-  if (error || !conversations) {
-    console.error("[chat] listInboxForUser", error?.message);
-    return [];
+  const conversations: ConversationRow[] = [];
+  if (userPartIds.length > 0) {
+    const { data, error } = await supabase
+      .from("chat_conversations")
+      .select(
+        "id, user_participant_id, provider_participant_id, event_id, location_id, service_id, subject, last_message_at, updated_at, created_at",
+      )
+      .in("user_participant_id", userPartIds)
+      .order("last_message_at", { ascending: false, nullsFirst: false })
+      .limit(50);
+    if (error) {
+      console.error("[chat] listInboxForUser user", error.message);
+    } else {
+      conversations.push(...((data as ConversationRow[] | null) ?? []));
+    }
   }
 
-  const providerIds = conversations.map((c) => c.provider_participant_id);
-  const { data: providers } = await supabase
-    .from("chat_participants")
-    .select("id, display_name")
-    .in("id", providerIds);
+  if (providerPartIds.length > 0) {
+    const { data, error } = await supabase
+      .from("chat_conversations")
+      .select(
+        "id, user_participant_id, provider_participant_id, event_id, location_id, service_id, subject, last_message_at, updated_at, created_at",
+      )
+      .in("provider_participant_id", providerPartIds)
+      .order("last_message_at", { ascending: false, nullsFirst: false })
+      .limit(50);
+    if (error) {
+      console.error("[chat] listInboxForUser provider", error.message);
+    } else {
+      conversations.push(...((data as ConversationRow[] | null) ?? []));
+    }
+  }
 
-  const providerName = new Map(
-    (providers ?? []).map((p) => [p.id as string, p.display_name as string]),
-  );
+  const unique = new Map<string, ConversationRow>();
+  for (const conversation of conversations) {
+    unique.set(conversation.id, conversation);
+  }
 
   const items: ChatInboxItem[] = [];
-  for (const conversation of conversations) {
-    const { data: lastMessages } = await supabase
-      .from("chat_messages")
-      .select("body, created_at")
-      .eq("conversation_id", conversation.id)
-      .order("created_at", { ascending: false })
-      .limit(1);
+  for (const conversation of unique.values()) {
+    const userParticipant = await loadParticipant(conversation.user_participant_id);
+    const providerParticipant = await loadParticipant(
+      conversation.provider_participant_id,
+    );
+    if (!userParticipant || !providerParticipant) continue;
 
-    const last = lastMessages?.[0];
-    items.push({
-      id: conversation.id as string,
-      title:
-        (conversation.subject as string | null) ||
-        providerName.get(conversation.provider_participant_id as string) ||
-        "Conversazione",
-      preview: (last?.body as string | undefined) || "Nessun messaggio ancora",
-      updatedAt:
-        (last?.created_at as string | undefined) ||
-        (conversation.last_message_at as string | null) ||
-        (conversation.updated_at as string) ||
-        (conversation.created_at as string),
-      unreadCount: 0,
-      locationId: (conversation.location_id as string) || undefined,
-      serviceId: (conversation.service_id as string) || undefined,
-      kind: "vendor",
-    });
+    const accessRole: "user" | "provider" =
+      userParticipant.app_user_id === userId ? "user" : "provider";
+    const myParticipantId =
+      accessRole === "user" ? userParticipant.id : providerParticipant.id;
+
+    items.push(
+      await enrichInboxItem({
+        conversation,
+        accessRole,
+        myParticipantId,
+        userParticipant,
+        providerParticipant,
+      }),
+    );
   }
 
-  return items;
+  return items.sort(
+    (a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime(),
+  );
 }
 
 export async function listMessagesForUser(params: {
   userId: string;
   conversationId: string;
 }): Promise<ChatThreadMessage[]> {
-  const supabase = getSupabaseAdmin();
-  const { data: conversation } = await supabase
-    .from("chat_conversations")
-    .select("id, user_participant_id")
-    .eq("id", params.conversationId)
-    .maybeSingle();
-
-  if (!conversation) return [];
-
-  const { data: userPart } = await supabase
-    .from("chat_participants")
-    .select("id, app_user_id")
-    .eq("id", conversation.user_participant_id)
-    .maybeSingle();
-
-  if (!userPart || userPart.app_user_id !== params.userId) {
+  const access = await resolveConversationAccess(
+    params.userId,
+    params.conversationId,
+  );
+  if (!access) {
     throw new Error("Conversazione non autorizzata.");
   }
+
+  const supabase = getSupabaseAdmin();
+  const now = new Date().toISOString();
+  await supabase
+    .from("chat_messages")
+    .update({ read_at: now })
+    .eq("conversation_id", params.conversationId)
+    .neq("sender_participant_id", access.myParticipantId)
+    .is("read_at", null);
 
   const { data: messages, error } = await supabase
     .from("chat_messages")
@@ -259,9 +751,7 @@ export async function listMessagesForUser(params: {
   }
 
   return messages.map((message) => {
-    const isMe =
-      message.sender_participant_id === conversation.user_participant_id ||
-      message.direction === "outbound";
+    const isMe = message.sender_participant_id === access.myParticipantId;
     return {
       id: message.id as string,
       conversationId: message.conversation_id as string,
@@ -282,35 +772,25 @@ export async function sendInAppMessage(params: {
   conversationId: string;
   body: string;
 }): Promise<ChatThreadMessage> {
-  const supabase = getSupabaseAdmin();
-  const { data: conversation } = await supabase
-    .from("chat_conversations")
-    .select("id, user_participant_id")
-    .eq("id", params.conversationId)
-    .maybeSingle();
-
-  if (!conversation) {
-    throw new Error("Conversazione non trovata.");
-  }
-
-  const { data: userPart } = await supabase
-    .from("chat_participants")
-    .select("id, app_user_id")
-    .eq("id", conversation.user_participant_id)
-    .maybeSingle();
-
-  if (!userPart || userPart.app_user_id !== params.userId) {
+  const access = await resolveConversationAccess(
+    params.userId,
+    params.conversationId,
+  );
+  if (!access) {
     throw new Error("Mittente non autorizzato.");
   }
 
+  const supabase = getSupabaseAdmin();
   const now = new Date().toISOString();
+  const senderRole =
+    access.role === "user" ? "user" : access.providerParticipant.role;
   const { data: message, error } = await supabase
     .from("chat_messages")
     .insert({
       conversation_id: params.conversationId,
-      sender_participant_id: userPart.id,
-      sender_role: "user",
-      direction: "outbound",
+      sender_participant_id: access.myParticipantId,
+      sender_role: senderRole,
+      direction: access.role === "user" ? "outbound" : "inbound",
       channel: "web_app",
       body: params.body,
       delivered_at: now,
