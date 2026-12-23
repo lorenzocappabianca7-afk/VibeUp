@@ -4,11 +4,15 @@ import { getSupabaseServer } from "@/lib/supabase/server";
 import { rateLimit } from "@/server/http/rate-limit";
 import { rejectLargeRequest } from "@/server/http/request-limits";
 import {
+  ensureChatForAvailabilityRequest,
   ensureConversation,
   ensureProviderParticipant,
   ensureUserParticipant,
+  findConversationIdForRequest,
   listInboxForUser,
 } from "@/server/repositories/chat";
+import { getSupabaseAdmin } from "@/lib/supabase/admin";
+import { listOwnedLocationIds } from "@/server/repositories/bookings";
 
 export const runtime = "nodejs";
 
@@ -84,6 +88,60 @@ export async function POST(request: NextRequest) {
 
   const payload =
     body && typeof body === "object" ? (body as Record<string, unknown>) : {};
+  const requestId =
+    typeof payload.requestId === "string" ? payload.requestId.trim() : "";
+  if (requestId) {
+    try {
+      const owned = await listOwnedLocationIds(auth.user!.id);
+      const supabase = getSupabaseAdmin();
+      const { data: requestRow } = await supabase
+        .from("availability_requests")
+        .select("id, requester_id, requester_name, location_id, location_name, event_payload")
+        .eq("id", requestId)
+        .maybeSingle();
+      if (!requestRow || !owned.includes(String(requestRow.location_id))) {
+        return NextResponse.json(
+          { error: "Richiesta non trovata." },
+          { status: 404 },
+        );
+      }
+      const eventPayload =
+        requestRow.event_payload && typeof requestRow.event_payload === "object"
+          ? (requestRow.event_payload as { pendingService?: { id?: string; providerName?: string } })
+          : null;
+      const serviceId = eventPayload?.pendingService?.id?.trim() || "";
+      await ensureChatForAvailabilityRequest({
+        requesterId: String(requestRow.requester_id),
+        requesterName: String(requestRow.requester_name || "Utente VibeUp"),
+        locationId: String(requestRow.location_id || ""),
+        locationName: String(requestRow.location_name || "Locale"),
+        serviceId: serviceId || undefined,
+        serviceName: eventPayload?.pendingService?.providerName,
+        category: serviceId ? undefined : "locali",
+      });
+      const conversationId = await findConversationIdForRequest({
+        requesterId: String(requestRow.requester_id),
+        locationId: serviceId ? undefined : String(requestRow.location_id || ""),
+        serviceId: serviceId || undefined,
+      });
+      if (!conversationId) {
+        return NextResponse.json(
+          { error: "Impossibile aprire la chat." },
+          { status: 500 },
+        );
+      }
+      return NextResponse.json({
+        ok: true,
+        configured: true,
+        conversationId,
+      });
+    } catch (error) {
+      const message =
+        error instanceof Error ? error.message : "Apertura chat fallita.";
+      return NextResponse.json({ error: message }, { status: 500 });
+    }
+  }
+
   const locationId =
     typeof payload.locationId === "string" ? payload.locationId.trim() : "";
   const serviceId =

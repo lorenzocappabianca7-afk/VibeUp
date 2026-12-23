@@ -14,6 +14,7 @@ import { useEffect, useState, type FormEvent } from "react";
 
 interface PlatformRequestSheetProps {
   open: boolean;
+  locationId: string;
   locationName: string;
   locationCity: string;
   imageUrl: string;
@@ -45,6 +46,7 @@ function formatRequestDate(locale: "it" | "en", value: string) {
 
 export function PlatformRequestSheet({
   open,
+  locationId,
   locationName,
   locationCity,
   imageUrl,
@@ -65,6 +67,26 @@ export function PlatformRequestSheet({
   const { lang, t } = useDemoLanguage();
   const { createAccount, isGuest, isStorageHydrated } = useAppState();
   const [calendarOpen, setCalendarOpen] = useState(false);
+  const [blockedDates, setBlockedDates] = useState<string[]>([]);
+
+  useEffect(() => {
+    if (!open || !locationId) return;
+    let cancelled = false;
+    async function loadBlocked() {
+      const response = await fetch(
+        `/api/catalog/listings/${encodeURIComponent(locationId)}/blocked-dates`,
+      );
+      if (!response.ok) return;
+      const payload = (await response.json().catch(() => null)) as {
+        dates?: string[];
+      } | null;
+      if (!cancelled) setBlockedDates(payload?.dates ?? []);
+    }
+    void loadBlocked();
+    return () => {
+      cancelled = true;
+    };
+  }, [locationId, open]);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [passwordMode, setPasswordMode] = useState(false);
@@ -224,6 +246,7 @@ export function PlatformRequestSheet({
                     selectedDates={date ? [date] : []}
                     maxSelected={1}
                     minDate={todayIso()}
+                    disabledDates={blockedDates}
                     onSelectDate={(value) => {
                       onDateChange(value);
                       setCalendarOpen(false);

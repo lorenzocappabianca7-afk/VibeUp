@@ -1,13 +1,16 @@
 "use client";
 
+import { ManagerAppHeader, useManagerVenue } from "@/components/manager/manager-app-header";
+import { PlatformButton } from "@/components/platform/button";
 import { SafeImage } from "@/components/ui/safe-image";
 import { ProfileSettingsView } from "@/components/profile/settings/profile-settings-view";
 import { useAppState } from "@/context/app-state-context";
+import { useTabNavigation } from "@/context/tab-navigation-context";
 import { locationSheetTraits } from "@/lib/location-sheet-traits";
-import { listingsForBusiness } from "@/lib/manager-listings";
 import type { ManagedLocationListing, ManagedServiceListing } from "@/types/admin";
 import type { Location } from "@/types/location";
 import type { SettingsPanelId } from "@/types/user-settings";
+import { ChevronLeft } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 
 function emptyLocation(name: string): Location {
@@ -98,11 +101,8 @@ export function PlatformManagerProfileScreen() {
     saveBusinessProfile,
     switchAccount,
   } = useAppState();
-  const isVenue = !businessProfile || businessProfile.category === "locale";
-  const listing = listingsForBusiness(managedListings, {
-    email: currentUser.email,
-    businessName: businessProfile?.businessName,
-  })[0];
+  const { setTab } = useTabNavigation();
+  const { listing, isVenue } = useManagerVenue();
   const initial =
     listing?.location ??
     emptyLocation(businessProfile?.businessName ?? currentUser.name);
@@ -193,8 +193,17 @@ export function PlatformManagerProfileScreen() {
 
   return (
     <div className="flex flex-col gap-4 px-1 pb-8 text-platform-text">
+      <ManagerAppHeader />
+      <button
+        type="button"
+        onClick={() => setTab("notifications")}
+        className="inline-flex min-h-11 items-center gap-1 text-[14px] font-semibold text-platform-teal"
+      >
+        <ChevronLeft className="h-4 w-4" strokeWidth={2} aria-hidden />
+        Richieste
+      </button>
       <h1 className="font-[family-name:var(--font-brand)] text-[26px] font-extrabold tracking-[-0.6px]">
-        {isVenue ? "Il locale" : "Il mio profilo"}
+        {isVenue ? "Il tuo locale" : "Il tuo profilo"}
       </h1>
 
       <div className="relative h-40 overflow-hidden rounded-[22px] bg-platform-surface">
@@ -298,13 +307,9 @@ export function PlatformManagerProfileScreen() {
               className="mt-1 h-11 w-full rounded-[14px] border border-platform-border bg-platform-surface px-3 text-platform-text"
             />
           </label>
-          <button
-            type="button"
-            onClick={saveVenue}
-            className="h-12 rounded-full bg-platform-pink font-[family-name:var(--font-brand)] text-[15px] font-extrabold text-ink-inverse"
-          >
+          <PlatformButton onClick={saveVenue} className="h-12 w-full">
             Salva il locale
-          </button>
+          </PlatformButton>
         </>
       ) : (
         <>
@@ -317,30 +322,26 @@ export function PlatformManagerProfileScreen() {
               className="mt-1 h-11 w-full rounded-[14px] border border-platform-border bg-platform-surface px-3 text-platform-text"
             />
           </label>
-          <button
-            type="button"
-            onClick={saveService}
-            className="h-12 rounded-full bg-platform-pink font-[family-name:var(--font-brand)] text-[15px] font-extrabold text-ink-inverse"
-          >
+          <PlatformButton onClick={saveService} className="h-12 w-full">
             Salva il profilo
-          </button>
+          </PlatformButton>
         </>
       )}
 
-      <button
-        type="button"
+      <PlatformButton
+        variant="secondary"
         onClick={() => setSettingsPanel("settings")}
-        className="h-12 rounded-full border border-platform-border text-[14px] font-semibold"
+        className="h-12 w-full"
       >
         Impostazioni account
-      </button>
-      <button
-        type="button"
+      </PlatformButton>
+      <PlatformButton
+        variant="secondary"
         onClick={() => switchAccount("account-guest")}
-        className="h-12 rounded-full border border-platform-border text-[14px] font-semibold text-platform-text-secondary"
+        className="h-12 w-full text-platform-text-secondary"
       >
-        Esci dall&apos;account
-      </button>
+        Esci
+      </PlatformButton>
     </div>
   );
 }

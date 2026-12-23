@@ -487,6 +487,20 @@ export async function createAvailabilityRequest(params: {
     };
   }
 
+  const listingForBlock = await resolveListingId(params.locationId);
+  if (listingForBlock) {
+    const { isListingDateBlocked } = await import(
+      "@/server/repositories/venue-calendar"
+    );
+    if (await isListingDateBlocked(listingForBlock, eventDate)) {
+      return {
+        ok: false,
+        conflict: true,
+        error: "Questa data non è più richiedibile: il locale l’ha bloccata.",
+      };
+    }
+  }
+
   // Drop stale holds first so expired soft-locks don't block forever.
   await purgeExpiredSlotHolds();
 

@@ -16,6 +16,8 @@ interface VibeUpCalendarProps {
   minDate?: string | null;
   /** Inclusive last day that can be chosen. Party dates default to five years ahead. */
   maxDate?: string | null;
+  /** Dates that cannot be chosen, for example venue blocked days. */
+  disabledDates?: string[];
   onSelectDate: (value: string) => void;
   className?: string;
 }
@@ -72,6 +74,7 @@ export function VibeUpCalendar({
   maxSelected,
   minDate,
   maxDate,
+  disabledDates,
   onSelectDate,
   className,
 }: VibeUpCalendarProps) {
@@ -171,7 +174,8 @@ export function VibeUpCalendar({
           }
 
           const { value } = day;
-          const blocked = outOfRange(value);
+          const blocked =
+            outOfRange(value) || Boolean(disabledDates?.includes(value));
           const isSelected = isMulti
             ? selectedSet.has(value)
             : selectedStart === value || selectedEnd === value;

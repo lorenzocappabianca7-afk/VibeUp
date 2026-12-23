@@ -531,6 +531,7 @@ export function PlatformLocationSheet({
 
       <PlatformRequestSheet
         open={requestOpen}
+        locationId={location.id}
         locationName={location.name}
         locationCity={location.city}
         imageUrl={photos[0] ?? location.imageUrl}

@@ -34,6 +34,7 @@ const SQL_FILES = [
   "docs/COMMUNITY_ADMIN_INDEXES.sql",
   "docs/REAL_INTEREST_SCHEMA.sql",
   "docs/EMAIL_LOGIN_SCHEMA.sql",
+  "docs/VENUE_CALENDAR_FEED_SCHEMA.sql",
   "docs/FIX_TABLE_GRANTS.sql",
 ];
 

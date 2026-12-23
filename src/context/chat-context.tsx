@@ -71,6 +71,9 @@ interface ChatContextValue {
     serviceId?: string;
     category?: string;
   }) => Promise<{ ok: true; conversationId: string } | { ok: false; error: string }>;
+  openRequestConversation: (
+    requestId: string,
+  ) => Promise<{ ok: true; conversationId: string } | { ok: false; error: string }>;
   cloudChatEnabled: boolean;
 }
 
@@ -855,6 +858,44 @@ export function ChatProvider({ children }: { children: ReactNode }) {
     [cloudChatEnabled],
   );
 
+  const openRequestConversation = useCallback(
+    async (requestId: string) => {
+      if (!cloudChatEnabled) {
+        return {
+          ok: false as const,
+          error: "Accedi per scrivere al ragazzo.",
+        };
+      }
+      try {
+        const response = await fetch("/api/chat/conversations", {
+          method: "POST",
+          credentials: "same-origin",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ requestId }),
+        });
+        const payload = (await response.json().catch(() => null)) as {
+          conversationId?: string;
+          error?: string;
+        } | null;
+        if (!response.ok || !payload?.conversationId) {
+          return {
+            ok: false as const,
+            error: payload?.error ?? "Impossibile aprire la chat.",
+          };
+        }
+        const conversationId = payload.conversationId;
+        setOpenConversationId(conversationId);
+        return { ok: true as const, conversationId };
+      } catch {
+        return {
+          ok: false as const,
+          error: "Connessione chat non disponibile.",
+        };
+      }
+    },
+    [cloudChatEnabled],
+  );
+
   const value = useMemo(
     () => ({
       conversations,
@@ -865,6 +906,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
       sendMessage,
       markAllConversationsRead,
       startVendorConversation,
+      openRequestConversation,
       cloudChatEnabled,
     }),
     [
@@ -876,6 +918,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
       sendMessage,
       markAllConversationsRead,
       startVendorConversation,
+      openRequestConversation,
       cloudChatEnabled,
     ],
   );

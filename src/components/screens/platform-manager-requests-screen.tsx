@@ -1,22 +1,27 @@
 "use client";
 
 import { ManagerRequestCard } from "@/components/availability/manager-request-card";
-import { SafeImage } from "@/components/ui/safe-image";
-import { useAppState } from "@/context/app-state-context";
+import {
+  ManagerAppHeader,
+  useManagerVenue,
+} from "@/components/manager/manager-app-header";
+import { PlatformEmptyState } from "@/components/platform/empty-state";
 import { useAvailabilityRequests } from "@/context/availability-request-context";
+import { useChat } from "@/context/chat-context";
 import { useInboxBadge } from "@/context/inbox-badge-context";
-import { listingsForBusiness } from "@/lib/manager-listings";
 import {
   isConfirmedRequest,
   isPastRequest,
+  isWaitingRequest,
 } from "@/lib/manager-request-view";
 import { todayIso } from "@/lib/calendar-date";
+import { Inbox } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 
-type Tab = "new" | "confirmed" | "past";
+type Filter = "reply" | "waiting" | "confirmed" | "past";
 
 export function PlatformManagerRequestsScreen() {
-  const { businessProfile, currentUser, managedListings } = useAppState();
+  const { venueName, listingId } = useManagerVenue();
   const {
     pendingManagerRequests,
     managedRequests,
@@ -25,31 +30,71 @@ export function PlatformManagerRequestsScreen() {
     proposeAvailabilityRequest,
   } = useAvailabilityRequests();
   const { markNotificationIdsSeen } = useInboxBadge();
-  const [tab, setTab] = useState<Tab>("new");
+  const { openRequestConversation } = useChat();
+  const [filter, setFilter] = useState<Filter>("reply");
   const [openId, setOpenId] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [errorById, setErrorById] = useState<Record<string, string>>({});
-
-  const listing = listingsForBusiness(managedListings, {
-    email: currentUser.email,
-    businessName: businessProfile?.businessName,
-  })[0];
-  const venueName =
-    listing?.location.name ??
-    businessProfile?.businessName ??
-    currentUser.name ??
-    "Il locale";
-  const imageUrl = listing?.location.imageUrl ?? "";
-  const isVenue = !businessProfile || businessProfile.category === "locale";
+  const [blockedDates, setBlockedDates] = useState<
+    Array<{ listingId: string; date: string }>
+  >([]);
 
   const today = todayIso();
+  const waiting = managedRequests.filter(
+    (item) => isWaitingRequest(item) && !isPastRequest(item, today),
+  );
   const confirmed = managedRequests.filter(
     (item) => isConfirmedRequest(item) && !isPastRequest(item, today),
   );
   const past = managedRequests.filter((item) => isPastRequest(item, today));
   const visible =
-    tab === "new" ? pendingManagerRequests : tab === "confirmed" ? confirmed : past;
-  const expandedId = openId ?? pendingManagerRequests[0]?.id ?? null;
+    filter === "reply"
+      ? pendingManagerRequests
+      : filter === "waiting"
+        ? waiting
+        : filter === "confirmed"
+          ? confirmed
+          : past;
+  const expandedId = openId ?? (filter === "reply" ? pendingManagerRequests[0]?.id ?? null : null);
+
+  useEffect(() => {
+    const fromUrl = new URLSearchParams(window.location.search).get("request");
+    const fromStore = sessionStorage.getItem("vibeup-open-request");
+    const requestedId = fromUrl || fromStore;
+    if (!requestedId) return;
+    const match = managedRequests.find((item) => item.id === requestedId);
+    if (!match) return;
+    if (match.status === "pending_manager") setFilter("reply");
+    else if (isWaitingRequest(match)) setFilter("waiting");
+    else if (isConfirmedRequest(match) && !isPastRequest(match, today)) {
+      setFilter("confirmed");
+    } else setFilter("past");
+    setOpenId(requestedId);
+    sessionStorage.removeItem("vibeup-open-request");
+  }, [managedRequests, today]);
+
+  useEffect(() => {
+    markNotificationIdsSeen(pendingManagerRequests.map((item) => item.id));
+  }, [markNotificationIdsSeen, pendingManagerRequests]);
+
+  useEffect(() => {
+    let cancelled = false;
+    async function loadBlocked() {
+      const query = listingId ? `?listingId=${encodeURIComponent(listingId)}` : "";
+      const response = await fetch(`/api/manager/calendar${query}`, { credentials: "same-origin" });
+      if (!response.ok) return;
+      const payload = (await response.json().catch(() => null)) as {
+        blocked?: Array<{ listingId: string; date: string }>;
+      } | null;
+      if (!cancelled) {
+        setBlockedDates(payload?.blocked ?? []);
+      }
+    }
+    void loadBlocked();
+    return () => {
+      cancelled = true;
+    };
+  }, [listingId]);
 
   async function run(
     requestId: string,
@@ -68,54 +113,62 @@ export function PlatformManagerRequestsScreen() {
     }
   }
 
-  useEffect(() => {
-    markNotificationIdsSeen(pendingManagerRequests.map((item) => item.id));
-  }, [markNotificationIdsSeen, pendingManagerRequests]);
-
-  const headerLabel = isVenue ? "AREA LOCALE" : "AREA FORNITORE";
-
-  const tabs = useMemo(
+  const filters = useMemo(
     () =>
       [
-        ["new", `Nuove · ${pendingManagerRequests.length}`],
+        ["reply", "Da rispondere"],
+        ["waiting", "In attesa"],
         ["confirmed", "Confermate"],
         ["past", "Passate"],
       ] as const,
-    [pendingManagerRequests.length],
+    [],
   );
 
   return (
-    <div className="flex flex-col gap-4 px-1 pb-8 text-platform-text">
-      <div className="flex items-center gap-3">
-        <div className="relative h-11 w-11 overflow-hidden rounded-[13px] bg-platform-surface">
-          {imageUrl ? (
-            <SafeImage src={imageUrl} alt="" fill className="object-cover" sizes="44px" />
-          ) : null}
+    <div className="flex flex-col gap-3.5 px-1 pb-8 text-platform-text">
+      <ManagerAppHeader />
+
+      <div className="flex flex-col gap-0.5">
+        <p className="text-[14px] text-platform-text-secondary">{venueName}</p>
+        <h1 className="font-[family-name:var(--font-brand)] text-[26px] font-extrabold tracking-[-0.6px]">
+          Richieste
+        </h1>
+      </div>
+
+      <div className="grid grid-cols-3 gap-2">
+        <div className="flex flex-col gap-0.5 rounded-[14px] bg-platform-pink-muted px-3 py-2.5">
+          <span className="font-[family-name:var(--font-brand)] text-[20px] font-black text-platform-pink">
+            {pendingManagerRequests.length}
+          </span>
+          <span className="text-[11.5px] text-platform-text-secondary">da rispondere</span>
         </div>
-        <div>
-          <p className="text-[12px] font-bold tracking-[1px] text-platform-teal">
-            {headerLabel}
-          </p>
-          <p className="font-[family-name:var(--font-brand)] text-[18px] font-extrabold">
-            {venueName}
-          </p>
+        <div className="flex flex-col gap-0.5 rounded-[14px] bg-platform-surface px-3 py-2.5">
+          <span className="font-[family-name:var(--font-brand)] text-[20px] font-black">
+            {waiting.length}
+          </span>
+          <span className="text-[11.5px] text-platform-text-secondary">in attesa</span>
+        </div>
+        <div className="flex flex-col gap-0.5 rounded-[14px] bg-platform-teal-muted px-3 py-2.5">
+          <span className="font-[family-name:var(--font-brand)] text-[20px] font-black text-platform-teal">
+            {confirmed.length}
+          </span>
+          <span className="text-[11.5px] text-platform-text-secondary">confermate</span>
         </div>
       </div>
 
-      <h1 className="font-[family-name:var(--font-brand)] text-[26px] font-extrabold tracking-[-0.6px]">
-        Richieste
-      </h1>
-
-      <div className="grid grid-cols-3 gap-1 rounded-[14px] bg-platform-surface p-1">
-        {tabs.map(([id, label]) => (
+      <div className="flex gap-1 overflow-x-auto pb-1">
+        {filters.map(([id, label]) => (
           <button
             key={id}
             type="button"
-            onClick={() => setTab(id)}
-            className={`h-[38px] rounded-[11px] text-[13.5px] ${
-              tab === id
-                ? "bg-platform-text font-semibold text-ink-inverse"
-                : "text-platform-text-secondary"
+            onClick={() => {
+              setFilter(id);
+              setOpenId(null);
+            }}
+            className={`h-[34px] shrink-0 rounded-full px-2.5 text-[12.5px] ${
+              filter === id
+                ? "bg-platform-text font-semibold text-platform-bg"
+                : "border border-platform-border text-platform-text-secondary"
             }`}
           >
             {label}
@@ -125,18 +178,22 @@ export function PlatformManagerRequestsScreen() {
 
       <div className="flex flex-col gap-3">
         {visible.length === 0 ? (
-          <p className="rounded-[22px] border border-platform-border bg-platform-surface px-4 py-8 text-center text-[14px] text-platform-text-secondary">
-            Nessuna richiesta in questa scheda.
-          </p>
-        ) : tab === "new" ? (
+          <PlatformEmptyState
+            icon={Inbox}
+            title="Nessuna richiesta in questa scheda"
+            body="Quando arriva una richiesta, la trovi qui."
+          />
+        ) : (
           visible.map((request) => (
             <ManagerRequestCard
               key={request.id}
               request={request}
               others={managedRequests}
+              blockedDates={blockedDates}
               expanded={expandedId === request.id}
               busy={busyId === request.id}
               error={errorById[request.id]}
+              canRespond={request.status === "pending_manager"}
               onExpand={() => setOpenId(request.id)}
               onAccept={() =>
                 void run(request.id, () => acceptAvailabilityRequest(request.id))
@@ -149,21 +206,13 @@ export function PlatformManagerRequestsScreen() {
                   proposeAvailabilityRequest(request.id, input),
                 )
               }
+              onWrite={() =>
+                void run(request.id, async () => {
+                  const result = await openRequestConversation(request.id);
+                  return result.ok ? { ok: true } : result;
+                })
+              }
             />
-          ))
-        ) : (
-          visible.map((request) => (
-            <div
-              key={request.id}
-              className="rounded-[22px] border border-platform-border bg-platform-surface px-4 py-4"
-            >
-              <p className="font-[family-name:var(--font-brand)] text-[16px] font-extrabold">
-                {request.eventPayload.title}
-              </p>
-              <p className="mt-0.5 text-[13px] text-platform-text-secondary">
-                {request.eventPayload.date} · {request.eventPayload.guestCount} ospiti
-              </p>
-            </div>
           ))
         )}
       </div>

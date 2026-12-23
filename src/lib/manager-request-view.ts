@@ -27,17 +27,22 @@ export function receivedAgoLabel(createdAt: string, now = Date.now()) {
 
 export function responseDeadlineLabel(createdAt: string, now = Date.now()) {
   const stamp = Date.parse(createdAt);
-  if (!Number.isFinite(stamp)) return "Rispondi entro 24 h";
+  if (!Number.isFinite(stamp)) return "Entro 24 h";
   const left = stamp + RESPONSE_WINDOW_MS - now;
-  if (left <= 0) return "Scadenza passata";
+  if (left <= 0) return "Scaduta";
   const hours = Math.max(1, Math.ceil(left / 3_600_000));
-  return `Rispondi entro ${hours} h`;
+  return `Entro ${hours} h`;
 }
 
 export function requestDateOccupied(
   request: AvailabilityRequest,
   others: AvailabilityRequest[],
+  blockedDates: Iterable<string> = [],
 ) {
+  const blocked = new Set(blockedDates);
+  if (request.eventPayload.date && blocked.has(request.eventPayload.date)) {
+    return true;
+  }
   return others.some((item) => {
     if (item.id === request.id) return false;
     if (item.locationId !== request.locationId) return false;
@@ -62,12 +67,15 @@ export function isPastRequest(request: AvailabilityRequest, todayIso: string) {
   return Boolean(request.eventPayload.date && request.eventPayload.date < todayIso);
 }
 
-export function isConfirmedRequest(request: AvailabilityRequest) {
+export function isWaitingRequest(request: AvailabilityRequest) {
   return (
-    request.status === "confirmed" ||
-    request.status === "pending_deposit_payment" ||
-    request.status === "pending_user_confirm" ||
+    request.status === "pending_admin_review" ||
     request.status === "pending_user_review_proposal" ||
-    request.status === "pending_admin_review"
+    request.status === "pending_user_confirm" ||
+    request.status === "pending_deposit_payment"
   );
+}
+
+export function isConfirmedRequest(request: AvailabilityRequest) {
+  return request.status === "confirmed";
 }

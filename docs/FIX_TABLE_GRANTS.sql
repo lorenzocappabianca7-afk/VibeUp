@@ -52,6 +52,14 @@ do $$ begin
   end if;
 end $$;
 
+-- Venue blocked dates and private iCal tokens
+do $$ begin
+  if to_regclass('public.listing_blocked_dates') is not null then
+    execute 'grant select, insert, update, delete on table public.listing_blocked_dates to service_role';
+    execute 'grant select, insert, update, delete on table public.listing_calendar_feeds to service_role';
+  end if;
+end $$;
+
 -- Demo (isolated from profiles / bookings; service_role only)
 do $$ begin
   if to_regclass('public.demo_submissions') is not null then

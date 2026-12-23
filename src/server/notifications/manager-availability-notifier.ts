@@ -40,6 +40,8 @@ export const AVAILABILITY_REQUEST_MESSAGE_TEMPLATE = `Ciao! 👋 Qui è VibeUp.
 {{detailsBlock}}
 💶 Totale stimato (VibeUp): {{total}}
 
+Apri la richiesta nell’app: {{requestLink}}
+
 Rispondi con uno di questi link unici (valgono pochi giorni, un solo click):
 • Accetta: {{acceptLink}}
 • Rifiuta: {{declineLink}}
@@ -100,6 +102,7 @@ function requestCopyVars(request: AvailabilityRequest) {
     guests,
     detailsBlock,
     total,
+    requestLink: `${PUBLIC_SITE}/?tab=notifications&request=${encodeURIComponent(request.id)}`,
     acceptLink: buildManagerResponseUrl(token, "accept", PUBLIC_SITE),
     declineLink: buildManagerResponseUrl(token, "decline", PUBLIC_SITE),
     proposeLink: buildManagerResponseUrl(token, "propose", PUBLIC_SITE),
@@ -183,6 +186,9 @@ export function buildAvailabilityRequestEmailHtml(
                 <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin:0 0 22px;">
                   ${rows}
                 </table>
+                <p style="margin:0 0 14px;font-size:14px;line-height:1.5;">
+                  <a href="${escapeHtml(vars.requestLink)}" style="color:#0F0F11;font-weight:700;">Apri la richiesta nell’app</a>
+                </p>
                 <p style="margin:0 0 14px;font-size:13px;line-height:1.5;color:rgba(15,15,17,0.6);">
                   Accetta e Rifiuta aggiornano subito lo stato. Il primo click vale: un secondo click, o un inoltro, non potrà più cambiare la risposta.
                 </p>

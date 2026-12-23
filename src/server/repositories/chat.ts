@@ -300,6 +300,31 @@ export async function ensureChatForAvailabilityRequest(params: {
   });
 }
 
+export async function findConversationIdForRequest(params: {
+  requesterId: string;
+  locationId?: string;
+  serviceId?: string;
+}): Promise<string | null> {
+  const supabase = getSupabaseAdmin();
+  const { data: userPart } = await supabase
+    .from("chat_participants")
+    .select("id")
+    .eq("app_user_id", params.requesterId)
+    .eq("role", "user")
+    .maybeSingle();
+  if (!userPart?.id) return null;
+
+  let query = supabase
+    .from("chat_conversations")
+    .select("id")
+    .eq("user_participant_id", userPart.id)
+    .eq("event_id", "");
+  if (params.serviceId) query = query.eq("service_id", params.serviceId);
+  else query = query.eq("location_id", params.locationId || "");
+  const { data } = await query.limit(1).maybeSingle();
+  return (data?.id as string | undefined) ?? null;
+}
+
 async function conversationAlreadyExists(params: {
   requesterId: string;
   locationId?: string;

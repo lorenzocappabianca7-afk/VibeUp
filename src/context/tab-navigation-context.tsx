@@ -143,6 +143,8 @@ function getAllowedTabs(
     return new Set<TabId>([
       ...PLATFORM_BUSINESS_TABS.map((tab) => tab.id),
       "feste",
+      "messages",
+      "profile",
     ]);
   }
   return new Set<TabId>([

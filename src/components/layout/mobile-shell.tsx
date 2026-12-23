@@ -1,6 +1,7 @@
 "use client";
 
 import { HomeScreen } from "@/components/screens/home-screen";
+import { useChat } from "@/context/chat-context";
 import { useDemoMode } from "@/context/demo-mode-context";
 import { useTabNavigation } from "@/context/tab-navigation-context";
 import { APP_SHELL_WIDTH_CLASS, cn, PLATFORM_SHELL_WIDTH_CLASS } from "@/lib/utils";
@@ -113,6 +114,8 @@ function TabPanel({
 export function MobileShell() {
   const { activeTab, setTab, isBusinessUser } = useTabNavigation();
   const { isDemoMode } = useDemoMode();
+  const { openConversationId } = useChat();
+  const managerChatOpen = !isDemoMode && isBusinessUser && Boolean(openConversationId);
   const platformHomeActive =
     !isDemoMode && (activeTab === "home" || activeTab === "explore");
   const [visitedTabs, setVisitedTabs] = useState<Set<TabId>>(
@@ -150,7 +153,9 @@ export function MobileShell() {
         }}
       >
         <div className="relative min-w-0 w-full max-w-full overflow-x-clip">
-          {isBusinessUser ? (
+          {managerChatOpen ? (
+            <MessagesScreen isActive />
+          ) : isBusinessUser ? (
             <>
               <TabPanel
                 tab="notifications"

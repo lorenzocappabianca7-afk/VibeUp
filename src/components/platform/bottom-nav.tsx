@@ -2,6 +2,7 @@
 
 import { PlatformStickyBar } from "@/components/platform/sticky-bar";
 import { useAppState } from "@/context/app-state-context";
+import { useAvailabilityRequests } from "@/context/availability-request-context";
 import { useInboxBadge } from "@/context/inbox-badge-context";
 import { useLocale } from "@/context/locale-context";
 import { useProfileCommunications } from "@/context/profile-communications-context";
@@ -67,6 +68,8 @@ export function PlatformBottomNav({
   const { businessProfile } = useAppState();
   const { hasUnreadMessages, hasUnreadNotifications, hasUnreadProfileComms } =
     useInboxBadge();
+  const { pendingManagerRequests } = useAvailabilityRequests();
+  const pendingCount = pendingManagerRequests.length;
   const { communications } = useProfileCommunications();
   const hasUnreadEventUpdates = communications.some(
     (item) => item.kind === "request_status" && item.unread,
@@ -84,16 +87,24 @@ export function PlatformBottomNav({
   return (
     <PlatformStickyBar>
       <nav aria-label={t("Navigazione principale")} data-app-nav="" className="lg:flex lg:h-full lg:w-full lg:flex-col">
-        <ul className="flex items-stretch justify-around rounded-[22px] border border-platform-border bg-platform-surface-2 px-1 py-1 lg:h-auto lg:flex-col lg:justify-start lg:gap-1 lg:rounded-[22px] lg:p-2">
+        <ul
+          className={cn(
+            "flex items-stretch justify-around rounded-[22px] border border-platform-border bg-platform-surface-2 px-1 py-1 lg:h-auto lg:flex-col lg:justify-start lg:gap-1 lg:rounded-[22px] lg:p-2",
+            variant === "business" && "gap-1.5 px-1.5",
+          )}
+        >
           {tabs.map((tab) => {
             const isActive = isTabActive(tab.id, activeTab, variant);
             const Icon =
               variant === "business" && tab.id === "profile"
                 ? BUSINESS_PROFILE_ICON
                 : (TAB_ICONS[tab.id] ?? User);
+            const showCount = variant === "business" && tab.id === "notifications" && pendingCount > 0;
             const showBadge =
               (tab.id === "messages" && hasUnreadMessages) ||
-              (tab.id === "notifications" && hasUnreadNotifications) ||
+              (tab.id === "notifications" &&
+                variant !== "business" &&
+                hasUnreadNotifications) ||
               (tab.id === "events" && hasUnreadEventUpdates) ||
               (tab.id === "profile" &&
                 variant === "consumer" &&
@@ -106,15 +117,20 @@ export function PlatformBottomNav({
                   onClick={() => onTabChange(tab.id)}
                   aria-current={isActive ? "page" : undefined}
                   aria-label={
-                    showBadge
-                      ? t("{label}, nuove notifiche").replaceAll(
-                          "{label}",
-                          t(tab.label),
-                        )
-                      : t(tab.label)
+                    showCount
+                      ? `${t(tab.label)}, ${pendingCount} da rispondere`
+                      : showBadge
+                        ? t("{label}, nuove notifiche").replaceAll(
+                            "{label}",
+                            t(tab.label),
+                          )
+                        : t(tab.label)
                   }
                   className={cn(
-                    "flex h-[52px] w-full min-w-0 flex-col items-center justify-center gap-0.5 rounded-[18px] px-0.5 text-[11px] transition-colors lg:h-12 lg:flex-row lg:justify-start lg:gap-3 lg:px-3 lg:text-[14px]",
+                    "flex h-[52px] w-full min-w-0 items-center justify-center gap-2 rounded-[18px] px-0.5 transition-colors lg:h-12 lg:justify-start lg:gap-3 lg:px-3 lg:text-[14px]",
+                    variant === "business"
+                      ? "flex-row text-[14px]"
+                      : "flex-col gap-0.5 text-[11px]",
                     isActive
                       ? "bg-platform-divider font-semibold text-platform-text"
                       : "font-medium text-platform-text-tertiary",
@@ -136,6 +152,11 @@ export function PlatformBottomNav({
                   <span className="max-w-full truncate px-0.5 leading-none">
                     {t(tab.label)}
                   </span>
+                  {showCount ? (
+                    <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-platform-pink px-1 text-[11.5px] font-bold text-platform-bg">
+                      {pendingCount}
+                    </span>
+                  ) : null}
                 </button>
               </li>
             );

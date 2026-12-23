@@ -70,11 +70,14 @@ export function ManagerTokenReply({
     <ManagerRequestCard
       request={request}
       others={[]}
+      blockedDates={[]}
       expanded
       busy={busy}
       error={error}
+      canRespond
       onAccept={() => void submit("accept")}
       onDecline={() => void submit("decline")}
+      onWrite={() => undefined}
       onPropose={(input) =>
         void submit("propose", {
           managerNote: input.note,
