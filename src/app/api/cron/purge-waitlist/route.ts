@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
-import { purgeWaitlistRetention } from "@/server/repositories/waitlist";
+import { purgePrivacyRetention } from "@/server/repositories/privacy-retention";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -9,7 +9,9 @@ export const dynamic = "force-dynamic";
  * Vercel Cron (or manual) endpoint:
  * GET/POST /api/cron/purge-waitlist
  * Auth: Authorization: Bearer $CRON_SECRET
- * Deletes expired email codes and unverified signups older than 7 days.
+ * Deletes expired email codes, unverified signups older than 7 days,
+ * leftover account data, inactive community signups after 24 months from launch,
+ * and login tokens older than 12 months.
  */
 function authorize(request: NextRequest): boolean {
   const secret = process.env.CRON_SECRET?.trim() || "";
@@ -32,9 +34,9 @@ async function handle(request: NextRequest) {
     );
   }
 
-  let result: Awaited<ReturnType<typeof purgeWaitlistRetention>>;
+  let result: Awaited<ReturnType<typeof purgePrivacyRetention>>;
   try {
-    result = await purgeWaitlistRetention();
+    result = await purgePrivacyRetention();
   } catch (error) {
     console.error("[purge-waitlist]", error instanceof Error ? error.message : error);
     return NextResponse.json({ error: "Pulizia non disponibile." }, { status: 503 });

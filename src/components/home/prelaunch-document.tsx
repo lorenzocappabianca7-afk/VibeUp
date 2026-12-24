@@ -16,12 +16,17 @@ export function PrelaunchDocument({
   sections,
   extraLink,
 }: {
-  todo: string;
+  todo?: string;
   title: string;
   body?: string;
   versionLabel?: string;
   versionId?: string;
-  sections?: readonly { heading: string; body: string }[];
+  sections?: readonly {
+    heading: string;
+    body?: string;
+    paragraphs?: readonly string[];
+    link?: { href: string; label: string };
+  }[];
   extraLink?: { href: string; label: string };
 }) {
   const { t } = useLocale();
@@ -33,7 +38,7 @@ export function PrelaunchDocument({
       <style>{prelaunchCriticalCss}</style>
       <div data-prelaunch-landing>
         <article className="vu-land vu-land-doc">
-          <p className="vu-land-todo">{t(todo)}</p>
+          {todo ? <p className="vu-land-todo">{t(todo)}</p> : null}
           <h1 className="vu-land-doc-title">{t(title)}</h1>
           {versionLabel ? (
             <p className="vu-land-version">
@@ -45,7 +50,22 @@ export function PrelaunchDocument({
           {sections?.map((section) => (
             <section key={section.heading}>
               <h2>{t(section.heading)}</h2>
-              <p>{t(section.body)}</p>
+              {section.body ? <p>{t(section.body)}</p> : null}
+              {section.paragraphs?.map((paragraph) => (
+                <p key={paragraph}>{t(paragraph)}</p>
+              ))}
+              {section.link ? (
+                <p>
+                  <a
+                    className="vu-land-textlink"
+                    href={section.link.href}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    {section.link.label}
+                  </a>
+                </p>
+              ) : null}
             </section>
           ))}
           {extraLink ? (

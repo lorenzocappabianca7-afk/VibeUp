@@ -398,14 +398,13 @@ export async function disconnectVenueGoogle(listingId: string) {
   await supabase.from("listing_google_events").delete().eq("listing_id", listingId);
   await supabase.from("listing_google_busy_dates").delete().eq("listing_id", listingId);
   await supabase
+    .from("provider_calendar_reservations")
+    .delete()
+    .eq("provider_id", listingId)
+    .eq("calendar_type", "google");
+  await supabase
     .from("provider_calendars")
-    .update({
-      revoked_at: new Date().toISOString(),
-      access_token_encrypted: null,
-      refresh_token_encrypted: null,
-      needs_reconnect: false,
-      updated_at: new Date().toISOString(),
-    })
+    .delete()
     .eq("provider_id", listingId)
     .eq("calendar_type", "google");
 }

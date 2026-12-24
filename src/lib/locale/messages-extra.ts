@@ -61,8 +61,8 @@ export const EXTRA_EN: Record<string, string> = {
   "Instagram VibeUp": "VibeUp on Instagram",
   "TikTok VibeUp": "VibeUp on TikTok",
   "DA COMPLETARE": "TO BE COMPLETED",
-  "DA COMPLETARE. Il testo dell’informativa privacy non è ancora stato scritto.":
-    "TO BE COMPLETED. The privacy notice has not been written yet.",
+  "Informativa privacy di VibeUp: chi tratta i dati, quali dati raccogliamo, perché, per quanto tempo e come esercitare i tuoi diritti.":
+    "VibeUp privacy notice: who processes the data, what we collect, why, for how long and how to exercise your rights.",
   "DA COMPLETARE. Il testo del regolamento della community non è ancora stato scritto.":
     "TO BE COMPLETED. The community rules have not been written yet.",
   "Torna alla home": "Back to home",
@@ -162,35 +162,118 @@ export const EXTRA_EN: Record<string, string> = {
     "You can delete them any time by writing to info@vibeupevents.com.",
   Versione: "Version",
   "Titolare del trattamento e contatti": "Data controller and contacts",
-  "DA COMPLETARE. Nome del titolare, sede e recapiti. La casella del sito è info@vibeupevents.com.":
-    "TO BE COMPLETED. Controller name, address and contacts. The site mailbox is info@vibeupevents.com.",
+  "I contitolari del trattamento sono Lorenzo Cappabianca e Federico Bossotti, persone fisiche.":
+    "The joint controllers are Lorenzo Cappabianca and Federico Bossotti, natural persons.",
+  "Recapito: Via Pietro Francesco Guala 128, 10135 Torino (TO), Italia.":
+    "Address: Via Pietro Francesco Guala 128, 10135 Torino (TO), Italy.",
+  "Email per privacy e contatti: info@vibeupevents.com.":
+    "Privacy and contact email: info@vibeupevents.com.",
   "Dati raccolti": "Data we collect",
-  "DA COMPLETARE. Solo i dati del modulo: nome, cognome, nome utente, email, telefono, anno di nascita, liceo, locale desiderato, codice amico e consensi.":
-    "TO BE COMPLETED. Only the form data: first name, last name, username, email, phone, year of birth, school, wished venue, friend code and consents.",
+  "Community, gara inviti e avviso di lancio: nome, cognome, nome utente, email, telefono, data di nascita, liceo, locale desiderato, codice amico, codice invito, consensi e un codice tecnico dell’indirizzo IP.":
+    "Community, invite contest and launch notice: first name, last name, username, email, phone, date of birth, school, wished venue, friend code, invite code, consents and a technical code of the IP address.",
+  "Account della piattaforma: email, nome visualizzato, telefono, ruolo e dati di accesso.":
+    "Platform account: email, display name, phone, role and login data.",
+  "Locali e servizi: nome, descrizione, città, indirizzo, foto e dati della scheda pubblicata dal gestore.":
+    "Venues and services: name, description, city, address, photos and the listing data published by the manager.",
+  "Richieste e feste: date, orari, numero di ospiti, locale scelto, stato della richiesta e messaggi collegati alla prenotazione.":
+    "Requests and parties: dates, times, guest count, chosen venue, request status and messages linked to the booking.",
+  "Chat: partecipanti, testo dei messaggi e orario di invio.":
+    "Chat: participants, message text and send time.",
+  "Google Calendar, solo se il gestore lo collega: email dell’account Google, token di accesso cifrati, date occupate e identificativi degli eventi “Festa VibeUp”.":
+    "Google Calendar, only if the manager connects it: Google account email, encrypted access tokens, busy dates and ids of “Festa VibeUp” events.",
+  "Demo: se chiedi un contatto reale, salviamo locale, data, numero di ospiti, servizi e il recapito che indichi.":
+    "Demo: if you ask for a real contact, we save the venue, date, guest count, services and the contact details you enter.",
   "Finalità e base giuridica": "Purposes and legal basis",
-  "DA COMPLETARE. Community, gara inviti e avviso al lancio dell’app. Le comunicazioni commerciali sono un consenso a parte, facoltativo.":
-    "TO BE COMPLETED. Community, invite contest and launch notice. Commercial messages are a separate, optional consent.",
+  "Community e gara inviti: gestire l’iscrizione, il codice amico e la classifica. Base giuridica: il tuo consenso e l’esecuzione delle regole della gara che accetti.":
+    "Community and invite contest: manage signup, the friend code and the ranking. Legal basis: your consent and the contest rules you accept.",
+  "Avviso di lancio: scriverti quando l’app è disponibile. Base giuridica: il consenso dato in iscrizione.":
+    "Launch notice: write to you when the app is available. Legal basis: the consent given at signup.",
+  "Novità e offerte: solo se spunti il consenso facoltativo. Base giuridica: consenso, revocabile in ogni momento.":
+    "News and offers: only if you tick the optional consent. Legal basis: consent, which you can withdraw at any time.",
+  "Account, locali, richieste, feste e chat: far funzionare la piattaforma, rispondere alle richieste e permettere a ragazzi e gestori di organizzarsi. Base giuridica: esecuzione del servizio richiesto.":
+    "Account, venues, requests, parties and chat: run the platform, answer requests and let guests and managers organise. Legal basis: performance of the requested service.",
+  "Google Calendar: mostrare le date non disponibili del locale e aggiungere le feste confermate al calendario del gestore. Base giuridica: consenso del gestore, dato collegando l’account Google.":
+    "Google Calendar: show the venue’s unavailable dates and add confirmed parties to the manager’s calendar. Legal basis: the manager’s consent, given by connecting the Google account.",
+  "Registri tecnici di sicurezza: proteggere gli account e il sito. Base giuridica: legittimo interesse.":
+    "Technical security logs: protect accounts and the site. Legal basis: legitimate interest.",
+  "Obblighi di legge: rispondere alle autorità quando la legge lo richiede. Base giuridica: obblighi legali.":
+    "Legal duties: answer authorities when the law requires it. Legal basis: legal obligations.",
   Conservazione: "Retention",
-  "DA COMPLETARE. Le iscrizioni non verificate si cancellano dopo 7 giorni. I codici email si cancellano dopo l’uso o alla scadenza.":
-    "TO BE COMPLETED. Unverified signups are deleted after 7 days. Email codes are deleted after use or when they expire.",
+  "Le iscrizioni non verificate si cancellano dopo 7 giorni. I codici email si cancellano dopo l’uso o alla scadenza.":
+    "Unverified signups are deleted after 7 days. Email codes are deleted after use or when they expire.",
+  "Le iscrizioni verificate alla community restano fino alla cancellazione da parte tua, oppure fino a 24 mesi dopo il lancio se non usi più il servizio.":
+    "Verified community signups stay until you delete them, or until 24 months after launch if you no longer use the service.",
+  "Account, locali, richieste, feste e chat restano finché l’account è attivo. Se cancelli l’account, li eliminiamo subito e comunque entro 30 giorni, salvo obblighi di legge.":
+    "Accounts, venues, requests, parties and chat stay while the account is active. If you delete the account, we remove them immediately and in any case within 30 days, unless the law requires otherwise.",
+  "I dati di Google Calendar restano solo finché il collegamento è attivo. Quando il gestore scollega, li cancelliamo subito.":
+    "Google Calendar data stays only while the connection is active. When the manager disconnects, we delete it immediately.",
+  "Il registro dei consensi è conservato finché conserviamo i dati a cui si riferisce.":
+    "The consent log is kept for as long as we keep the data it refers to.",
+  "I registri tecnici di sicurezza si tengono al massimo 12 mesi.":
+    "Technical security logs are kept for at most 12 months.",
   Destinatari: "Recipients",
-  "DA COMPLETARE. Fornitori: Supabase (database), il provider email e l’hosting del sito.":
-    "TO BE COMPLETED. Providers: Supabase (database), the email provider and the site host.",
+  "I dati sono trattati solo dai fornitori necessari a far funzionare il servizio. Non li vendiamo e non li usiamo per pubblicità.":
+    "Data is processed only by the providers needed to run the service. We do not sell it and we do not use it for advertising.",
+  "Supabase: database, accesso agli account e archivio dei dati.":
+    "Supabase: database, account login and data storage.",
+  "Vercel: hosting del sito e dell’app.": "Vercel: hosting for the site and the app.",
+  "Resend: invio delle email di servizio, come codici, link di accesso e avvisi sulle richieste.":
+    "Resend: sending service emails, such as codes, login links and request notices.",
+  "Register.it: casella email del dominio vibeupevents.com, dove arrivano i messaggi scritti a info@vibeupevents.com.":
+    "Register.it: mailbox for the vibeupevents.com domain, where messages written to info@vibeupevents.com arrive.",
+  "Google: accesso e sincronizzazione di Google Calendar, solo se il gestore lo collega.":
+    "Google: Google Calendar login and sync, only if the manager connects it.",
+  "Apple o il servizio del calendario scelto: solo se il gestore collega un calendario Apple o un link iCal.":
+    "Apple or the chosen calendar service: only if the manager connects an Apple calendar or an iCal link.",
   "Trasferimenti fuori UE": "Transfers outside the EU",
-  "DA COMPLETARE. Indicare se qualche fornitore tratta i dati fuori dallo Spazio economico europeo e con quali garanzie.":
-    "TO BE COMPLETED. Say whether any provider processes data outside the European Economic Area and under which safeguards.",
+  "Supabase: il database di produzione è nel Regno Unito. Il trasferimento è coperto dalla decisione di adeguatezza della Commissione europea verso il Regno Unito. Con il fornitore c’è un accordo sul trattamento dei dati (DPA).":
+    "Supabase: the production database is in the United Kingdom. The transfer is covered by the European Commission adequacy decision for the United Kingdom. There is a data processing agreement (DPA) with the provider.",
+  "Vercel: le funzioni del server sono eseguite nel Regno Unito (Londra); i file statici del sito sono distribuiti tramite la rete globale di Vercel.":
+    "Vercel: server functions run in the United Kingdom (London); the site’s static files are distributed through Vercel’s global network.",
+  "Resend: fornitore con sede negli Stati Uniti, per l’invio delle email. Garanzie: EU-US Data Privacy Framework e/o clausole contrattuali standard.":
+    "Resend: provider based in the United States, for sending email. Safeguards: EU-US Data Privacy Framework and/or standard contractual clauses.",
+  "Google: fornitore con sede negli Stati Uniti, per Google Calendar. Garanzie: EU-US Data Privacy Framework e/o clausole contrattuali standard.":
+    "Google: provider based in the United States, for Google Calendar. Safeguards: EU-US Data Privacy Framework and/or standard contractual clauses.",
+  "Register.it: la casella email del dominio è in Italia.":
+    "Register.it: the domain mailbox is in Italy.",
+  "Apple o il servizio del calendario scelto: solo se il gestore collega quel calendario. Se il trattamento avviene fuori dallo Spazio economico europeo, si usano le garanzie previste per quel fornitore.":
+    "Apple or the chosen calendar service: only if the manager connects that calendar. If processing happens outside the European Economic Area, the safeguards for that provider apply.",
   "Diritti dell’utente": "Your rights",
-  "DA COMPLETARE. Accesso, rettifica, cancellazione, limitazione, opposizione, portabilità e revoca del consenso.":
-    "TO BE COMPLETED. Access, correction, deletion, restriction, objection, portability and withdrawal of consent.",
+  "Puoi chiedere accesso, rettifica, cancellazione, limitazione, opposizione, portabilità e revoca del consenso.":
+    "You can ask for access, correction, deletion, restriction, objection, portability and withdrawal of consent.",
+  "Per i dati della community usa la pagina Gestisci i tuoi dati: inserisci l’email, ricevi un codice e puoi scaricare o cancellare l’iscrizione.":
+    "For community data use the Manage your data page: enter the email, receive a code and download or delete the signup.",
+  "Puoi anche scrivere a info@vibeupevents.com. Rispondiamo entro 30 giorni.":
+    "You can also write to info@vibeupevents.com. We reply within 30 days.",
+  "Se hai un account, puoi cancellarlo dalle impostazioni del profilo. Il gestore può scollegare Google Calendar dalla scheda Calendario.":
+    "If you have an account, you can delete it from the profile settings. The manager can disconnect Google Calendar from the Calendar tab.",
   Minori: "Minors",
-  "DA COMPLETARE. L’iscrizione è riservata a chi ha almeno 14 anni.":
-    "TO BE COMPLETED. Signup is for people who are at least 14.",
+  "L’iscrizione e l’uso di VibeUp sono riservati a chi ha almeno 14 anni.":
+    "Signup and use of VibeUp are for people who are at least 14.",
   "Reclamo al Garante privacy": "Complaint to the privacy authority",
-  "DA COMPLETARE. Diritto di reclamo al Garante per la protezione dei dati personali.":
-    "TO BE COMPLETED. Right to lodge a complaint with the data protection authority.",
+  "Hai diritto di proporre reclamo al Garante per la protezione dei dati personali, con sede in Piazza Venezia 11, 00187 Roma, www.garanteprivacy.it.":
+    "You have the right to lodge a complaint with the Italian data protection authority, Piazza Venezia 11, 00187 Roma, www.garanteprivacy.it.",
   "Data di aggiornamento": "Updated on",
-  "DA COMPLETARE. Data dell’ultimo aggiornamento di questa informativa.":
-    "TO BE COMPLETED. Date of the last update of this notice.",
+  "Questa informativa è aggiornata al 24 dicembre 2026.":
+    "This notice was updated on 24 December 2026.",
+  "Dati da Google Calendar": "Google Calendar data",
+  "Se un gestore collega Google Calendar, VibeUp legge solo gli orari occupato o libero del calendario principale e l’email dell’account Google. Non legge titoli, descrizioni, invitati né altri dettagli degli impegni già presenti in quel calendario.":
+    "If a venue manager connects Google Calendar, VibeUp reads only free or busy times on the primary calendar and the Google account email. It does not read titles, descriptions, guests or other details of events already on that calendar.",
+  "Quando una festa del locale è confermata, VibeUp scrive sul calendario principale un evento “Festa VibeUp” con il nome della festa, l’orario, il numero di ospiti e il link alla richiesta. Non inserisce il telefono né l’email del ragazzo.":
+    "When a venue party is confirmed, VibeUp writes a “Festa VibeUp” event on the primary calendar with the party name, time, guest count and request link. It does not include the guest’s phone number or email.",
+  "Questi dati servono a mostrare le date non disponibili del locale e ad aggiungere le feste confermate al calendario del gestore.":
+    "This data is used to show the venue’s unavailable dates and to add confirmed parties to the manager’s calendar.",
+  "I token di accesso restano cifrati e si usano solo lato server. Finché il collegamento è attivo conserviamo anche l’email dell’account Google, le date occupate e l’identificativo degli eventi VibeUp creati.":
+    "Access tokens stay encrypted and are used only on the server. While the connection is active we also store the Google account email, the busy dates and the ids of the VibeUp events we created.",
+  "I dati di Google Calendar sono trattati solo dai fornitori necessari a far funzionare il servizio: Google, per leggere e aggiornare il calendario; Supabase, per conservare token cifrati, date occupate e identificativi degli eventi; Vercel, per ospitare l’app. Non li vendiamo e non li usiamo per pubblicità.":
+    "Google Calendar data is processed only by the providers needed to run the service: Google, to read and update the calendar; Supabase, to store encrypted tokens, busy dates and event ids; Vercel, to host the app. We do not sell it and we do not use it for advertising.",
+  "Il gestore può scollegare Google Calendar dalla scheda Calendario, aprendo Gestisci e scegliendo Scollega Google Calendar. Può anche chiedere la cancellazione scrivendo a info@vibeupevents.com.":
+    "The manager can disconnect Google Calendar from the Calendar tab, by opening Manage and choosing Disconnect Google Calendar. They can also ask for deletion by writing to info@vibeupevents.com.",
+  "Quando scollega, VibeUp prova a cancellare dal calendario Google gli eventi “Festa VibeUp” che aveva creato, revoca il permesso su Google e cancella token, email dell’account Google, date occupate, identificativi degli eventi e la riga del collegamento.":
+    "When they disconnect, VibeUp tries to delete the “Festa VibeUp” events it created on Google Calendar, revokes the Google permission and deletes tokens, the Google account email, busy dates, event ids and the connection row.",
+  "VibeUp's use and transfer of information received from Google APIs to any other app will adhere to the Google API Services User Data Policy, including the Limited Use requirements.":
+    "VibeUp's use and transfer of information received from Google APIs to any other app will adhere to the Google API Services User Data Policy, including the Limited Use requirements.",
+  "Google API Services User Data Policy": "Google API Services User Data Policy",
   "Inserisci l’email dell’iscrizione. Se è registrata, ti inviamo un codice di 6 cifre. Poi puoi scaricare i dati o cancellarli.":
     "Enter the signup email. If it is registered, we send a 6-digit code. Then you can download or delete the data.",
   "Invia il codice": "Send the code",

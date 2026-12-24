@@ -1,6 +1,7 @@
 -- Consent proof and privacy-request codes for the waitlist.
 -- Run once in the Supabase SQL Editor, after WAITLIST_SCHEMA.sql.
 -- Safe to run again. consent_log is append-only: no UPDATE grant.
+-- Rows are deleted with the related waitlist signup (ON DELETE CASCADE).
 
 create table if not exists public.consent_log (
   id uuid primary key default gen_random_uuid(),

@@ -115,7 +115,7 @@ export const landingCopy = {
   legalTodo: "DA COMPLETARE",
   privacyHeading: "Privacy",
   privacyBody:
-    "DA COMPLETARE. Il testo dell’informativa privacy non è ancora stato scritto.",
+    "Informativa privacy di VibeUp: chi tratta i dati, quali dati raccogliamo, perché, per quanto tempo e come esercitare i tuoi diritti.",
   rulesHeading: "Regolamento",
   rulesBody:
     "DA COMPLETARE. Il testo del regolamento della community non è ancora stato scritto.",
