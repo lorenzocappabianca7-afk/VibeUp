@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { safeNextPath } from "@/lib/auth/safe-next-path";
 import { getSupabaseAnonKey, getSupabaseUrl } from "@/lib/supabase/env";
 import { getSupabaseServer } from "@/lib/supabase/server";
+import { applyPendingManagerAssignment } from "@/server/auth/manager-access";
 
 export const runtime = "nodejs";
 
@@ -18,7 +19,10 @@ export async function GET(request: NextRequest) {
   if (code) {
     try {
       const supabase = await getSupabaseServer();
-      const { error } = await supabase.auth.exchangeCodeForSession(code);
+      const { data, error } = await supabase.auth.exchangeCodeForSession(code);
+      if (!error && data.user?.id) {
+        await applyPendingManagerAssignment(data.user.id, data.user.email);
+      }
       if (error) {
         const failTarget =
           next === "/reset-password"

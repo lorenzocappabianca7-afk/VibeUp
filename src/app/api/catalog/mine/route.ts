@@ -10,7 +10,7 @@ import {
 export const runtime = "nodejs";
 
 export async function GET(request: NextRequest) {
-  const limited = rateLimit(request, {
+  const limited = await rateLimit(request, {
     scope: "catalog-mine-get",
     limit: 60,
     windowMs: 60_000,

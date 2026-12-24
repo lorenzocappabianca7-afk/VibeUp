@@ -19,7 +19,7 @@ Questa app e' pronta per una prima validazione con molti utenti concorrenti sul 
 
 - Database esterno per location, servizi, pubblicazioni e profili admin.
 - Object storage per foto/listini caricati, invece di tenere file in memoria.
-- Rate limit distribuito su Redis/Upstash o provider equivalente.
+- Rate limit persistente su database (`rate_limit_buckets`), condiviso tra le istanze.
 - Queue per analisi AI pesanti, cosi' upload e parsing non bloccano richieste web.
 - Queue per webhook WhatsApp e creazione eventi calendario, cosi' i provider esterni non rallentano le richieste utente.
 - CDN davanti a Next.js per servire asset statici e cache delle API pubbliche di lettura.

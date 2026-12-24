@@ -10,7 +10,7 @@ export async function DELETE(
   request: NextRequest,
   context: { params: Promise<{ id: string }> },
 ) {
-  const limited = rateLimit(request, {
+  const limited = await rateLimit(request, {
     scope: "catalog-listings-delete",
     limit: 40,
     windowMs: 60_000,

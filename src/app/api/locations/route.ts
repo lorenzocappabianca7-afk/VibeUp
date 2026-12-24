@@ -5,7 +5,7 @@ import { rateLimit } from "@/server/http/rate-limit";
 export const runtime = "nodejs";
 
 export async function GET(request: NextRequest) {
-  const limited = rateLimit(request, {
+  const limited = await rateLimit(request, {
     scope: "locations-list",
     limit: 120,
     windowMs: 60_000,

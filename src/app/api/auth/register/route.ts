@@ -7,9 +7,14 @@ import { validateNewPassword } from "@/lib/auth/password";
 import { getSupabaseAdmin } from "@/lib/supabase/admin";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { rejectLargeRequest, REQUEST_LIMITS } from "@/server/http/request-limits";
-import type { AppRole } from "@/lib/auth/supabase-auth";
+import { rateLimit } from "@/server/http/rate-limit";
 
 export const runtime = "nodejs";
+
+const GENERIC_OK = {
+  ok: true,
+  needsEmailActivation: true,
+};
 
 function rewriteRedirect(actionLink: string, redirectTo: string) {
   try {
@@ -25,6 +30,13 @@ export async function POST(request: NextRequest) {
   const tooLarge = rejectLargeRequest(request, REQUEST_LIMITS.quoteBodyBytes);
   if (tooLarge) return tooLarge;
 
+  const ipLimited = await rateLimit(request, {
+    scope: "auth-register-ip",
+    limit: 8,
+    windowMs: 15 * 60_000,
+  });
+  if (ipLimited) return ipLimited;
+
   let body: unknown;
   try {
     body = await request.json();
@@ -38,13 +50,18 @@ export async function POST(request: NextRequest) {
   const password = String(payload.password ?? "");
   const displayName = sanitizePlainText(String(payload.displayName ?? ""), 80);
   const phone = sanitizePlainText(String(payload.phone ?? ""), 32);
-  const roleRaw = String(payload.role ?? "consumer");
-  const role: Exclude<AppRole, "guest" | "admin"> =
-    roleRaw === "business" ? "business" : "consumer";
 
   if (!email || !email.includes("@")) {
     return NextResponse.json({ error: "Email non valida." }, { status: 400 });
   }
+
+  const emailLimited = await rateLimit(request, {
+    scope: "auth-register-email",
+    limit: 3,
+    windowMs: 15 * 60_000,
+    bucket: email,
+  });
+  if (emailLimited) return emailLimited;
 
   const passwordError = validateNewPassword(password, password);
   if (passwordError) {
@@ -69,6 +86,7 @@ export async function POST(request: NextRequest) {
 
   const site = getSiteUrl();
   const redirectTo = `${site}/auth/callback`;
+  const name = displayName || email.split("@")[0] || "ciao";
 
   try {
     const admin = getSupabaseAdmin();
@@ -79,8 +97,7 @@ export async function POST(request: NextRequest) {
       options: {
         redirectTo,
         data: {
-          display_name: displayName || email.split("@")[0],
-          role,
+          display_name: name,
           phone,
         },
       },
@@ -89,10 +106,11 @@ export async function POST(request: NextRequest) {
     if (error || !data?.properties?.action_link) {
       const message = (error?.message ?? "").toLowerCase();
       if (message.includes("already") || message.includes("registered")) {
-        return NextResponse.json(
-          { error: "Esiste già un account con questa email. Usa Accedi." },
-          { status: 409 },
-        );
+        return NextResponse.json({
+          ...GENERIC_OK,
+          email,
+          name,
+        });
       }
       console.warn("[register] generateLink:", error?.message ?? "missing link");
       return NextResponse.json(
@@ -102,13 +120,12 @@ export async function POST(request: NextRequest) {
     }
 
     const userId = data.user?.id;
-    if (userId && phone) {
+    if (userId) {
       await admin
         .from("profiles")
         .update({
-          phone,
-          display_name: displayName || email.split("@")[0],
-          role,
+          phone: phone || null,
+          display_name: name,
         })
         .eq("id", userId);
     }
@@ -119,7 +136,7 @@ export async function POST(request: NextRequest) {
     );
     const sent = await sendAccountActivationEmail({
       to: email,
-      name: displayName || email.split("@")[0] || "ciao",
+      name,
       activateUrl,
     });
 
@@ -129,10 +146,9 @@ export async function POST(request: NextRequest) {
     }
 
     return NextResponse.json({
-      ok: true,
-      needsEmailActivation: true,
+      ...GENERIC_OK,
       email,
-      name: displayName || email.split("@")[0],
+      name,
     });
   } catch (error) {
     console.error("[register]", error);

@@ -5,7 +5,7 @@ import { type NextRequest } from "next/server";
 export const runtime = "nodejs";
 
 export async function GET(request: NextRequest) {
-  const limited = guardLaunchRequest(request, "launch-venues", 60, 60_000);
+  const limited = await guardLaunchRequest(request, "launch-venues", 60, 60_000);
   if (limited) return limited;
   const query = request.nextUrl.searchParams.get("q") ?? "";
   try {

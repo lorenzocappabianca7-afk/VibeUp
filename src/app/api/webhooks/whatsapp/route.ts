@@ -48,7 +48,7 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   try {
-    const limited = rateLimit(request, {
+    const limited = await rateLimit(request, {
       scope: "whatsapp-webhook",
       limit: 300,
       windowMs: 60_000,

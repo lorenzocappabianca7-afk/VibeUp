@@ -15,7 +15,7 @@ import { type NextRequest } from "next/server";
 export const runtime = "nodejs";
 
 export async function POST(request: NextRequest) {
-  const limited = guardLaunchRequest(request, "launch-verify", 12, 60_000);
+  const limited = await guardLaunchRequest(request, "launch-verify", 12, 60_000);
   if (limited) return limited;
   const body = await readJsonObject(request);
   const signupId = asText(body?.signupId).trim();

@@ -1604,6 +1604,10 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       preferredRole?: AppRole;
       source: "login" | "restore";
     }) => {
+      await fetch("/api/auth/claim-manager", {
+        method: "POST",
+        credentials: "same-origin",
+      }).catch(() => undefined);
       const profile = await fetchSupabaseProfile(params.userId);
       const role: AppRole =
         profile?.role ?? params.preferredRole ?? "consumer";
@@ -1762,16 +1766,8 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
           password,
           displayName: nextName,
           phone: safePhone,
-          role: nextAccountType === "business" ? "business" : "consumer",
         });
         if (!signUp.ok) {
-          const message = signUp.error.toLowerCase();
-          if (message.includes("already") || message.includes("registered")) {
-            return {
-              ok: false,
-              error: "Esiste già un account con questa email. Usa Accedi.",
-            };
-          }
           return { ok: false, error: signUp.error };
         }
 
@@ -1819,8 +1815,10 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       if (existing) {
         if (account.requireNew || mode === "register") {
           return {
-            ok: false,
-            error: "Esiste già un account con questa email.",
+            ok: true,
+            needsEmailActivation: true,
+            email: normalizedEmail,
+            name: nextName,
           };
         }
 
@@ -2067,32 +2065,11 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
         };
       }
 
-      const sameEmail = accounts.some(
-        (account) => account.email.toLowerCase() === normalizedEmail,
-      );
-
-      if (sameEmail) {
+      if (isSupabaseBrowserConfigured()) {
         return {
           ok: false,
           error:
-            "Esiste già un account con questa email. Per creare un account Pro usa un’email diversa.",
-        };
-      }
-
-      if (isSupabaseBrowserConfigured()) {
-        const signUp = await supabaseSignUp({
-          email: normalizedEmail,
-          password,
-          displayName: nextName,
-          phone: phoneNumber,
-          role: "business",
-        });
-        if (!signUp.ok) return signUp;
-        return {
-          ok: true,
-          needsEmailActivation: true,
-          email: normalizedEmail,
-          name: nextName,
+            "Per gestire un locale invia la richiesta di accesso. Un amministratore assegna il ruolo.",
         };
       }
 

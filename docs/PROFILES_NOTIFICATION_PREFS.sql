@@ -14,5 +14,6 @@ alter table public.profiles
   check (notification_channel in ('whatsapp', 'email'));
 
 -- Existing update policy already covers these columns (profiles_update_own).
-grant select, update on table public.profiles to authenticated;
+-- Role stays server-only: PHASE1_ACCESS_SECURITY.sql grants column updates.
+grant select on table public.profiles to authenticated;
 grant select, insert, update, delete on table public.profiles to service_role;

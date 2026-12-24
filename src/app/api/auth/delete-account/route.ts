@@ -6,11 +6,19 @@ import {
   deleteListingsCompletely,
   purgeOrphanAccountData,
 } from "@/server/repositories/privacy-retention";
+import { rateLimit } from "@/server/http/rate-limit";
 
 export const runtime = "nodejs";
 
 /** Deletes the signed-in Auth user (cascades to profiles). */
-export async function POST(_request: NextRequest) {
+export async function POST(request: NextRequest) {
+  const limited = await rateLimit(request, {
+    scope: "auth-delete-account",
+    limit: 5,
+    windowMs: 15 * 60_000,
+  });
+  if (limited) return limited;
+
   if (!isSupabaseConfigured()) {
     return NextResponse.json(
       { error: "Autenticazione non configurata." },

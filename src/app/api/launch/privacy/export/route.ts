@@ -17,7 +17,7 @@ function statusFor(error: string) {
 }
 
 export async function POST(request: NextRequest) {
-  const limited = guardLaunchRequest(request, "launch-privacy-export", 12, 60_000);
+  const limited = await guardLaunchRequest(request, "launch-privacy-export", 12, 60_000);
   if (limited) return limited;
   const body = await readJsonObject(request);
   const email = normalizeEmail(asText(body?.email));

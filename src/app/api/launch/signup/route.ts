@@ -81,7 +81,7 @@ export async function POST(request: NextRequest) {
 
   const email = normalizeEmail(asText(body.email));
   const tester = isTesterEmail(email);
-  const limited = rateLimit(request, {
+  const limited = await rateLimit(request, {
     scope: "launch-signup",
     limit: tester ? 80 : 8,
     windowMs: 60 * 60 * 1000,
@@ -103,7 +103,7 @@ export async function POST(request: NextRequest) {
   const completing = hasConsents && isUuid(signupId);
 
   if (!completing && !tester) {
-    const emailLimited = guardLaunchRequest(
+    const emailLimited = await guardLaunchRequest(
       request,
       "launch-signup-email",
       4,

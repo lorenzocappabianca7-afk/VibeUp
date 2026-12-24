@@ -53,14 +53,14 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Email non valida." }, { status: 400 });
   }
 
-  const ipLimited = rateLimit(request, {
+  const ipLimited = await rateLimit(request, {
     scope: "send-activation-ip",
     limit: 8,
     windowMs: 15 * 60_000,
   });
   if (ipLimited) return ipLimited;
 
-  const emailLimited = rateLimit(request, {
+  const emailLimited = await rateLimit(request, {
     scope: "send-activation-email",
     limit: 3,
     windowMs: 15 * 60_000,

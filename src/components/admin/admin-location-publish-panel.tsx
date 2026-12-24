@@ -46,6 +46,10 @@ export function AdminLocationPublishPanel({
   const [formError, setFormError] = useState<string | null>(null);
   const [aiText, setAiText] = useState("");
   const [aiLoading, setAiLoading] = useState(false);
+  const [assignEmailById, setAssignEmailById] = useState<Record<string, string>>(
+    {},
+  );
+  const [assigningId, setAssigningId] = useState<string | null>(null);
 
   const locationListings = useMemo(
     () =>
@@ -343,6 +347,67 @@ export function AdminLocationPublishPanel({
                   >
                     Modifica
                   </button>
+                </div>
+                <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+                  <input
+                    type="email"
+                    value={assignEmailById[listing.id] ?? ""}
+                    onChange={(event) =>
+                      setAssignEmailById((current) => ({
+                        ...current,
+                        [listing.id]: event.target.value,
+                      }))
+                    }
+                    placeholder="Email gestore"
+                    className="min-w-0 flex-1 rounded-2xl border border-primary-black/10 bg-background px-3 py-2 text-sm outline-none focus:border-brand-teal"
+                  />
+                  <button
+                    type="button"
+                    disabled={assigningId === listing.id}
+                    onClick={() => {
+                      const email = (assignEmailById[listing.id] ?? "")
+                        .trim()
+                        .toLowerCase();
+                      if (!email.includes("@")) {
+                        onMessage("Inserisci l’email del gestore.");
+                        return;
+                      }
+                      setAssigningId(listing.id);
+                      void fetch("/api/admin/assign-manager", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({
+                          listingId: listing.id,
+                          email,
+                        }),
+                      })
+                        .then(async (response) => {
+                          const payload = (await response
+                            .json()
+                            .catch(() => ({}))) as {
+                            error?: string;
+                            pending?: boolean;
+                          };
+                          if (!response.ok) {
+                            onMessage(
+                              payload.error || "Assegnazione non riuscita.",
+                            );
+                            return;
+                          }
+                          onMessage(
+                            payload.pending
+                              ? "Assegnazione in attesa: si applica al primo accesso con questa email."
+                              : "Gestore assegnato al locale.",
+                          );
+                        })
+                        .finally(() => setAssigningId(null));
+                    }}
+                    className="rounded-full bg-brand-teal px-3 py-2 text-xs font-bold text-ink-inverse disabled:opacity-60"
+                  >
+                    {assigningId === listing.id ? "Assegno…" : "Assegna gestore"}
+                  </button>
+                </div>
+                <div className="mt-3 flex flex-wrap gap-2">
                   {status === "pending_review" && (
                     <button
                       type="button"

@@ -12,7 +12,7 @@ import { type NextRequest } from "next/server";
 export const runtime = "nodejs";
 
 export async function POST(request: NextRequest) {
-  const limited = guardLaunchRequest(request, "launch-referral", 30, 60_000);
+  const limited = await guardLaunchRequest(request, "launch-referral", 30, 60_000);
   if (limited) return limited;
   const body = await readJsonObject(request);
   const code = normalizeCode(asText(body?.code));

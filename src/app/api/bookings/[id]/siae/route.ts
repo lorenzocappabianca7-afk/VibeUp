@@ -11,7 +11,7 @@ export async function PATCH(
   request: NextRequest,
   context: { params: Promise<{ id: string }> },
 ) {
-  const limited = rateLimit(request, {
+  const limited = await rateLimit(request, {
     scope: "bookings-siae-choice",
     limit: 30,
     windowMs: 60_000,

@@ -17,7 +17,7 @@ function statusFor(error: string) {
 }
 
 export async function POST(request: NextRequest) {
-  const limited = guardLaunchRequest(request, "launch-privacy-delete", 8, 60 * 60 * 1000);
+  const limited = await guardLaunchRequest(request, "launch-privacy-delete", 8, 60 * 60 * 1000);
   if (limited) return limited;
   const body = await readJsonObject(request);
   const email = normalizeEmail(asText(body?.email));

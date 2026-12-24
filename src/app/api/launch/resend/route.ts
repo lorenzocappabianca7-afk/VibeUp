@@ -28,7 +28,7 @@ export async function POST(request: NextRequest) {
   try {
     const email = await readSignupEmail(signupId);
     const tester = isTesterEmail(email);
-    const limited = rateLimit(request, {
+    const limited = await rateLimit(request, {
       scope: "launch-resend",
       limit: tester ? 60 : 6,
       windowMs: 60 * 60 * 1000,

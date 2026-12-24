@@ -100,6 +100,184 @@ async function connect(url) {
   return client;
 }
 
+async function accessSecuritySnapshot(client) {
+  const rls = await client.query(`
+    select c.relname as table_name, c.relrowsecurity as rls, c.relforcerowsecurity as force_rls
+    from pg_class c
+    join pg_namespace n on n.oid = c.relnamespace
+    where n.nspname = 'public'
+      and c.relkind = 'r'
+      and c.relname in ('profiles', 'listings', 'listing_media')
+    order by c.relname
+  `);
+  const grants = await client.query(`
+    select table_name, grantee, privilege_type
+    from information_schema.role_table_grants
+    where table_schema = 'public'
+      and table_name in ('profiles', 'listings', 'listing_media')
+      and grantee in ('anon', 'authenticated', 'service_role', 'PUBLIC')
+      and privilege_type in ('SELECT', 'INSERT', 'UPDATE', 'DELETE')
+    order by table_name, grantee, privilege_type
+  `);
+  const columnGrants = await client.query(`
+    select table_name, column_name, grantee, privilege_type
+    from information_schema.column_privileges
+    where table_schema = 'public'
+      and table_name = 'profiles'
+      and column_name = 'role'
+      and grantee in ('anon', 'authenticated', 'PUBLIC')
+    order by grantee, privilege_type
+  `);
+  const policies = await client.query(`
+    select tablename as table_name, policyname as policy_name, cmd, roles::text as roles,
+           qual, with_check
+    from pg_policies
+    where schemaname = 'public'
+      and tablename in ('profiles', 'listings', 'listing_media')
+    order by tablename, policyname
+  `);
+  const storagePolicies = await client.query(`
+    select policyname as policy_name, cmd, roles::text as roles, qual, with_check
+    from pg_policies
+    where schemaname = 'storage'
+      and tablename = 'objects'
+      and (
+        coalesce(qual, '') ilike '%listing-media%'
+        or coalesce(with_check, '') ilike '%listing-media%'
+        or policyname ilike '%listing_media%'
+      )
+    order by policyname
+  `);
+  const trigger = await client.query(`
+    select t.tgname as trigger_name, p.proname as function_name,
+           pg_get_functiondef(p.oid) as function_def
+    from pg_trigger t
+    join pg_class c on c.oid = t.tgrelid
+    join pg_namespace n on n.oid = c.relnamespace
+    join pg_proc p on p.oid = t.tgfoid
+    where n.nspname = 'auth'
+      and c.relname = 'users'
+      and not t.tgisinternal
+      and t.tgname = 'on_auth_user_created'
+  `);
+  const adminRolePolicies = await client.query(`
+    select tablename as table_name, policyname as policy_name, cmd, qual, with_check
+    from pg_policies
+    where schemaname = 'public'
+      and (
+        coalesce(qual, '') ilike '%role%admin%'
+        or coalesce(with_check, '') ilike '%role%admin%'
+      )
+    order by tablename, policyname
+  `);
+
+  return {
+    rls: rls.rows,
+    grants: grants.rows,
+    columnGrants: columnGrants.rows,
+    policies: policies.rows,
+    storagePolicies: storagePolicies.rows,
+    trigger: trigger.rows[0] ?? null,
+    adminRolePolicies: adminRolePolicies.rows,
+  };
+}
+
+function grantKey(row) {
+  return `${row.table_name}|${row.grantee}|${row.privilege_type}`;
+}
+
+function reportAccessSecurity(label, snap) {
+  console.log(`Sicurezza accesso (${label}):`);
+  for (const table of ["profiles", "listings", "listing_media"]) {
+    const row = snap.rls.find((item) => item.table_name === table);
+    if (!row) {
+      console.log(`  - ${table}: tabella assente`);
+      continue;
+    }
+    console.log(`  - ${table}: RLS ${row.rls ? "acceso" : "SPENTO"}`);
+  }
+
+  const grantSet = new Set(snap.grants.map(grantKey));
+  const holes = [];
+  if (grantSet.has("profiles|authenticated|UPDATE") || grantSet.has("profiles|anon|UPDATE")) {
+    holes.push("profiles UPDATE consentito a anon/authenticated");
+  }
+  if (grantSet.has("listings|authenticated|INSERT") || grantSet.has("listings|anon|INSERT")) {
+    holes.push("listings INSERT consentito a anon/authenticated");
+  }
+  if (grantSet.has("listings|authenticated|UPDATE") || grantSet.has("listings|anon|UPDATE")) {
+    holes.push("listings UPDATE consentito a anon/authenticated");
+  }
+  const roleUpdate = snap.columnGrants.filter((row) => row.privilege_type === "UPDATE");
+  if (roleUpdate.length > 0) {
+    holes.push(
+      `profiles.role UPDATE: ${roleUpdate.map((row) => row.grantee).join(", ")}`,
+    );
+  }
+  for (const table of ["profiles", "listings", "listing_media"]) {
+    const row = snap.rls.find((item) => item.table_name === table);
+    if (row && !row.rls) holes.push(`${table}: RLS spento`);
+  }
+  const storageWrites = snap.storagePolicies.filter((row) =>
+    ["INSERT", "UPDATE", "DELETE", "ALL"].includes(String(row.cmd).toUpperCase()),
+  );
+  if (storageWrites.length > 0) {
+    holes.push(
+      `storage listing-media scrittura: ${storageWrites.map((row) => row.policy_name).join(", ")}`,
+    );
+  }
+  if (snap.trigger && /raw_user_meta_data->>'role'|meta_role/.test(snap.trigger.function_def ?? "")) {
+    holes.push("trigger on_auth_user_created copia role dai metadati");
+  }
+  if (snap.adminRolePolicies.length > 0) {
+    holes.push(
+      `policy che fidano profiles.role = admin: ${snap.adminRolePolicies
+        .map((row) => `${row.table_name}.${row.policy_name}`)
+        .join(", ")}`,
+    );
+  }
+
+  printList(
+    `  Grant profiles/listings/listing_media (${label})`,
+    snap.grants.map(
+      (row) => `${row.table_name} ${row.grantee} ${row.privilege_type}`,
+    ),
+  );
+  printList(
+    `  Policy profiles/listings/listing_media (${label})`,
+    snap.policies.map(
+      (row) =>
+        `${row.table_name}.${row.policy_name} ${row.cmd} roles=${row.roles}`,
+    ),
+  );
+  printList(
+    `  Policy storage listing-media (${label})`,
+    snap.storagePolicies.map(
+      (row) => `${row.policy_name} ${row.cmd} roles=${row.roles}`,
+    ),
+  );
+
+  if (!snap.trigger) {
+    console.log(`  Trigger on_auth_user_created (${label}): assente`);
+  } else {
+    const copiesRole = /raw_user_meta_data->>'role'|meta_role/.test(
+      snap.trigger.function_def ?? "",
+    );
+    console.log(
+      `  Trigger on_auth_user_created (${label}): presente, funzione ${snap.trigger.function_name}, copia role dai metadati: ${copiesRole ? "SI" : "no"}`,
+    );
+  }
+
+  printList(
+    `  Policy che fidano profiles.role = admin (${label})`,
+    snap.adminRolePolicies.map(
+      (row) => `${row.table_name}.${row.policy_name} ${row.cmd}`,
+    ),
+  );
+  printList(`  Buchi grant/RLS accesso (${label})`, holes);
+  return holes;
+}
+
 async function snapshot(client) {
   const tables = await client.query(`
     select c.relname as table_name, c.relrowsecurity as rls
@@ -180,6 +358,7 @@ let devClient;
 try {
   prodClient = await connect(dbUrl);
   const prod = await snapshot(prodClient);
+  const prodAccess = await accessSecuritySnapshot(prodClient);
   const prodTables = new Set(prod.tables.map((row) => row.table_name));
 
   const missingTablesVsDocs = docs.tables.filter((table) => !prodTables.has(table));
@@ -239,7 +418,7 @@ try {
   let missingPolVsDev = [];
   let missingServiceVsDev = [];
   if (devUrl) {
-    devClient = await connect(devUrl);
+    if (!devClient) devClient = await connect(devUrl);
     const test = await snapshot(devClient);
     const testTables = new Set(test.tables.map((row) => row.table_name));
     missingTablesVsDev = [...testTables].filter((table) => !prodTables.has(table)).sort();
@@ -259,6 +438,13 @@ try {
   console.log("Controllo sola lettura del database di produzione.");
   console.log(`Schemi letti: ${docs.files.length} file in docs/.`);
   console.log(`Tabelle in produzione: ${prodTables.size}. RLS spento: ${rlsOff.length}.`);
+  const prodAccessHoles = reportAccessSecurity("produzione", prodAccess);
+  let testAccessHoles = [];
+  if (devUrl) {
+    if (!devClient) devClient = await connect(devUrl);
+    const testAccess = await accessSecuritySnapshot(devClient);
+    testAccessHoles = reportAccessSecurity("prova", testAccess);
+  }
   printList("Tabelle mancanti rispetto a docs/", missingTablesVsDocs);
   printList("Colonne mancanti rispetto a docs/", missingColsVsDocs);
   printList("Indici mancanti rispetto a docs/", missingIdxVsDocs);
@@ -297,6 +483,7 @@ try {
     ...missingIdxVsDev,
     ...missingPolVsDev,
     ...missingServiceVsDev,
+    ...prodAccessHoles,
   ];
 
   if (problems.length > 0) {

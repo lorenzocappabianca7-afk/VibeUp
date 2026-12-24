@@ -8,7 +8,7 @@ export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
-  const limited = rateLimit(request, {
+  const limited = await rateLimit(request, {
     scope: "locations-detail",
     limit: 180,
     windowMs: 60_000,

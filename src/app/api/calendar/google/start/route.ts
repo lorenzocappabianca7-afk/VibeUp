@@ -10,7 +10,7 @@ export const runtime = "nodejs";
 
 export async function GET(request: NextRequest) {
   try {
-    const limited = rateLimit(request, {
+    const limited = await rateLimit(request, {
       scope: "google-calendar-start",
       limit: 60,
       windowMs: 60_000,

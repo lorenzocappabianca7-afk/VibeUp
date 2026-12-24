@@ -15,7 +15,7 @@ export async function GET(
   request: NextRequest,
   context: { params: Promise<{ id: string }> },
 ) {
-  const limited = rateLimit(request, {
+  const limited = await rateLimit(request, {
     scope: "event-manager-contact",
     limit: 40,
     windowMs: 60_000,

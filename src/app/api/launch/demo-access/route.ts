@@ -13,7 +13,7 @@ import { type NextRequest } from "next/server";
 export const runtime = "nodejs";
 
 export async function POST(request: NextRequest) {
-  const limited = guardLaunchRequest(request, "launch-demo-access", 30, 60_000);
+  const limited = await guardLaunchRequest(request, "launch-demo-access", 30, 60_000);
   if (limited) return limited;
   const body = await readJsonObject(request);
   const token = asText(body?.token).trim();

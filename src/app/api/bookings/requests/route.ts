@@ -5,7 +5,6 @@ import { rateLimit } from "@/server/http/rate-limit";
 import { rejectLargeRequest } from "@/server/http/request-limits";
 import {
   createAvailabilityRequest,
-  getProfileRole,
   listAvailabilityRequestsForUser,
   listOwnedLocationIds,
 } from "@/server/repositories/bookings";
@@ -41,7 +40,7 @@ async function requireUser() {
 }
 
 export async function GET(request: NextRequest) {
-  const limited = rateLimit(request, {
+  const limited = await rateLimit(request, {
     scope: "bookings-requests-get",
     limit: 60,
     windowMs: 60_000,
@@ -51,11 +50,9 @@ export async function GET(request: NextRequest) {
   const auth = await requireUser();
   if ("error" in auth && auth.error) return auth.error;
 
-  const role = await getProfileRole(auth.user!.id);
   const ownedLocationIds = await listOwnedLocationIds(auth.user!.id);
   const requests = await listAvailabilityRequestsForUser({
     userId: auth.user!.id,
-    role: role ?? undefined,
     ownedLocationIds,
   });
 
@@ -68,7 +65,7 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
-  const limited = rateLimit(request, {
+  const limited = await rateLimit(request, {
     scope: "bookings-requests-post",
     limit: 30,
     windowMs: 60_000,

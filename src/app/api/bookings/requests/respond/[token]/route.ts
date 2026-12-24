@@ -30,7 +30,7 @@ export async function POST(
   request: NextRequest,
   context: { params: Promise<{ token: string }> },
 ) {
-  const limited = rateLimit(request, {
+  const limited = await rateLimit(request, {
     scope: "bookings-requests-respond",
     limit: 20,
     windowMs: 60_000,

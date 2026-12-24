@@ -36,7 +36,6 @@ export async function supabaseSignUp(params: {
         password: params.password,
         displayName: params.displayName,
         phone: params.phone ?? "",
-        role: params.role ?? "consumer",
       }),
     });
     const payload = (await response.json().catch(() => ({}))) as {

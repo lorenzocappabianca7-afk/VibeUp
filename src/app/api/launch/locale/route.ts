@@ -12,7 +12,7 @@ export const runtime = "nodejs";
 export async function POST(request: NextRequest) {
   const tooBig = rejectLargeRequest(request, 4_000);
   if (tooBig) return tooBig;
-  const limited = rateLimit(request, { scope: "launch-locale", limit: 30, windowMs: 60_000 });
+  const limited = await rateLimit(request, { scope: "launch-locale", limit: 30, windowMs: 60_000 });
   if (limited) return limited;
   const body = await readJsonObject(request);
   const locale = body?.locale;

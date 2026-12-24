@@ -14,7 +14,10 @@ create policy "profiles_update_own"
   on public.profiles
   for update
   using (auth.uid() = id)
-  with check (auth.uid() = id);
+  with check (
+    auth.uid() = id
+    and role = (select p.role from public.profiles p where p.id = auth.uid())
+  );
 
 -- Promote the official admin mailbox (run once after that user has signed up):
 -- update public.profiles

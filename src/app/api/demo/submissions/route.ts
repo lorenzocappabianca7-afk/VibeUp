@@ -21,7 +21,7 @@ const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 export async function GET(request: NextRequest) {
-  const limited = rateLimit(request, {
+  const limited = await rateLimit(request, {
     scope: "demo-submissions-get",
     limit: 40,
     windowMs: 60_000,
@@ -85,7 +85,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Not found." }, { status: 404 });
   }
 
-  const limited = rateLimit(request, {
+  const limited = await rateLimit(request, {
     scope: "demo-submissions",
     limit: 200,
     windowMs: 60_000,

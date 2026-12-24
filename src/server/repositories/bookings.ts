@@ -712,7 +712,12 @@ export async function listAvailabilityRequestsForUser(params: {
   const supabase = getSupabaseAdmin();
   const owned = params.ownedLocationIds ?? [];
   const ownedSet = new Set(owned);
-  const isAdmin = params.role === "admin";
+  const { data: actorProfile } = await supabase
+    .from("profiles")
+    .select("email")
+    .eq("id", params.userId)
+    .maybeSingle();
+  const isAdmin = canAccessAdminCatalog(actorProfile?.email ?? "", null);
 
   if (isAdmin) {
     const { data, error } = await supabase
@@ -1051,7 +1056,6 @@ export async function canManageLocationRequest(params: {
   locationId: string;
   listingId: string | null;
 }): Promise<boolean> {
-  if (params.role === "admin") return true;
   if (!isSupabaseConfigured()) return false;
 
   const supabase = getSupabaseAdmin();
@@ -1198,7 +1202,7 @@ export async function updateAvailabilityRequestStatus(params: {
   if (
     (params.nextStatus === "confirmed" || params.nextStatus === "cancelled") &&
     !isRequester &&
-    params.actorRole !== "admin"
+    !isManager
   ) {
     return { ok: false, error: "Solo il richiedente può aggiornare." };
   }

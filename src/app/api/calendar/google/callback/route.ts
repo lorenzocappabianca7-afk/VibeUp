@@ -55,7 +55,7 @@ async function redirectForExistingConnection(
 export async function GET(request: NextRequest) {
   let listingId: string | null = null;
   try {
-    const limited = rateLimit(request, {
+    const limited = await rateLimit(request, {
       scope: "google-calendar-callback",
       limit: 60,
       windowMs: 60_000,

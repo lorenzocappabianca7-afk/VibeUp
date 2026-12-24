@@ -35,7 +35,7 @@ function isValidInstantQuotePreferences(
 
 export async function POST(request: NextRequest) {
   try {
-    const limited = rateLimit(request, {
+    const limited = await rateLimit(request, {
       scope: "instant-quote",
       limit: 60,
       windowMs: 60_000,

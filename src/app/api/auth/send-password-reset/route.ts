@@ -8,6 +8,7 @@ import { sanitizeEmail } from "@/lib/security/sanitize";
 import { getSupabaseAdmin } from "@/lib/supabase/admin";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { rejectLargeRequest, REQUEST_LIMITS } from "@/server/http/request-limits";
+import { rateLimit } from "@/server/http/rate-limit";
 
 export const runtime = "nodejs";
 
@@ -33,6 +34,21 @@ export async function POST(request: NextRequest) {
   if (!email || !email.includes("@")) {
     return NextResponse.json({ error: "Email non valida." }, { status: 400 });
   }
+
+  const ipLimited = await rateLimit(request, {
+    scope: "auth-reset-ip",
+    limit: 8,
+    windowMs: 15 * 60_000,
+  });
+  if (ipLimited) return ipLimited;
+
+  const emailLimited = await rateLimit(request, {
+    scope: "auth-reset-email",
+    limit: 3,
+    windowMs: 15 * 60_000,
+    bucket: email,
+  });
+  if (emailLimited) return emailLimited;
 
   if (!isSupabaseConfigured()) {
     return NextResponse.json(

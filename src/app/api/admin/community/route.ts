@@ -24,7 +24,7 @@ import { NextResponse, type NextRequest } from "next/server";
 export const runtime = "nodejs";
 
 async function requireAdmin(request: NextRequest) {
-  const limited = rateLimit(request, {
+  const limited = await rateLimit(request, {
     scope: "admin-community",
     limit: 60,
     windowMs: 60_000,

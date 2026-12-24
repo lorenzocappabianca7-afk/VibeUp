@@ -8,16 +8,7 @@ language plpgsql
 security definer
 set search_path = public
 as $$
-declare
-  meta_role text;
-  resolved_role public.app_role;
 begin
-  meta_role := coalesce(new.raw_user_meta_data->>'role', 'consumer');
-  resolved_role := case
-    when meta_role = 'business' then 'business'::public.app_role
-    else 'consumer'::public.app_role
-  end;
-
   insert into public.profiles (id, email, display_name, role, phone)
   values (
     new.id,
@@ -26,7 +17,7 @@ begin
       new.raw_user_meta_data->>'display_name',
       split_part(coalesce(new.email, 'utente'), '@', 1)
     ),
-    resolved_role,
+    'consumer'::public.app_role,
     nullif(new.raw_user_meta_data->>'phone', '')
   )
   on conflict (id) do update

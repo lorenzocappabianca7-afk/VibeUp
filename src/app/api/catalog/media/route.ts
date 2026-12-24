@@ -2,12 +2,12 @@ import { NextResponse, type NextRequest } from "next/server";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { uploadListingImage } from "@/lib/storage/listing-media";
 import { rateLimit } from "@/server/http/rate-limit";
-import { requireUserSession } from "@/server/http/require-admin";
+import { requireAdminSession } from "@/server/http/require-admin";
 
 export const runtime = "nodejs";
 
 export async function POST(request: NextRequest) {
-  const limited = rateLimit(request, {
+  const limited = await rateLimit(request, {
     scope: "catalog-media-upload",
     limit: 30,
     windowMs: 60_000,
@@ -21,7 +21,7 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const auth = await requireUserSession();
+  const auth = await requireAdminSession();
   if (!auth.ok) return auth.response;
 
   let formData: FormData;

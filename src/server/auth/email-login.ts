@@ -5,6 +5,7 @@ import {
   hashEmailLoginToken,
 } from "@/lib/auth/email-login-token";
 import { safeNextPath } from "@/lib/auth/safe-next-path";
+import { findProfileByEmail } from "@/server/auth/manager-access";
 
 const TABLE = "email_login_tokens";
 
@@ -74,16 +75,28 @@ export async function consumeEmailLoginToken(token: string) {
 
 export async function ensureEmailLoginUser(email: string, name: string) {
   const admin = getSupabaseAdmin();
-  const { data } = await admin.auth.admin.generateLink({
-    type: "magiclink",
-    email,
-  });
-  if (data?.user?.id) return data.user.id;
+  const cleaned = email.trim().toLowerCase();
+  const existing = await findProfileByEmail(cleaned);
+  if (existing?.id) return existing.id;
 
   const created = await admin.auth.admin.createUser({
-    email,
-    email_confirm: true,
-    user_metadata: { display_name: name || email.split("@")[0] || "ciao" },
+    email: cleaned,
+    email_confirm: false,
+    user_metadata: { display_name: name || cleaned.split("@")[0] || "ciao" },
   });
-  return created.data.user?.id ?? null;
+  if (created.data.user?.id) return created.data.user.id;
+
+  const again = await findProfileByEmail(cleaned);
+  return again?.id ?? null;
+}
+
+export async function confirmEmailLoginUser(email: string) {
+  const admin = getSupabaseAdmin();
+  const profile = await findProfileByEmail(email);
+  if (!profile?.id) return null;
+  const { error } = await admin.auth.admin.updateUserById(profile.id, {
+    email_confirm: true,
+  });
+  if (error) return null;
+  return profile.id;
 }

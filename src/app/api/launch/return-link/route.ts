@@ -28,12 +28,12 @@ export async function POST(request: NextRequest) {
   const email = normalizeEmail(asText(body?.email));
   if (!isEmailAddress(email)) return launchOk({ ok: true });
 
-  const ipLimited = rateLimit(request, {
+  const ipLimited = await rateLimit(request, {
     scope: "launch-return-ip",
     limit: 3,
     windowMs: WINDOW_MS,
   });
-  const emailLimited = rateLimit(request, {
+  const emailLimited = await rateLimit(request, {
     scope: "launch-return-email",
     limit: 3,
     windowMs: WINDOW_MS,

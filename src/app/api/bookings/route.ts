@@ -7,7 +7,7 @@ import { listBookingsForOrganizer } from "@/server/repositories/bookings";
 export const runtime = "nodejs";
 
 export async function GET(request: NextRequest) {
-  const limited = rateLimit(request, {
+  const limited = await rateLimit(request, {
     scope: "bookings-list-get",
     limit: 60,
     windowMs: 60_000,

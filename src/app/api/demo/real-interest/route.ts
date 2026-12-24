@@ -42,7 +42,7 @@ export async function POST(request: NextRequest) {
   const signupId = clip(body.signupId, 80);
   if (!isUuid(signupId)) return launchError(400, "invalid");
 
-  const limited = rateLimit(request, {
+  const limited = await rateLimit(request, {
     scope: "demo-real-interest",
     limit: 8,
     windowMs: HOUR,

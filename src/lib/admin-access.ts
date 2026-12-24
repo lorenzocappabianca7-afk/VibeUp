@@ -25,6 +25,15 @@ export function adminNotifyEmails(): string[] {
   return emails;
 }
 
+/** info@ plus ADMIN_EMAILS, for admin alert mail. */
+export function adminAlertEmails(): string[] {
+  const emails = [ADMIN_CATALOG_EMAIL];
+  for (const email of adminNotifyEmails()) {
+    if (!emails.includes(email)) emails.push(email);
+  }
+  return emails;
+}
+
 /** info@ or a mailbox listed in ADMIN_EMAILS. The client bundle only sees info@. */
 export function isListedAdminEmail(email: string | null | undefined): boolean {
   if (!email) return false;

@@ -14,7 +14,7 @@ export const runtime = "nodejs";
 
 export async function POST(request: NextRequest) {
   try {
-    const limited = rateLimit(request, {
+    const limited = await rateLimit(request, {
       scope: "calendar-availability",
       limit: 120,
       windowMs: 60_000,

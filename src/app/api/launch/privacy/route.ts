@@ -14,11 +14,11 @@ import { type NextRequest } from "next/server";
 export const runtime = "nodejs";
 
 export async function POST(request: NextRequest) {
-  const limited = guardLaunchRequest(request, "launch-privacy", 8, 60 * 60 * 1000);
+  const limited = await guardLaunchRequest(request, "launch-privacy", 8, 60 * 60 * 1000);
   if (limited) return limited;
   const body = await readJsonObject(request);
   const email = normalizeEmail(asText(body?.email));
-  const emailLimited = guardLaunchRequest(
+  const emailLimited = await guardLaunchRequest(
     request,
     "launch-privacy-email",
     4,

@@ -15,7 +15,7 @@ import type { ManagedListingStatus } from "@/types/admin";
 export const runtime = "nodejs";
 
 export async function GET(request: NextRequest) {
-  const limited = rateLimit(request, {
+  const limited = await rateLimit(request, {
     scope: "catalog-listings-get",
     limit: 120,
     windowMs: 60_000,
@@ -55,7 +55,7 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
-  const limited = rateLimit(request, {
+  const limited = await rateLimit(request, {
     scope: "catalog-listings-post",
     limit: 40,
     windowMs: 60_000,

@@ -33,7 +33,7 @@ export function requestOrigin(request: NextRequest) {
   return `${proto}://${host}`;
 }
 
-export function guardLaunchRequest(
+export async function guardLaunchRequest(
   request: NextRequest,
   scope: string,
   limit: number,
@@ -42,7 +42,7 @@ export function guardLaunchRequest(
 ) {
   const tooBig = rejectLargeRequest(request, 16_000);
   if (tooBig) return tooBig;
-  return rateLimit(request, { scope, limit, windowMs, bucket });
+  return await rateLimit(request, { scope, limit, windowMs, bucket });
 }
 
 export async function readJsonObject(request: NextRequest) {

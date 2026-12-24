@@ -39,7 +39,7 @@ async function requireUser() {
 }
 
 export async function GET(request: NextRequest) {
-  const limited = rateLimit(request, {
+  const limited = await rateLimit(request, {
     scope: "chat-messages-get",
     limit: 90,
     windowMs: 60_000,
@@ -73,7 +73,7 @@ export async function GET(request: NextRequest) {
 
 /** In-app send (persists to Supabase). WhatsApp bridge remains optional later. */
 export async function POST(request: NextRequest) {
-  const limited = rateLimit(request, {
+  const limited = await rateLimit(request, {
     scope: "chat-messages-post-inapp",
     limit: 40,
     windowMs: 60_000,

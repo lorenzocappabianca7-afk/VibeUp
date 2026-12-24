@@ -118,7 +118,7 @@ async function parseFormSources(request: NextRequest): Promise<SmartLocationInpu
 
 export async function POST(request: NextRequest) {
   try {
-    const limited = rateLimit(request, {
+    const limited = await rateLimit(request, {
       scope: "ai-location-extract",
       limit: 12,
       windowMs: 60_000,

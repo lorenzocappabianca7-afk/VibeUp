@@ -21,25 +21,7 @@ create policy "listing_media_public_read"
   for select
   using (bucket_id = 'listing-media');
 
--- Authenticated users can upload (admin API also uses service role,/ which bypasses RLS)
+-- Writes go through the admin API (service role). No authenticated upload policies.
 drop policy if exists "listing_media_auth_insert" on storage.objects;
-create policy "listing_media_auth_insert"
-  on storage.objects
-  for insert
-  to authenticated
-  with check (bucket_id = 'listing-media');
-
 drop policy if exists "listing_media_auth_update" on storage.objects;
-create policy "listing_media_auth_update"
-  on storage.objects
-  for update
-  to authenticated
-  using (bucket_id = 'listing-media')
-  with check (bucket_id = 'listing-media');
-
 drop policy if exists "listing_media_auth_delete" on storage.objects;
-create policy "listing_media_auth_delete"
-  on storage.objects
-  for delete
-  to authenticated
-  using (bucket_id = 'listing-media');

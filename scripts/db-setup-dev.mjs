@@ -37,6 +37,7 @@ const SQL_FILES = [
   "docs/VENUE_CALENDAR_FEED_SCHEMA.sql",
   "docs/VENUE_GOOGLE_CALENDAR_SYNC.sql",
   "docs/FIX_TABLE_GRANTS.sql",
+  "docs/PHASE1_ACCESS_SECURITY.sql",
 ];
 
 function splitSql(sql) {

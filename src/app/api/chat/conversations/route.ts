@@ -41,7 +41,7 @@ async function requireUser() {
 }
 
 export async function GET(request: NextRequest) {
-  const limited = rateLimit(request, {
+  const limited = await rateLimit(request, {
     scope: "chat-conversations-get",
     limit: 60,
     windowMs: 60_000,
@@ -66,7 +66,7 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
-  const limited = rateLimit(request, {
+  const limited = await rateLimit(request, {
     scope: "chat-conversations-post",
     limit: 30,
     windowMs: 60_000,

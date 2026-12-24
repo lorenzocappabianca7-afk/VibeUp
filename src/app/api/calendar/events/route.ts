@@ -20,7 +20,7 @@ export const runtime = "nodejs";
 
 export async function POST(request: NextRequest) {
   try {
-    const limited = rateLimit(request, {
+    const limited = await rateLimit(request, {
       scope: "calendar-create-event",
       limit: 30,
       windowMs: 60_000,
