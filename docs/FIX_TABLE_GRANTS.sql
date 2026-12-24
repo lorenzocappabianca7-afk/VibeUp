@@ -58,6 +58,10 @@ do $$ begin
     execute 'grant select, insert, update, delete on table public.listing_blocked_dates to service_role';
     execute 'grant select, insert, update, delete on table public.listing_calendar_feeds to service_role';
   end if;
+  if to_regclass('public.listing_google_busy_dates') is not null then
+    execute 'grant select, insert, update, delete on table public.listing_google_busy_dates to service_role';
+    execute 'grant select, insert, update, delete on table public.listing_google_events to service_role';
+  end if;
 end $$;
 
 -- Demo (isolated from profiles / bookings; service_role only)

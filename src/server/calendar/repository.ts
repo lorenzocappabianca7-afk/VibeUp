@@ -58,7 +58,7 @@ export async function saveCalendarConnection(input: {
   tokenType: string;
   expiresAt?: string | null;
 }) {
-  const rows = await supabaseFetch<CalendarConnection[]>(
+  const saved = await supabaseFetch<CalendarConnection | CalendarConnection[]>(
     "rpc/upsert_provider_calendar",
     {
       method: "POST",
@@ -80,12 +80,21 @@ export async function saveCalendarConnection(input: {
     },
   );
 
-  const connection = rows[0];
-  if (!connection) throw new Error("Connessione calendario non salvata.");
+  const connection = Array.isArray(saved) ? saved[0] : saved;
+  if (!connection?.provider_id) throw new Error("Connessione calendario non salvata.");
   return connection;
 }
 
 export async function getCalendarConnection(providerId: string) {
+  const connection = await getCalendarConnectionOrNull(providerId);
+  if (!connection) {
+    throw new Error("Il fornitore non ha collegato un calendario.");
+  }
+
+  return connection;
+}
+
+export async function getCalendarConnectionOrNull(providerId: string) {
   const rows = await supabaseFetch<CalendarConnection[]>(
     "rpc/get_provider_calendar",
     {
@@ -97,12 +106,7 @@ export async function getCalendarConnection(providerId: string) {
     },
   );
 
-  const connection = rows[0];
-  if (!connection) {
-    throw new Error("Il fornitore non ha collegato un calendario.");
-  }
-
-  return connection;
+  return rows[0] ?? null;
 }
 
 export async function saveCalendarReservation(input: {

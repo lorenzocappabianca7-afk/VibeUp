@@ -8,9 +8,10 @@ import { PlatformButton } from "@/components/platform/button";
 import { PlatformSheet } from "@/components/platform/sheet";
 import { useAvailabilityRequests } from "@/context/availability-request-context";
 import { useTabNavigation } from "@/context/tab-navigation-context";
+import { replaceHomeHref } from "@/lib/home-navigation";
 import { managerVenueEventsForDisplay } from "@/lib/manager-venue-events";
 import { CalendarCheck, Check, ChevronLeft, ChevronRight } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 const WEEKDAYS = ["L", "M", "M", "G", "V", "S", "D"];
 
@@ -41,7 +42,20 @@ function dayHeading(iso: string) {
 }
 
 type FeedState = { url: string; copiedAt: string | null } | null;
-type ConnectStep = "intro" | "google" | "apple";
+type GoogleState = {
+  connected: boolean;
+  needsReconnect: boolean;
+  updatedAt: string | null;
+};
+type ConnectStep = "intro" | "google" | "apple" | "manage";
+
+function googleUpdatedLabel(iso: string | null) {
+  if (!iso) return "aggiornamento in corso";
+  const minutes = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60_000));
+  if (minutes < 1) return "aggiornato ora";
+  if (minutes === 1) return "aggiornato 1 min fa";
+  return `aggiornato ${minutes} min fa`;
+}
 
 export function PlatformManagerCalendarScreen() {
   const { venueName, listingId } = useManagerVenue();
@@ -60,6 +74,12 @@ export function PlatformManagerCalendarScreen() {
     Array<{ listingId: string; date: string; reason: string | null }>
   >([]);
   const [feed, setFeed] = useState<FeedState>(null);
+  const [google, setGoogle] = useState<GoogleState>({
+    connected: false,
+    needsReconnect: false,
+    updatedAt: null,
+  });
+  const [googleBusy, setGoogleBusy] = useState<Array<{ listingId: string; date: string }>>([]);
   const [blockOpen, setBlockOpen] = useState(false);
   const [connectOpen, setConnectOpen] = useState(false);
   const [connectStep, setConnectStep] = useState<ConnectStep>("intro");
@@ -67,7 +87,40 @@ export function PlatformManagerCalendarScreen() {
   const [blockReason, setBlockReason] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const backgroundSync = useRef(false);
+
+  function googleSyncIsStale(updatedAt: string | null) {
+    if (!updatedAt) return true;
+    const syncedAt = new Date(updatedAt).getTime();
+    return !Number.isFinite(syncedAt) || Date.now() - syncedAt > 5 * 60_000;
+  }
+
+  async function syncGoogleInBackground(current: GoogleState) {
+    if (!current.connected || backgroundSync.current || !googleSyncIsStale(current.updatedAt)) {
+      return;
+    }
+    backgroundSync.current = true;
+    try {
+      const response = await fetch("/api/manager/calendar", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ listingId, action: "sync-google" }),
+      });
+      const payload = (await response.json().catch(() => null)) as {
+        google?: GoogleState;
+        googleBusy?: Array<{ listingId: string; date: string }>;
+      } | null;
+      if (!response.ok || !payload) return;
+      if (payload.google) setGoogle(payload.google);
+      if (payload.googleBusy) setGoogleBusy(payload.googleBusy);
+      if (payload.google?.updatedAt) setNotice(null);
+    } finally {
+      backgroundSync.current = false;
+    }
+  }
 
   async function loadCalendar() {
     const query = listingId ? `?listingId=${encodeURIComponent(listingId)}` : "";
@@ -76,14 +129,43 @@ export function PlatformManagerCalendarScreen() {
     const payload = (await response.json().catch(() => null)) as {
       blocked?: Array<{ listingId: string; date: string; reason: string | null }>;
       feed?: FeedState;
+      google?: GoogleState;
+      googleBusy?: Array<{ listingId: string; date: string }>;
     } | null;
     setBlocked(payload?.blocked ?? []);
     setFeed(payload?.feed ?? null);
+    setGoogle(payload?.google ?? { connected: false, needsReconnect: false, updatedAt: null });
+    setGoogleBusy(payload?.googleBusy ?? []);
+    if (payload?.google?.connected) {
+      setError((current) =>
+        current === "Collegamento a Google Calendar non riuscito. Riprova."
+          ? null
+          : current,
+      );
+      if (payload.google.updatedAt) setNotice(null);
+    }
+    return payload?.google ?? null;
   }
 
   useEffect(() => {
-    void loadCalendar();
+    void loadCalendar().then((googleState) => {
+      if (googleState) void syncGoogleInBackground(googleState);
+    });
   }, [listingId]);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const result = params.get("calendar");
+    if (!result) return;
+    if (result === "error") {
+      setError("Collegamento a Google Calendar non riuscito. Riprova.");
+    } else if (result === "syncing") {
+      setNotice("Collegato, aggiornamento in corso");
+    }
+    params.delete("calendar");
+    const query = params.toString();
+    replaceHomeHref(query ? `/?${query}` : "/?tab=calendar");
+  }, []);
 
   const blockedSet = useMemo(
     () =>
@@ -99,12 +181,23 @@ export function PlatformManagerCalendarScreen() {
   const daysInMonth = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate();
   const dayEvents = events.filter((event) => event.date === selected);
   const selectedBlocked = blocked.find((item) => item.date === selected);
+  const googleBusySet = useMemo(
+    () =>
+      new Set(
+        googleBusy
+          .filter((item) => !listingId || item.listingId === listingId)
+          .map((item) => item.date),
+      ),
+    [googleBusy, listingId],
+  );
+  const selectedGoogleBusy = googleBusySet.has(selected);
 
   function dayMark(iso: string) {
     if (blockedSet.has(iso)) return "busy";
     if (events.some((event) => event.date === iso && event.status === "confirmed")) {
       return "confirmed";
     }
+    if (googleBusySet.has(iso)) return "busy";
     if (events.some((event) => event.date === iso && event.status === "pending")) {
       return "pending";
     }
@@ -178,23 +271,50 @@ export function PlatformManagerCalendarScreen() {
       <button
         type="button"
         onClick={() => {
-          setConnectStep("intro");
+          if (google.needsReconnect) {
+            window.location.href = `/api/calendar/google/start${listingId ? `?listingId=${encodeURIComponent(listingId)}` : ""}`;
+            return;
+          }
+          setConnectStep(google.connected ? "manage" : "intro");
           setConnectOpen(true);
         }}
         className="flex items-center gap-2.5 rounded-[14px] border border-platform-teal-border bg-platform-teal-muted px-3 py-2.5 text-left text-[13px] text-platform-text-secondary"
       >
-        {feed?.copiedAt ? (
+        {google.connected || feed?.copiedAt ? (
           <Check className="h-4 w-4 text-platform-teal" strokeWidth={2.4} aria-hidden />
         ) : (
           <CalendarCheck className="h-4 w-4 text-platform-teal" strokeWidth={2.2} aria-hidden />
         )}
         <span className="flex-1">
-          <b className="text-platform-text">
-            {feed?.copiedAt ? "Calendario collegato" : "Collega il calendario"}
+          <b className="block text-platform-text">
+            {google.needsReconnect
+              ? "Ricollega Google Calendar"
+              : google.connected
+                ? "Google Calendar collegato"
+                : feed?.copiedAt
+                  ? "Calendario collegato"
+                  : "Collega il calendario"}
           </b>
+          <span className="block text-[12px] text-platform-text-secondary">
+            {google.needsReconnect
+              ? "L’accesso a Google è scaduto. Tocca per ricollegare."
+              : google.connected
+                ? googleUpdatedLabel(google.updatedAt)
+                : feed?.copiedAt
+                  ? "Le feste confermate si aggiornano da sole."
+                  : "Google, Apple o Outlook: le feste confermate compaiono da sole."}
+          </span>
         </span>
-        <span className="font-semibold text-platform-teal">Gestisci</span>
+        <span className="font-semibold text-platform-teal">
+          {google.needsReconnect ? "Ricollega" : "Gestisci"}
+        </span>
       </button>
+      {error && !blockOpen && !connectOpen ? (
+        <p className="text-[13px] font-semibold text-platform-pink">{error}</p>
+      ) : null}
+      {notice && !error && !blockOpen && !connectOpen ? (
+        <p className="text-[13px] font-semibold text-platform-teal">{notice}</p>
+      ) : null}
 
       <div className="rounded-[22px] border border-platform-border bg-platform-surface px-2.5 pb-2.5 pt-3.5">
         <div className="mb-2 flex items-center justify-between px-1.5">
@@ -303,7 +423,15 @@ export function PlatformManagerCalendarScreen() {
             </button>
           </div>
         ) : null}
-        {dayEvents.length === 0 && !selectedBlocked ? (
+        {selectedGoogleBusy && !selectedBlocked ? (
+          <div className="rounded-[18px] border border-platform-border bg-platform-surface px-3.5 py-3">
+            <p className="font-semibold">Occupato (Google)</p>
+            <p className="text-[12.5px] text-platform-text-secondary">
+              Questa data risulta occupata sul calendario Google. I ragazzi non possono richiederla.
+            </p>
+          </div>
+        ) : null}
+        {dayEvents.length === 0 && !selectedBlocked && !selectedGoogleBusy ? (
           <p className="rounded-[18px] border border-platform-border bg-platform-surface px-3.5 py-4 text-[13px] text-platform-text-secondary">
             Nessuna festa in questo giorno.
           </p>
@@ -408,6 +536,10 @@ export function PlatformManagerCalendarScreen() {
         {error ? <p className="mt-2 text-[13px] font-semibold text-platform-pink">{error}</p> : null}
       </PlatformSheet>
 
+      {error && !blockOpen ? (
+        <p className="text-[13px] font-semibold text-platform-pink">{error}</p>
+      ) : null}
+
       <PlatformSheet
         open={connectOpen}
         title={
@@ -415,11 +547,41 @@ export function PlatformManagerCalendarScreen() {
             ? "Google Calendar"
             : connectStep === "apple"
               ? "Apple o Outlook"
-              : "Collega il tuo calendario"
+              : connectStep === "manage"
+                ? "Gestisci Google Calendar"
+                : "Collega il tuo calendario"
         }
         onClose={() => setConnectOpen(false)}
       >
-        {connectStep === "intro" ? (
+          {connectStep === "manage" ? (
+            <>
+              <p className="text-[14px] leading-snug text-platform-text-secondary">
+                Usiamo sempre il calendario principale del tuo account Google. Le feste confermate si aggiornano da sole.
+              </p>
+              <PlatformButton
+                disabled={busy}
+                onClick={() => {
+                  void postAction({ action: "sync-google" });
+                }}
+              >
+                Aggiorna ora
+              </PlatformButton>
+              <PlatformButton
+                variant="secondary"
+                disabled={busy}
+                onClick={() => {
+                  void postAction({ action: "disconnect-google" }).then(() => {
+                    setGoogle({ connected: false, needsReconnect: false, updatedAt: null });
+                    setGoogleBusy([]);
+                    setConnectOpen(false);
+                  });
+                }}
+              >
+                Scollega Google Calendar
+              </PlatformButton>
+            </>
+          ) : null}
+          {connectStep === "intro" ? (
           <div className="flex flex-col gap-4">
             <p className="text-[14.5px] leading-[1.45] text-platform-text-secondary">
               Così le feste confermate su VibeUp compaiono nel calendario del telefono.
@@ -435,7 +597,12 @@ export function PlatformManagerCalendarScreen() {
                 <b>3.</b> Puoi rigenerarlo quando vuoi: il link vecchio smette di funzionare.
               </li>
             </ol>
-            <PlatformButton className="h-[54px] w-full" onClick={() => setConnectStep("google")}>
+            <PlatformButton
+              className="h-[54px] w-full"
+              onClick={() => {
+                window.location.href = `/api/calendar/google/start${listingId ? `?listingId=${encodeURIComponent(listingId)}` : ""}`;
+              }}
+            >
               Collega Google Calendar
             </PlatformButton>
             <PlatformButton
@@ -451,23 +618,6 @@ export function PlatformManagerCalendarScreen() {
               className="text-[13.5px] font-semibold text-platform-text-secondary"
             >
               Non ora
-            </button>
-          </div>
-        ) : null}
-
-        {connectStep === "google" ? (
-          <div className="flex flex-col gap-3 text-[14.5px] leading-[1.45]">
-            <p>1. Copia il link privato qui sotto.</p>
-            <p>2. Apri Google Calendar sul computer.</p>
-            <p>3. Accanto ad “Altri calendari” tocca + e poi “Da URL”.</p>
-            <p>4. Incolla il link e conferma. Le feste confermate compariranno da sole.</p>
-            <FeedLinkBox url={feed?.url ?? ""} copied={copied} onCopy={() => void copyLink()} />
-            <button
-              type="button"
-              className="text-[13px] font-semibold text-platform-teal"
-              onClick={() => void postAction({ action: "rotate" })}
-            >
-              Rigenera il link
             </button>
           </div>
         ) : null}

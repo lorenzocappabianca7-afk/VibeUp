@@ -38,6 +38,7 @@ export function PlatformManagerRequestsScreen() {
   const [blockedDates, setBlockedDates] = useState<
     Array<{ listingId: string; date: string }>
   >([]);
+  const [googleConnected, setGoogleConnected] = useState(false);
 
   const today = todayIso();
   const waiting = managedRequests.filter(
@@ -85,9 +86,12 @@ export function PlatformManagerRequestsScreen() {
       if (!response.ok) return;
       const payload = (await response.json().catch(() => null)) as {
         blocked?: Array<{ listingId: string; date: string }>;
+        google?: { connected?: boolean };
+        googleBusy?: Array<{ listingId: string; date: string }>;
       } | null;
       if (!cancelled) {
-        setBlockedDates(payload?.blocked ?? []);
+        setBlockedDates([...(payload?.blocked ?? []), ...(payload?.googleBusy ?? [])]);
+        setGoogleConnected(Boolean(payload?.google?.connected));
       }
     }
     void loadBlocked();
@@ -190,6 +194,7 @@ export function PlatformManagerRequestsScreen() {
               request={request}
               others={managedRequests}
               blockedDates={blockedDates}
+              googleConnected={googleConnected}
               expanded={expandedId === request.id}
               busy={busyId === request.id}
               error={errorById[request.id]}

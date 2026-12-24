@@ -1,19 +1,12 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { isSupabaseConfigured } from "@/lib/supabase/env";
+import { getSupabaseServer } from "@/lib/supabase/server";
 import { buildGoogleCalendarOAuthUrl } from "@/server/calendar/google";
-import type { CalendarProviderRole } from "@/server/calendar/types";
 import { rateLimit } from "@/server/http/rate-limit";
+import { getSupabaseAdmin } from "@/lib/supabase/admin";
+import { listOwnedLocationIds } from "@/server/repositories/bookings";
 
 export const runtime = "nodejs";
-
-const VALID_ROLES = new Set<CalendarProviderRole>([
-  "venue_manager",
-  "dj",
-  "photographer",
-  "decorator",
-  "catering",
-  "security",
-  "other_provider",
-]);
 
 export async function GET(request: NextRequest) {
   try {
@@ -24,26 +17,48 @@ export async function GET(request: NextRequest) {
     });
     if (limited) return limited;
 
-    const params = request.nextUrl.searchParams;
-    const providerId = params.get("provider_id");
-    const providerRole = params.get("provider_role") as CalendarProviderRole | null;
-    const providerName = params.get("provider_name");
-    const redirectPath = sanitizeRedirectPath(
-      params.get("redirect_path") ?? "/?tab=profile",
-    );
-
-    if (!providerId || !providerRole || !VALID_ROLES.has(providerRole)) {
+    if (!isSupabaseConfigured()) {
       return NextResponse.json(
-        { error: "Provider OAuth non valido." },
-        { status: 422 },
+        { error: "Supabase non configurato." },
+        { status: 503 },
+      );
+    }
+
+    const supabase = await getSupabaseServer();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    if (!user) {
+      return NextResponse.redirect(new URL("/?tab=profile", request.url));
+    }
+
+    const owned = await listOwnedLocationIds(user.id);
+    const requested = request.nextUrl.searchParams.get("listingId")?.trim() ?? "";
+    let listingId =
+      requested && owned.includes(requested) ? requested : null;
+    if (!listingId) {
+      const admin = getSupabaseAdmin();
+      const { data } = await admin
+        .from("listings")
+        .select("id")
+        .eq("owner_id", user.id)
+        .eq("kind", "location")
+        .order("name")
+        .limit(1);
+      listingId = (data?.[0]?.id as string | undefined) ?? owned[0] ?? null;
+    }
+    if (!listingId) {
+      return NextResponse.json(
+        { error: "Nessun locale collegato." },
+        { status: 400 },
       );
     }
 
     const url = buildGoogleCalendarOAuthUrl({
-      providerId,
-      providerRole,
-      providerName: providerName ?? providerId,
-      redirectPath,
+      providerId: listingId,
+      providerRole: "venue_manager",
+      providerName: listingId,
+      redirectPath: "/?tab=calendar",
     });
 
     return NextResponse.redirect(url);
@@ -58,8 +73,4 @@ export async function GET(request: NextRequest) {
       { status: 400 },
     );
   }
-}
-
-function sanitizeRedirectPath(value: string) {
-  return value.startsWith("/") && !value.startsWith("//") ? value : "/?tab=profile";
 }

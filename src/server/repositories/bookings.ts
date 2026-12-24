@@ -499,6 +499,17 @@ export async function createAvailabilityRequest(params: {
         error: "Questa data non è più richiedibile: il locale l’ha bloccata.",
       };
     }
+    const { isListingDateGoogleBusy, refreshListingGoogleBusyDay } = await import(
+      "@/server/calendar/venue-google"
+    );
+    await refreshListingGoogleBusyDay(listingForBlock, eventDate);
+    if (await isListingDateGoogleBusy(listingForBlock, eventDate)) {
+      return {
+        ok: false,
+        conflict: true,
+        error: "Questa data non è più richiedibile: il locale risulta occupato.",
+      };
+    }
   }
 
   // Drop stale holds first so expired soft-locks don't block forever.
@@ -1277,6 +1288,19 @@ export async function updateAvailabilityRequestStatus(params: {
     listingId: row.listing_id,
   });
 
+  const { deleteVenueGoogleEvent, syncVenueGoogleEvent } = await import(
+    "@/server/calendar/venue-google"
+  );
+  if (params.nextStatus === "confirmed") {
+    await syncVenueGoogleEvent(request);
+  } else if (
+    params.nextStatus === "cancelled" ||
+    params.nextStatus === "declined" ||
+    params.nextStatus === "expired"
+  ) {
+    await deleteVenueGoogleEvent(request);
+  }
+
   return {
     ok: true,
     request,
@@ -1467,6 +1491,19 @@ export async function updateAvailabilityRequestStatusAdmin(params: {
     request,
     listingId: row.listing_id,
   });
+
+  const { deleteVenueGoogleEvent, syncVenueGoogleEvent } = await import(
+    "@/server/calendar/venue-google"
+  );
+  if (params.nextStatus === "confirmed") {
+    await syncVenueGoogleEvent(request);
+  } else if (
+    params.nextStatus === "cancelled" ||
+    params.nextStatus === "declined" ||
+    params.nextStatus === "expired"
+  ) {
+    await deleteVenueGoogleEvent(request);
+  }
 
   return { ok: true, request };
 }

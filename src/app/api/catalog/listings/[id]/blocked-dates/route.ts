@@ -1,5 +1,9 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { rateLimit } from "@/server/http/rate-limit";
+import {
+  listGoogleBusyDatesForListing,
+  refreshListingGoogleBusyDay,
+} from "@/server/calendar/venue-google";
 import { listBlockedDatesForListing } from "@/server/repositories/venue-calendar";
 
 export const runtime = "nodejs";
@@ -21,8 +25,16 @@ export async function GET(
     return NextResponse.json({ dates: [] });
   }
 
-  const blocked = await listBlockedDatesForListing(listingId);
+  const date = request.nextUrl.searchParams.get("date")?.trim() ?? "";
+  if (date) {
+    await refreshListingGoogleBusyDay(listingId, date);
+  }
+
+  const [blocked, googleBusy] = await Promise.all([
+    listBlockedDatesForListing(listingId),
+    listGoogleBusyDatesForListing(listingId),
+  ]);
   return NextResponse.json({
-    dates: blocked.map((item) => item.date),
+    dates: [...new Set([...blocked.map((item) => item.date), ...googleBusy])],
   });
 }

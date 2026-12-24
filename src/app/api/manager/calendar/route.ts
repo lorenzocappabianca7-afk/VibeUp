@@ -3,7 +3,14 @@ import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { getSupabaseServer } from "@/lib/supabase/server";
 import { rateLimit } from "@/server/http/rate-limit";
 import { rejectLargeRequest } from "@/server/http/request-limits";
+import { getSupabaseAdmin } from "@/lib/supabase/admin";
 import { listOwnedLocationIds } from "@/server/repositories/bookings";
+import {
+  disconnectVenueGoogle,
+  getVenueGoogleStatus,
+  listGoogleBusyDatesForOwner,
+  syncVenueGoogleFreeBusy,
+} from "@/server/calendar/venue-google";
 import {
   blockListingDates,
   getOrCreateCalendarFeed,
@@ -42,7 +49,15 @@ async function requireUser() {
 async function primaryListingId(userId: string, requested?: string) {
   const owned = await listOwnedLocationIds(userId);
   if (requested && owned.includes(requested)) return requested;
-  return owned[0] ?? null;
+  const supabase = getSupabaseAdmin();
+  const { data } = await supabase
+    .from("listings")
+    .select("id")
+    .eq("owner_id", userId)
+    .eq("kind", "location")
+    .order("name")
+    .limit(1);
+  return (data?.[0]?.id as string | undefined) ?? owned[0] ?? null;
 }
 
 export async function GET(request: NextRequest) {
@@ -66,12 +81,16 @@ export async function GET(request: NextRequest) {
       listingId: null,
       blocked: [],
       feed: null,
+      google: { connected: false, needsReconnect: false, updatedAt: null },
+      googleBusy: [],
     });
   }
 
-  const [blocked, feed] = await Promise.all([
+  const [blocked, feed, google, googleBusy] = await Promise.all([
     listBlockedDatesForOwner(auth.user!.id),
     getOrCreateCalendarFeed(auth.user!.id, listingId),
+    getVenueGoogleStatus(listingId),
+    listGoogleBusyDatesForOwner(auth.user!.id),
   ]);
 
   return NextResponse.json({
@@ -81,6 +100,8 @@ export async function GET(request: NextRequest) {
     feed: feed
       ? { url: feed.url, copiedAt: feed.copiedAt, listingId: feed.listingId }
       : null,
+    google,
+    googleBusy,
   });
 }
 
@@ -155,6 +176,20 @@ export async function POST(request: NextRequest) {
       ok: true,
       feed: { url: feed.url, copiedAt: feed.copiedAt, listingId: feed.listingId },
     });
+  }
+
+  if (action === "disconnect-google") {
+    await disconnectVenueGoogle(listingId);
+    return NextResponse.json({
+      ok: true,
+      google: { connected: false, needsReconnect: false, updatedAt: null },
+    });
+  }
+
+  if (action === "sync-google") {
+    const google = await syncVenueGoogleFreeBusy(listingId);
+    const googleBusy = await listGoogleBusyDatesForOwner(auth.user!.id);
+    return NextResponse.json({ ok: true, google, googleBusy });
   }
 
   if (action === "rotate") {

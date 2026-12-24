@@ -21,6 +21,7 @@ export function ManagerRequestCard({
   busy,
   error,
   canRespond,
+  googleConnected,
   onExpand,
   onAccept,
   onDecline,
@@ -34,6 +35,7 @@ export function ManagerRequestCard({
   busy?: boolean;
   error?: string | null;
   canRespond: boolean;
+  googleConnected?: boolean;
   onExpand?: () => void;
   onAccept: () => void;
   onDecline: () => void;
@@ -122,7 +124,7 @@ export function ManagerRequestCard({
       ) : (
         <p className="flex items-center gap-1.5 text-[13px] text-platform-teal">
           <CalendarCheck className="h-[15px] w-[15px]" strokeWidth={2.2} aria-hidden />
-          Libero
+          {googleConnected ? "Libero anche su Google Calendar" : "Libero"}
         </p>
       )}
 

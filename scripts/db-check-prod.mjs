@@ -32,6 +32,8 @@ const SERVICE_PRIVS = {
   provider_calendar_reservations: ["SELECT", "INSERT", "UPDATE", "DELETE"],
   listing_blocked_dates: ["SELECT", "INSERT", "UPDATE", "DELETE"],
   listing_calendar_feeds: ["SELECT", "INSERT", "UPDATE", "DELETE"],
+  listing_google_busy_dates: ["SELECT", "INSERT", "UPDATE", "DELETE"],
+  listing_google_events: ["SELECT", "INSERT", "UPDATE", "DELETE"],
   consent_log: ["SELECT", "INSERT", "DELETE"],
   waitlist_anonymous_referrals: ["SELECT", "INSERT"],
   waitlist_contest_exclusions: ["SELECT", "INSERT"],
@@ -221,6 +223,15 @@ try {
     .map((grant) => grant.split("|")[0])
     .filter((table) => !PERSONAL_ANON_OK.has(table));
   const anonFunctions = prod.functions.filter((row) => row.anon_exec).map((row) => row.name);
+  const googlePublicGrants = [...prod.grants]
+    .filter((grant) => {
+      const [table, role] = grant.split("|");
+      return (
+        (table === "listing_google_busy_dates" || table === "listing_google_events") &&
+        (role === "anon" || role === "authenticated")
+      );
+    })
+    .sort();
 
   let missingTablesVsDev = [];
   let missingColsVsDev = [];
@@ -258,6 +269,7 @@ try {
   printList("Funzioni service_role senza EXECUTE", missingFunctions);
   printList("Accesso anon a tabelle con dati personali", [...new Set(anonPersonal)].sort());
   printList("Funzioni calendario eseguibili da anon", anonFunctions);
+  printList("Accesso pubblico alle tabelle Google Calendar", googlePublicGrants);
   if (devUrl) {
     printList("Tabelle mancanti rispetto alla prova", missingTablesVsDev);
     printList("Colonne mancanti rispetto alla prova", missingColsVsDev);
@@ -279,6 +291,7 @@ try {
     ...missingFunctions,
     ...anonPersonal,
     ...anonFunctions,
+    ...googlePublicGrants,
     ...missingTablesVsDev,
     ...missingColsVsDev,
     ...missingIdxVsDev,

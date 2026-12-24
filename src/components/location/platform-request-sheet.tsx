@@ -73,8 +73,9 @@ export function PlatformRequestSheet({
     if (!open || !locationId) return;
     let cancelled = false;
     async function loadBlocked() {
+      const dateQuery = date ? `?date=${encodeURIComponent(date)}` : "";
       const response = await fetch(
-        `/api/catalog/listings/${encodeURIComponent(locationId)}/blocked-dates`,
+        `/api/catalog/listings/${encodeURIComponent(locationId)}/blocked-dates${dateQuery}`,
       );
       if (!response.ok) return;
       const payload = (await response.json().catch(() => null)) as {
@@ -86,7 +87,7 @@ export function PlatformRequestSheet({
     return () => {
       cancelled = true;
     };
-  }, [locationId, open]);
+  }, [date, locationId, open]);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [passwordMode, setPasswordMode] = useState(false);
@@ -248,8 +249,19 @@ export function PlatformRequestSheet({
                     minDate={todayIso()}
                     disabledDates={blockedDates}
                     onSelectDate={(value) => {
-                      onDateChange(value);
-                      setCalendarOpen(false);
+                      void (async () => {
+                        const response = await fetch(
+                          `/api/catalog/listings/${encodeURIComponent(locationId)}/blocked-dates?date=${encodeURIComponent(value)}`,
+                        );
+                        const payload = (await response.json().catch(() => null)) as {
+                          dates?: string[];
+                        } | null;
+                        const dates = payload?.dates ?? blockedDates;
+                        setBlockedDates(dates);
+                        if (dates.includes(value)) return;
+                        onDateChange(value);
+                        setCalendarOpen(false);
+                      })();
                     }}
                   />
                 </div>
