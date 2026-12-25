@@ -125,6 +125,7 @@ export function PlatformLocationSheet({
   const [requestOpen, setRequestOpen] = useState(false);
   const [sending, setSending] = useState(false);
   const [requestError, setRequestError] = useState<string | null>(null);
+  const [sentLocationName, setSentLocationName] = useState<string | null>(null);
   const autoSendRef = useRef(false);
   const sendingRef = useRef(false);
 
@@ -291,8 +292,9 @@ export function PlatformLocationSheet({
     setSending(true);
     setRequestError(null);
 
+    const firstName = currentUser.name.trim().split(/\s+/)[0] || "ospite";
     const eventPayload: AvailabilityEventPayload = {
-      title: `Festa da ${location.name}`,
+      title: `18 di ${firstName}`,
       description: "Richiesta di disponibilità dalla scheda location.",
       date,
       time: startTime,
@@ -348,7 +350,8 @@ export function PlatformLocationSheet({
     }
     clearPendingAvailabilityDraft();
     setRequestOpen(false);
-    pushHomeHref(router, withAdminApp("/?tab=events"));
+    setSentLocationName(location.name);
+    window.dispatchEvent(new Event("vibeup-chat-refresh"));
   }
 
   useEffect(() => {
@@ -540,6 +543,38 @@ export function PlatformLocationSheet({
           </button>
         </div>
       </div>
+
+      {sentLocationName ? (
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 px-4 pb-8 pt-16 sm:items-center">
+          <div className="w-full max-w-md rounded-[24px] border border-platform-border bg-platform-surface p-5 text-platform-text">
+            <p className="font-[family-name:var(--font-brand)] text-[20px] font-extrabold">
+              {t("Richiesta inviata")}
+            </p>
+            <p className="mt-3 text-[15px] leading-6 text-platform-text-secondary">
+              {t("Richiesta inviata a {name}. Il locale ti risponde entro 24 ore. Ti avvisiamo appena risponde.").replaceAll(
+                "{name}",
+                sentLocationName,
+              )}
+            </p>
+            <div className="mt-5 flex flex-col gap-2.5">
+              <button
+                type="button"
+                onClick={() => pushHomeHref(router, withAdminApp("/?tab=events"))}
+                className="h-12 rounded-full bg-platform-pink font-[family-name:var(--font-brand)] text-[15px] font-extrabold text-ink-inverse"
+              >
+                {t("Vai alla mia festa")}
+              </button>
+              <button
+                type="button"
+                onClick={() => pushHomeHref(router, withAdminApp("/?tab=home"))}
+                className="h-12 rounded-full border border-platform-border font-[family-name:var(--font-brand)] text-[15px] font-extrabold"
+              >
+                {t("Torna alla Home")}
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
 
       <PlatformRequestSheet
         open={requestOpen}

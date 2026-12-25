@@ -11,6 +11,7 @@ import {
   type ChatMessage,
   type ChatPartyStatus,
 } from "@/context/chat-context";
+import { useAvailabilityRequests } from "@/context/availability-request-context";
 import { useTabNavigation } from "@/context/tab-navigation-context";
 import { parseIsoDate } from "@/lib/calendar-date";
 import { cn } from "@/lib/utils";
@@ -36,7 +37,9 @@ function initialsFromName(name: string) {
 
 function partyStatusLabel(status?: ChatPartyStatus) {
   if (status === "confirmed") return "Confermata";
-  if (status === "proposal") return "Nuova proposta";
+  if (status === "accepted") return "Accettata";
+  if (status === "proposal") return "Proposta";
+  if (status === "declined") return "Rifiutata";
   return "In attesa";
 }
 
@@ -275,6 +278,16 @@ export function PlatformMessagesScreen({
                         {formatInboxTime(conversation.updatedAt)}
                       </span>
                     </span>
+                    <span className="mt-0.5 block truncate text-[12.5px] text-platform-text-secondary">
+                      {[
+                        formatPartyDay(conversation.partyDate),
+                        conversation.partyStatus
+                          ? partyStatusLabel(conversation.partyStatus)
+                          : "",
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </span>
                     <span className="mt-0.5 flex items-center justify-between gap-2">
                       <span
                         className={cn(
@@ -323,6 +336,44 @@ export function PlatformMessagesScreen({
           </button>
         </div>
       )}
+    </div>
+  );
+}
+
+function ChatRequestActions({
+  conversation,
+}: {
+  conversation: ChatConversation;
+}) {
+  const { requests, resumeAvailabilityConfirm } = useAvailabilityRequests();
+  if (conversation.viewerRole === "provider") return null;
+  const request =
+    requests.find((item) => item.id === conversation.requestId) ??
+    requests.find(
+      (item) =>
+        item.locationId === conversation.locationId &&
+        (item.status === "pending_user_confirm" ||
+          item.status === "pending_user_review_proposal" ||
+          item.status === "pending_deposit_payment"),
+    );
+  if (!request) return null;
+  if (
+    request.status !== "pending_user_confirm" &&
+    request.status !== "pending_user_review_proposal" &&
+    request.status !== "pending_deposit_payment"
+  ) {
+    return null;
+  }
+  const proposal = request.status === "pending_user_review_proposal";
+  return (
+    <div className="mx-4 mt-2">
+      <button
+        type="button"
+        onClick={() => resumeAvailabilityConfirm(request.id)}
+        className="h-11 w-full rounded-full bg-platform-pink font-[family-name:var(--font-brand)] text-[14px] font-extrabold text-ink-inverse"
+      >
+        {proposal ? "Accetta la proposta" : "Conferma"}
+      </button>
     </div>
   );
 }
@@ -486,6 +537,8 @@ function PlatformChatThread({
           </span>
         </button>
       ) : null}
+
+      <ChatRequestActions conversation={conversation} />
 
       <div
         ref={listRef}

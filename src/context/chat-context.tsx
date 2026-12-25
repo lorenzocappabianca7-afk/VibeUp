@@ -33,7 +33,12 @@ export interface ChatMessage {
   status?: ChatDeliveryStatus;
 }
 
-export type ChatPartyStatus = "pending" | "confirmed" | "proposal";
+export type ChatPartyStatus =
+  | "pending"
+  | "accepted"
+  | "proposal"
+  | "confirmed"
+  | "declined";
 
 export interface ChatConversation {
   id: string;
@@ -50,6 +55,8 @@ export interface ChatConversation {
   partyTitle?: string;
   partyDate?: string;
   partyStatus?: ChatPartyStatus;
+  requestId?: string;
+  requestStatus?: string;
   guestCount?: number;
   startTime?: string;
   endTime?: string;
@@ -520,6 +527,8 @@ export function ChatProvider({ children }: { children: ReactNode }) {
         partyTitle: item.partyTitle,
         partyDate: item.partyDate,
         partyStatus: item.partyStatus,
+        requestId: item.requestId,
+        requestStatus: item.requestStatus,
         guestCount: item.guestCount,
         startTime: item.startTime,
         endTime: item.endTime,
@@ -551,10 +560,15 @@ export function ChatProvider({ children }: { children: ReactNode }) {
     const timer = window.setInterval(() => {
       void refreshInbox();
     }, 4000);
+    const onRefresh = () => {
+      void refreshInbox();
+    };
+    window.addEventListener("vibeup-chat-refresh", onRefresh);
 
     return () => {
       cancelled = true;
       window.clearInterval(timer);
+      window.removeEventListener("vibeup-chat-refresh", onRefresh);
     };
   }, [chatAsRole, cloudChatEnabled, isDemoMode, userId]);
 

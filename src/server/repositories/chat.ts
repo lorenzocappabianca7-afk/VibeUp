@@ -12,7 +12,12 @@ export type ChatParticipantRole =
   | "other_provider"
   | "system";
 
-export type ChatPartyStatus = "pending" | "confirmed" | "proposal";
+export type ChatPartyStatus =
+  | "pending"
+  | "accepted"
+  | "proposal"
+  | "confirmed"
+  | "declined";
 
 export interface ChatInboxItem {
   id: string;
@@ -28,6 +33,8 @@ export interface ChatInboxItem {
   partyTitle?: string;
   partyDate?: string;
   partyStatus?: ChatPartyStatus;
+  requestId?: string;
+  requestStatus?: string;
   guestCount?: number;
   startTime?: string;
   endTime?: string;
@@ -111,12 +118,12 @@ function roleForCategory(category?: string): ChatParticipantRole {
 
 function partyStatusFromRequest(status: string): ChatPartyStatus {
   if (status === "pending_user_review_proposal") return "proposal";
-  if (
-    status === "pending_user_confirm" ||
-    status === "pending_deposit_payment" ||
-    status === "confirmed"
-  ) {
-    return "confirmed";
+  if (status === "pending_user_confirm" || status === "pending_deposit_payment") {
+    return "accepted";
+  }
+  if (status === "confirmed") return "confirmed";
+  if (status === "declined" || status === "cancelled" || status === "expired") {
+    return "declined";
   }
   return "pending";
 }
@@ -440,13 +447,18 @@ async function latestRequestForConversation(params: {
 
   const { data } = await query;
   const rows = (data as RequestMeta[] | null) ?? [];
-  if (params.serviceId) {
-    const match = rows.find(
-      (row) => row.event_payload?.pendingService?.id === params.serviceId,
-    );
-    if (match) return match;
-  }
-  return rows[0] ?? null;
+  const scoped = params.serviceId
+    ? rows.filter(
+        (row) => row.event_payload?.pendingService?.id === params.serviceId,
+      )
+    : rows;
+  const open = scoped.find(
+    (row) =>
+      row.status !== "cancelled" &&
+      row.status !== "declined" &&
+      row.status !== "expired",
+  );
+  return open ?? scoped[0] ?? null;
 }
 
 async function unreadCountFor(
@@ -549,6 +561,8 @@ async function enrichInboxItem(params: {
     partyTitle: payload?.title || undefined,
     partyDate: payload?.date || undefined,
     partyStatus: request ? partyStatusFromRequest(request.status) : undefined,
+    requestId: request?.id,
+    requestStatus: request?.status,
     guestCount:
       typeof payload?.guestCount === "number" ? payload.guestCount : undefined,
     startTime: payload?.time || undefined,

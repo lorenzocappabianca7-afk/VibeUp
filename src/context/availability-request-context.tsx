@@ -1,7 +1,7 @@
 "use client";
 
 import { useAppState } from "@/context/app-state-context";
-import { canAccessAdminUi, readSelectedVenueId } from "@/lib/admin-access";
+import { readSelectedVenueId } from "@/lib/admin-access";
 import { listingsForBusiness } from "@/lib/manager-listings";
 import { isDemoAvailabilityRequestId, isDemoMode } from "@/lib/demo/mode";
 import { DEMO_LOCAL_RESET_EVENT } from "@/lib/demo/testers";
@@ -239,7 +239,6 @@ export function AvailabilityRequestProvider({
     currentUser,
     isBusinessUser,
     isGuest,
-    isListedAdmin,
     managedListings,
   } = useAppState();
   const { seenNotificationIds, syncUnreadNotifications } = useInboxBadge();
@@ -252,7 +251,6 @@ export function AvailabilityRequestProvider({
   const currentUserIdRef = useRef(currentUser.id);
   const confirmLockRef = useRef<Set<string>>(new Set());
   const requestsRef = useRef<AvailabilityRequest[]>([]);
-  const adminCancelledRequestIdsRef = useRef<Set<string>>(new Set());
 
   const cloudSyncEnabled = currentUser.authProvider === "supabase";
 
@@ -1243,33 +1241,6 @@ export function AvailabilityRequestProvider({
     },
     [cloudSyncEnabled],
   );
-
-  useEffect(() => {
-    if (!hydrated || isGuest || isBusinessUser) return;
-    if (!canAccessAdminUi(currentUser.email, currentUser.role, isListedAdmin)) return;
-
-    const open = requests.filter(
-      (item) =>
-        item.requesterUserId === currentUser.id &&
-        !TERMINAL_STATUSES.has(item.status),
-    );
-
-    for (const item of open) {
-      if (adminCancelledRequestIdsRef.current.has(item.id)) continue;
-      adminCancelledRequestIdsRef.current.add(item.id);
-      void cancelAvailabilityRequest(item.id);
-    }
-  }, [
-    cancelAvailabilityRequest,
-    currentUser.email,
-    currentUser.id,
-    currentUser.role,
-    hydrated,
-    isBusinessUser,
-    isGuest,
-    isListedAdmin,
-    requests,
-  ]);
 
   const snoozeAvailabilityConfirm = useCallback((requestId: string) => {
     setSnoozedConfirmIds((prev) =>

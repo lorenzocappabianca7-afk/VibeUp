@@ -410,6 +410,16 @@ export const EXTRA_EN: Record<string, string> = {
   "Non paghi niente adesso. Il locale conferma la data, di solito entro 24 ore, e ti avvisiamo.":
     "You pay nothing now. The venue confirms the date, usually within 24 hours, and we notify you.",
   "Invia richiesta": "Send request",
+  "Richiesta inviata": "Request sent",
+  "Richiesta inviata a {name}. Il locale ti risponde entro 24 ore. Ti avvisiamo appena risponde.":
+    "Request sent to {name}. The venue replies within 24 hours. We will notify you as soon as they reply.",
+  "Vai alla mia festa": "Go to my party",
+  Accettata: "Accepted",
+  Proposta: "Proposal",
+  Confermata: "Confirmed",
+  Rifiutata: "Rejected",
+  Conferma: "Confirm",
+  "Accetta la proposta": "Accept the proposal",
   "Invio…": "Sending…",
   "PER LA TUA FESTA": "FOR YOUR PARTY",
   "Leggi tutto": "Read more",

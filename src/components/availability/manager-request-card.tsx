@@ -49,6 +49,8 @@ export function ManagerRequestCard({
   onWrite: () => void;
 }) {
   const payload = request.eventPayload;
+  const firstName = request.requesterName.trim().split(/\s+/)[0];
+  const requestTitle = firstName ? `18 di ${firstName}` : payload.title;
   const serviceLines = requestServiceLines(payload.services);
   const occupied = requestDateOccupied(
     request,
@@ -79,7 +81,7 @@ export function ManagerRequestCard({
       >
         <span className="min-w-0 flex-1">
           <span className="block font-[family-name:var(--font-brand)] text-[15px] font-extrabold text-platform-text">
-            {payload.title}
+            {requestTitle}
             {payload.trial ? " · Prova" : ""}
           </span>
           <span className="mt-0.5 block text-[12.5px] text-platform-text-secondary">
@@ -100,7 +102,7 @@ export function ManagerRequestCard({
       <div className="flex items-start justify-between gap-2.5">
         <div>
           <p className="font-[family-name:var(--font-brand)] text-[17px] font-extrabold text-platform-text">
-            {payload.title}
+            {requestTitle}
             {payload.trial ? " · Prova" : ""}
           </p>
           <p className="text-[13px] text-platform-text-secondary">
