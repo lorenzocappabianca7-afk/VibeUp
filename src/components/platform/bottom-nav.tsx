@@ -85,7 +85,6 @@ export function PlatformBottomNav({
   const { t } = useLocale();
   const { businessProfile } = useAppState();
   const {
-    hasUnreadMessages,
     unreadMessages,
     hasUnreadNotifications,
     hasUnreadProfileComms,
@@ -128,10 +127,9 @@ export function PlatformBottomNav({
                   ? Search
                   : (TAB_ICONS[tab.id] ?? User);
             const showCount =
-              (tab.id === "messages" && unreadMessages > 0) ||
-              (variant === "business" &&
-                tab.id === "notifications" &&
-                managerBadgeCount > 0);
+              variant === "business" &&
+              tab.id === "notifications" &&
+              managerBadgeCount > 0;
             const countValue =
               tab.id === "messages" ? unreadMessages : managerBadgeCount;
             const showBadge =
@@ -186,14 +184,15 @@ export function PlatformBottomNav({
                       />
                     ) : null}
                   </span>
-                  <span className="max-w-full truncate px-0.5 leading-none">
+                  <span
+                    className={
+                      variant === "business"
+                        ? "whitespace-nowrap px-0.5 text-[12.5px] leading-none"
+                        : "whitespace-nowrap px-0.5 text-[10.5px] leading-none"
+                    }
+                  >
                     {t(tab.label)}
                   </span>
-                  {variant === "business" && showCount ? (
-                    <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-platform-pink px-1 text-[11.5px] font-bold text-platform-bg">
-                      {countValue}
-                    </span>
-                  ) : null}
                 </button>
               </li>
             );

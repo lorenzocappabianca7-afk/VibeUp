@@ -11,7 +11,6 @@ import { PlatformChip } from "@/components/platform/chip";
 import { useAccountGate } from "@/context/account-gate-context";
 import { useAppState } from "@/context/app-state-context";
 import { useDemoLanguage } from "@/context/demo-language-context";
-import { useInboxBadge } from "@/context/inbox-badge-context";
 import { usePartyCriteria } from "@/context/party-criteria-context";
 import { useTabNavigation } from "@/context/tab-navigation-context";
 import { formatBudgetBandsLabel } from "@/lib/demo/budget-label";
@@ -44,7 +43,6 @@ import {
 } from "@/types/party-criteria";
 import {
   ArrowRight,
-  Bell,
   Cake,
   Calendar,
   Camera,
@@ -253,8 +251,7 @@ export function ScopriScreen() {
   const { lang, t } = useDemoLanguage();
   const { criteria, hasAppliedCriteria, servicesStepRequest, clearCriteria } =
     usePartyCriteria();
-  const { setTab, activeTab } = useTabNavigation();
-  const { hasUnreadNotifications, hasUnreadProfileComms } = useInboxBadge();
+  const { activeTab } = useTabNavigation();
   const { requireAccount } = useAccountGate();
   const {
     currentUser,
@@ -597,24 +594,7 @@ export function ScopriScreen() {
             events
           </span>
         </h1>
-        <button
-          type="button"
-          onClick={() => setTab("notifications")}
-          className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-platform-border bg-platform-surface-2 text-platform-text"
-          aria-label={
-            hasUnreadNotifications || hasUnreadProfileComms
-              ? t("Notifiche, nuove notifiche")
-              : t("Notifiche")
-          }
-        >
-          <Bell className="h-5 w-5" strokeWidth={1.8} aria-hidden />
-          {hasUnreadNotifications || hasUnreadProfileComms ? (
-            <span
-              className="absolute right-[11px] top-[10px] h-2 w-2 rounded-full border-2 border-platform-surface-2 bg-platform-pink"
-              aria-hidden
-            />
-          ) : null}
-        </button>
+        <span className="h-11 w-11 shrink-0" aria-hidden />
       </div>
 
       <div className="flex flex-col gap-1">

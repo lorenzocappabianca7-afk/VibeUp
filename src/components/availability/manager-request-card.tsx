@@ -1,5 +1,6 @@
 "use client";
 
+import { PartyContactsCard } from "@/components/party/party-contacts-card";
 import { PlatformButton } from "@/components/platform/button";
 import { PlatformChip } from "@/components/platform/chip";
 import {
@@ -219,7 +220,7 @@ export function ManagerRequestCard({
                 variant="secondary"
                 disabled={busy}
                 onClick={() => setProposing(true)}
-                className="h-[42px] px-2 text-[13px]"
+                className="h-[42px] whitespace-nowrap px-3 text-[13px]"
               >
                 Proponi
               </PlatformButton>
@@ -228,7 +229,7 @@ export function ManagerRequestCard({
               variant="secondary"
               disabled={busy}
               onClick={onWrite}
-              className="h-[42px] px-2 text-[13px]"
+              className="h-[42px] whitespace-nowrap px-3 text-[13px]"
             >
               Scrivi
             </PlatformButton>
@@ -237,7 +238,7 @@ export function ManagerRequestCard({
                 variant="secondary"
                 disabled={busy}
                 onClick={onDecline}
-                className="h-[42px] px-2 text-[13px] text-platform-text-secondary"
+                className="h-[42px] whitespace-nowrap px-3 text-[13px] text-platform-text-secondary"
               >
                 Rifiuta
               </PlatformButton>
@@ -245,6 +246,9 @@ export function ManagerRequestCard({
           </div>
         </>
       )}
+      {request.status === "confirmed" ? (
+        <PartyContactsCard requestId={request.id} role="manager" />
+      ) : null}
       {error ? <p className="text-[13px] font-semibold text-platform-pink">{error}</p> : null}
     </article>
   );

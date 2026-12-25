@@ -240,7 +240,7 @@ export function PlatformProfileScreen({
 
   return (
     <div className="min-w-0 space-y-[18px] pb-4">
-      <PlatformPageHeader title="Profilo" />
+      <PlatformPageHeader title="Profilo" className="pr-12" />
 
       {ownedVenue ? (
         <div className="flex flex-col gap-2 rounded-[20px] border border-platform-teal-border bg-platform-teal-muted p-3.5 text-platform-text">

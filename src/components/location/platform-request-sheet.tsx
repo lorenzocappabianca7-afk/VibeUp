@@ -35,6 +35,8 @@ interface PlatformRequestSheetProps {
   onDateChange: (value: string) => void;
   onSend: () => void;
   onPersistDraft: (autoSend: boolean) => void;
+  contactShareConsent: boolean;
+  onContactShareConsentChange: (value: boolean) => void;
 }
 
 function formatRequestDate(locale: "it" | "en", value: string) {
@@ -67,6 +69,8 @@ export function PlatformRequestSheet({
   onDateChange,
   onSend,
   onPersistDraft,
+  contactShareConsent,
+  onContactShareConsentChange,
 }: PlatformRequestSheetProps) {
   const { lang, t } = useDemoLanguage();
   const { isGuest, isStorageHydrated } = useAppState();
@@ -161,6 +165,9 @@ export function PlatformRequestSheet({
   function handleSendClick() {
     if (!date) {
       setCalendarOpen(true);
+      return;
+    }
+    if (!contactShareConsent) {
       return;
     }
     if (loggedIn) {
@@ -352,6 +359,20 @@ export function PlatformRequestSheet({
             </div>
           )}
 
+          <label className="mt-4 flex items-start gap-2.5 text-[13px] leading-[1.45] text-platform-text">
+            <input
+              type="checkbox"
+              checked={contactShareConsent}
+              onChange={(event) => onContactShareConsentChange(event.target.checked)}
+              className="mt-1 h-4 w-4 shrink-0"
+            />
+            <span>
+              {t(
+                "Se la festa viene confermata, accetto che VibeUp condivida i miei contatti con il locale",
+              )}
+            </span>
+          </label>
+
           <div className="mt-4 flex items-start gap-2.5 text-[13px] leading-[1.45] text-platform-text-secondary">
             <Info className="mt-0.5 h-[17px] w-[17px] shrink-0 text-platform-teal" aria-hidden />
             <p>
@@ -374,7 +395,7 @@ export function PlatformRequestSheet({
           <button
             type="button"
             onClick={handleSendClick}
-            disabled={sending || authBusy}
+            disabled={sending || authBusy || (loggedIn && !contactShareConsent)}
             className="flex h-[54px] w-full items-center justify-center rounded-full bg-platform-pink font-[family-name:var(--font-brand)] text-[16px] font-extrabold text-ink-inverse disabled:opacity-60"
           >
             {sending || authBusy ? t("Invio…") : t("Invia richiesta")}

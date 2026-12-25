@@ -7,6 +7,7 @@ export interface PendingAvailabilityDraft {
   endTime: string;
   guestCount: number;
   autoSend: boolean;
+  contactShareConsent: boolean;
   savedAt: number;
 }
 
@@ -45,6 +46,7 @@ export function readPendingAvailabilityDraft(): PendingAvailabilityDraft | null 
       guestCount:
         Number.isFinite(guestCount) && guestCount >= 1 ? guestCount : 10,
       autoSend: parsed.autoSend === true,
+      contactShareConsent: parsed.contactShareConsent === true,
       savedAt,
     };
   } catch {
@@ -76,6 +78,7 @@ export function writePendingAvailabilityDraft(
         ? Math.min(Math.round(guestCount), 500)
         : 10,
     autoSend: draft.autoSend === true,
+    contactShareConsent: draft.contactShareConsent === true,
     savedAt: Date.now(),
   };
   window.localStorage.setItem(PENDING_AVAILABILITY_KEY, JSON.stringify(payload));

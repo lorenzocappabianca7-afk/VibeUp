@@ -47,3 +47,14 @@ export function isShowcaseListing(listingId: string, name: string) {
     (venue) => venue.listingId === listingId && venue.listingName === name,
   );
 }
+
+export function isShowcaseListingId(listingId: string) {
+  return SHOWCASE_VENUES.some((venue) => venue.listingId === listingId);
+}
+
+/** Fake venue contacts for demo showcases. Never use real third-party numbers. */
+export const SHOWCASE_DEMO_CONTACTS = {
+  phone: "000 000 0000",
+  email: "demo@villa-aurora.example",
+  address: "Via Demo 1, Torino",
+} as const;

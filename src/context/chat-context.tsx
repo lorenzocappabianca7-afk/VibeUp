@@ -75,7 +75,10 @@ interface ChatContextValue {
   openConversationId: string | null;
   openConversation: (id: string) => void;
   closeConversation: () => void;
-  sendMessage: (conversationId: string, body: string) => void;
+  sendMessage: (
+    conversationId: string,
+    body: string,
+  ) => Promise<{ ok: true } | { ok: false; error: string }>;
   markAllConversationsRead: () => void;
   /** Open or create an in-app vendor thread (Supabase). */
   startVendorConversation: (input: {
@@ -431,6 +434,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
   const replyTimers = useRef<number[]>([]);
   const skipFirstPersistRef = useRef(true);
   const chatUserIdRef = useRef(userId);
+  const chatAsRoleRef = useRef(chatAsRole);
   const conversationsRef = useRef(conversations);
   const messagesByIdRef = useRef(messagesById);
 
@@ -476,6 +480,14 @@ export function ChatProvider({ children }: { children: ReactNode }) {
     setConversations(cleaned.conversations);
     setMessagesById(cleaned.messagesById);
   }, [isDemoMode, userId]);
+
+  useEffect(() => {
+    if (chatAsRoleRef.current === chatAsRole) return;
+    chatAsRoleRef.current = chatAsRole;
+    setOpenConversationId(null);
+    setConversations([]);
+    setMessagesById({});
+  }, [chatAsRole]);
 
   useEffect(() => {
     if (isDemoMode) return;
@@ -605,10 +617,22 @@ export function ChatProvider({ children }: { children: ReactNode }) {
         messages?: ChatMessage[];
       } | null;
       if (cancelled || !payload?.messages) return;
-      setMessagesById((prev) => ({
-        ...prev,
-        [openConversationId!]: payload.messages ?? [],
-      }));
+      setMessagesById((prev) => {
+        const remote = payload.messages ?? [];
+        const local = prev[openConversationId!] ?? [];
+        const pending = local.filter(
+          (item) =>
+            item.id.startsWith("out-") &&
+            !remote.some(
+              (remoteItem) =>
+                remoteItem.sender === "me" && remoteItem.body === item.body,
+            ),
+        );
+        return {
+          ...prev,
+          [openConversationId!]: [...remote, ...pending],
+        };
+      });
     }
 
     void refreshThread();
@@ -757,9 +781,9 @@ export function ChatProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const sendMessage = useCallback(
-    (conversationId: string, rawBody: string) => {
+    async (conversationId: string, rawBody: string) => {
       const body = rawBody.trim();
-      if (!body) return;
+      if (!body) return { ok: false as const, error: "Scrivi un messaggio." };
 
       const createdAt = new Date().toISOString();
       const messageId = uid("out");
@@ -805,29 +829,53 @@ export function ChatProvider({ children }: { children: ReactNode }) {
         cloudChatEnabled && !conversationId.startsWith("msg-");
 
       if (isCloudThread) {
-        void fetch("/api/chat/messages", {
-          method: "POST",
-          credentials: "same-origin",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ conversationId, body, asRole: chatAsRole }),
-        })
-          .then(async (response) => {
-            const payload = (await response.json().catch(() => null)) as {
-              message?: ChatMessage;
-              error?: string;
-            } | null;
-            if (!response.ok || !payload?.message) return;
-            setMessagesById((prev) => {
-              const list = prev[conversationId] ?? [];
-              return {
-                ...prev,
-                [conversationId]: list.map((item) =>
-                  item.id === messageId ? { ...payload.message!, status: "delivered" } : item,
-                ),
-              };
-            });
+        try {
+          const response = await fetch("/api/chat/messages", {
+            method: "POST",
+            credentials: "same-origin",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ conversationId, body, asRole: chatAsRole }),
           });
-        return;
+          const payload = (await response.json().catch(() => null)) as {
+            message?: ChatMessage;
+            error?: string;
+          } | null;
+          if (!response.ok || !payload?.message) {
+            setMessagesById((prev) => ({
+              ...prev,
+              [conversationId]: (prev[conversationId] ?? []).filter(
+                (item) => item.id !== messageId,
+              ),
+            }));
+            return {
+              ok: false as const,
+              error: payload?.error ?? "Invio messaggio fallito. Riprova.",
+            };
+          }
+          setMessagesById((prev) => {
+            const list = prev[conversationId] ?? [];
+            return {
+              ...prev,
+              [conversationId]: list.map((item) =>
+                item.id === messageId
+                  ? { ...payload.message!, status: "delivered" }
+                  : item,
+              ),
+            };
+          });
+          return { ok: true as const };
+        } catch {
+          setMessagesById((prev) => ({
+            ...prev,
+            [conversationId]: (prev[conversationId] ?? []).filter(
+              (item) => item.id !== messageId,
+            ),
+          }));
+          return {
+            ok: false as const,
+            error: "Invio messaggio fallito. Controlla la connessione e riprova.",
+          };
+        }
       }
 
       const deliveredTimer = window.setTimeout(() => {
@@ -857,6 +905,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
         receiveIncoming(conversationId, reply);
       }, delay);
       trackTimer(timer);
+      return { ok: true as const };
     },
     [chatAsRole, cloudChatEnabled, receiveIncoming, releaseTimer, trackTimer],
   );

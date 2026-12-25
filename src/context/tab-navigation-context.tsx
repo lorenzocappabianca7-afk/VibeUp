@@ -104,11 +104,11 @@ function resolveTabFromLocation(
         }
         return "home";
       }
+      if (tab === "messages") return "events";
       if (
         tab === "explore" ||
         tab === "home" ||
         tab === "events" ||
-        tab === "messages" ||
         tab === "profile" ||
         tab === "notifications"
       ) {
@@ -220,10 +220,6 @@ export function TabNavigationProvider({ children }: { children: ReactNode }) {
   }
 
   const allowed = getAllowedTabs(isBusinessUser, isDemoMode);
-  // Chat is allowed for consumer deep-links even if not in the demo bottom bar.
-  if (!isBusinessUser) {
-    allowed.add("messages");
-  }
   const fallback: TabId = isBusinessUser ? "notifications" : "home";
   const candidate = optimisticTab ?? urlTab;
   const resolvedTab = allowed.has(candidate) ? candidate : fallback;

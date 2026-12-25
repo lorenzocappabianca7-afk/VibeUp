@@ -460,6 +460,11 @@ async function insertConversationEvent(params: {
   event: ChatRequestEvent;
   markRead?: boolean;
 }) {
+  const existing = await conversationEventKinds(
+    params.conversationId,
+    params.event.requestId,
+  );
+  if (existing.has(params.event.kind)) return;
   const supabase = getSupabaseAdmin();
   const now = new Date().toISOString();
   const { error } = await supabase.from("chat_messages").insert({

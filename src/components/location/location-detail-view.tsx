@@ -730,6 +730,7 @@ export function LocationDetailView({
           locationId: location.id,
           locationName: location.name,
           eventPayload,
+          contactShareConsent: true,
         }).then((result) => {
           if (!result.ok) {
             setRequestError(result.error);

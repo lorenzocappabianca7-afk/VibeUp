@@ -233,6 +233,7 @@ export function ServiceProfileView({
   }, [getEvent, initialContext?.eventId, isStorageHydrated]);
   const [generatedQuote, setGeneratedQuote] = useState<number | null>(null);
   const [serviceAdded, setServiceAdded] = useState(false);
+  const [contactShareConsent, setContactShareConsent] = useState(false);
   const resetGeneratedQuote = useCallback(() => {
     setGeneratedQuote(null);
     setServiceAdded(false);
@@ -366,10 +367,18 @@ export function ServiceProfileView({
       const eventPayload = buildServiceRequestPayload(pendingService);
       if (!eventPayload || !service) return;
 
+      if (!contactShareConsent) {
+        setRequestError(
+          "Per inviare la richiesta devi accettare la condivisione dei contatti se la festa viene confermata.",
+        );
+        return;
+      }
+
       void sendAvailabilityRequest({
         locationId: service.id,
         locationName: service.name,
         eventPayload,
+        contactShareConsent: true,
       }).then((result) => {
         if (!result.ok) {
           setRequestError(result.error);
@@ -626,9 +635,21 @@ export function ServiceProfileView({
                 </label>
               </div>
 
+              <label className="mt-4 flex items-start gap-2.5 text-[13px] leading-[1.45] text-primary-black">
+                <input
+                  type="checkbox"
+                  checked={contactShareConsent}
+                  onChange={(event) => setContactShareConsent(event.target.checked)}
+                  className="mt-1 h-4 w-4 shrink-0"
+                />
+                <span>
+                  Se la festa viene confermata, accetto che VibeUp condivida i miei
+                  contatti con il locale
+                </span>
+              </label>
               <button
                 type="button"
-                disabled={!selectedEventId || serviceAdded}
+                disabled={!selectedEventId || serviceAdded || !contactShareConsent}
                 onClick={addDecorationShopToEvent}
                 className={cn(
                   "mt-4 flex w-full items-center justify-center gap-2 rounded-2xl px-4 py-3 text-sm font-black text-white transition-colors disabled:pointer-events-none",
@@ -819,9 +840,21 @@ export function ServiceProfileView({
 
             {generatedQuote && selectedEventId && (
               <>
+                <label className="mt-3 flex items-start gap-2.5 text-[13px] leading-[1.45] text-primary-black">
+                  <input
+                    type="checkbox"
+                    checked={contactShareConsent}
+                    onChange={(event) => setContactShareConsent(event.target.checked)}
+                    className="mt-1 h-4 w-4 shrink-0"
+                  />
+                  <span>
+                    Se la festa viene confermata, accetto che VibeUp condivida i miei
+                    contatti con il locale
+                  </span>
+                </label>
                 <button
                   type="button"
-                  disabled={!selectedEventId || serviceAdded}
+                  disabled={!selectedEventId || serviceAdded || !contactShareConsent}
                   onClick={addGeneratedServiceToEvent}
                   className={cn(
                     "mt-3 flex w-full items-center justify-center gap-2 rounded-2xl px-4 py-3 text-sm font-black transition-colors disabled:pointer-events-none",

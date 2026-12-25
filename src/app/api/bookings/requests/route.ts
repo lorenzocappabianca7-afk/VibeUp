@@ -92,6 +92,7 @@ export async function POST(request: NextRequest) {
   const locationName =
     typeof payload.locationName === "string" ? payload.locationName.trim() : "";
   const eventPayload = payload.eventPayload as AvailabilityEventPayload | undefined;
+  const contactShareConsent = payload.contactShareConsent === true;
 
   if (!locationId || !locationName || !eventPayload || typeof eventPayload !== "object") {
     return NextResponse.json(
@@ -100,7 +101,24 @@ export async function POST(request: NextRequest) {
     );
   }
 
+  if (!contactShareConsent) {
+    return NextResponse.json(
+      {
+        error:
+          "Per inviare la richiesta devi accettare la condivisione dei contatti se la festa viene confermata.",
+      },
+      { status: 400 },
+    );
+  }
+
+  const supabase = await getSupabaseServer();
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("display_name")
+    .eq("id", auth.user!.id)
+    .maybeSingle();
   const displayName =
+    (typeof profile?.display_name === "string" && profile.display_name.trim()) ||
     (typeof auth.user!.user_metadata?.display_name === "string" &&
       auth.user!.user_metadata.display_name) ||
     auth.user!.email ||
@@ -112,7 +130,7 @@ export async function POST(request: NextRequest) {
     requesterEmail: auth.user!.email ?? undefined,
     locationId,
     locationName,
-    eventPayload,
+    eventPayload: { ...eventPayload, contactShareConsent: true },
   });
 
   if (!result.ok) {

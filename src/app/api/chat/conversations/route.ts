@@ -102,7 +102,11 @@ export async function POST(request: NextRequest) {
         .select("id, requester_id, requester_name, location_id, location_name, event_payload")
         .eq("id", requestId)
         .maybeSingle();
-      if (!requestRow || !owned.includes(String(requestRow.location_id))) {
+      const isRequester = String(requestRow?.requester_id ?? "") === auth.user!.id;
+      const isOwner = Boolean(
+        requestRow && owned.includes(String(requestRow.location_id)),
+      );
+      if (!requestRow || (!isRequester && !isOwner)) {
         return NextResponse.json(
           { error: "Richiesta non trovata." },
           { status: 404 },

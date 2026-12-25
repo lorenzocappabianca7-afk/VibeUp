@@ -132,7 +132,6 @@ export function PlatformMessagesScreen({
   } = useChat();
   const { setTab } = useTabNavigation();
   const [filter, setFilter] = useState<"all" | "unread" | "archived">("all");
-  const [supportOpen, setSupportOpen] = useState(false);
   const archived = useMemo(
     () => new Set(archivedConversationIds),
     [archivedConversationIds],
@@ -140,7 +139,6 @@ export function PlatformMessagesScreen({
 
   useEffect(() => {
     if (!isActive && openConversationId) closeConversation();
-    if (!isActive) setSupportOpen(false);
   }, [isActive, openConversationId, closeConversation]);
 
   const unreadTotal = conversations.reduce(
@@ -182,31 +180,6 @@ export function PlatformMessagesScreen({
         onArchive={() => archiveConversation(active.id)}
         onUnarchive={() => unarchiveConversation(active.id)}
       />
-    );
-  }
-
-  if (supportOpen) {
-    return (
-      <div className="min-w-0 space-y-4">
-        <button
-          type="button"
-          onClick={() => setSupportOpen(false)}
-          className="inline-flex min-h-11 items-center gap-2 rounded-full border border-platform-border px-3 text-[14px] font-semibold text-platform-text"
-        >
-          <ArrowLeft className="h-4 w-4" aria-hidden />
-          Indietro
-        </button>
-        <PlatformPageHeader
-          title="Assistenza VibeUp"
-          subtitle="Scrivici per qualsiasi dubbio sulla tua festa"
-        />
-        <a
-          href="mailto:info@vibeupevents.com"
-          className="block rounded-[20px] border border-platform-border bg-platform-surface p-4 text-[15px] text-platform-text"
-        >
-          Scrivi a info@vibeupevents.com
-        </a>
-      </div>
     );
   }
 
@@ -280,30 +253,6 @@ export function PlatformMessagesScreen({
               ))}
             </section>
           ))}
-
-          <p className="pt-3 text-[11px] font-bold tracking-[1px] text-platform-text-tertiary">
-            VIBEUP
-          </p>
-          <button
-            type="button"
-            onClick={() => setSupportOpen(true)}
-            className="flex w-full items-center gap-3 py-3 text-left"
-          >
-            <span className="flex h-[52px] w-[52px] shrink-0 items-center justify-center rounded-full border border-platform-border bg-platform-surface font-[family-name:var(--font-brand)] text-[18px] font-extrabold">
-              <span className="text-platform-teal">V</span>
-              <span className="text-platform-pink">U</span>
-            </span>
-            <span className="min-w-0 flex-1">
-              <span className="flex items-start justify-between gap-2">
-                <span className="text-[15px] font-semibold text-platform-text">
-                  Assistenza VibeUp
-                </span>
-              </span>
-              <span className="mt-0.5 block truncate text-[13.5px] text-platform-text-tertiary">
-                Scrivici per qualsiasi dubbio sulla tua festa
-              </span>
-            </span>
-          </button>
         </div>
       )}
     </div>
@@ -497,7 +446,7 @@ function ChatRequestActions({
                 setBusy(false),
               );
             }}
-            className="h-10 rounded-full border border-platform-border text-[13.5px] font-semibold disabled:opacity-50"
+            className="h-11 whitespace-nowrap rounded-full border border-platform-border px-4 text-[13.5px] font-semibold disabled:opacity-50"
           >
             Rifiuta
           </button>
@@ -522,7 +471,7 @@ function ChatRequestActions({
                     : null,
               }).finally(() => setBusy(false));
             }}
-            className="h-10 rounded-full bg-platform-pink text-[13.5px] font-extrabold text-ink-inverse disabled:opacity-50"
+            className="h-11 whitespace-nowrap rounded-full bg-platform-pink px-4 text-[13.5px] font-extrabold text-ink-inverse disabled:opacity-50"
           >
             Accetta la proposta
           </button>
@@ -591,7 +540,7 @@ function ProposalMessageCard({
                 setBusy(false),
               );
             }}
-            className="h-10 rounded-full border border-platform-border text-[13px] font-semibold disabled:opacity-50"
+            className="h-11 whitespace-nowrap rounded-full border border-platform-border px-4 text-[13px] font-semibold disabled:opacity-50"
           >
             Rifiuta
           </button>
@@ -610,7 +559,7 @@ function ProposalMessageCard({
                   typeof event.price === "number" ? event.price : null,
               }).finally(() => setBusy(false));
             }}
-            className="h-10 rounded-full bg-platform-pink text-[13px] font-extrabold text-ink-inverse disabled:opacity-50"
+            className="h-11 whitespace-nowrap rounded-full bg-platform-pink px-4 text-[13px] font-extrabold text-ink-inverse disabled:opacity-50"
           >
             Accetta la proposta
           </button>
@@ -633,13 +582,16 @@ function PlatformChatThread({
   conversation: ChatConversation;
   messages: ChatMessage[];
   onBack: () => void;
-  onSend: (body: string) => void;
+  onSend: (
+    body: string,
+  ) => Promise<{ ok: true } | { ok: false; error: string }> | void;
   onOpenParty: () => void;
   archived: boolean;
   onArchive: () => void;
   onUnarchive: () => void;
 }) {
   const [draft, setDraft] = useState("");
+  const [sendError, setSendError] = useState<string | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [keyboardInset, setKeyboardInset] = useState(0);
   const listRef = useRef<HTMLDivElement>(null);
@@ -680,11 +632,17 @@ function PlatformChatThread({
     event?.preventDefault();
     const body = draft.trim();
     if (!body) return;
-    onSend(body);
-    setDraft("");
-    window.requestAnimationFrame(() => {
-      scrollToLatest();
-      inputRef.current?.focus({ preventScroll: true });
+    setSendError(null);
+    void Promise.resolve(onSend(body)).then((result) => {
+      if (result && result.ok === false) {
+        setSendError(result.error);
+        return;
+      }
+      setDraft("");
+      window.requestAnimationFrame(() => {
+        scrollToLatest();
+        inputRef.current?.focus({ preventScroll: true });
+      });
     });
   }
 
@@ -915,6 +873,11 @@ function PlatformChatThread({
           <ArrowRight className="h-[19px] w-[19px]" strokeWidth={2.4} aria-hidden />
         </button>
       </form>
+      {sendError ? (
+        <p className="bg-platform-surface-2 px-4 pb-3 text-[13px] font-semibold text-platform-pink">
+          {sendError}
+        </p>
+      ) : null}
     </div>
   );
 }

@@ -13,6 +13,10 @@ import {
 
 /** Only hides the banner for the current browser tab/session. */
 const SESSION_DISMISS_KEY = "vibeup-pwa-install-session-dismissed";
+const SESSION_SHOWN_KEY = "vibeup-pwa-install-session-shown";
+/** Hide again for 30 days after the user taps X. */
+const DISMISS_UNTIL_KEY = "vibeup-pwa-install-dismiss-until";
+const DISMISS_MS = 30 * 24 * 60 * 60 * 1000;
 /** Legacy key from the previous forever-dismiss behavior. */
 const LEGACY_DISMISS_KEY = "vibeup-pwa-install-dismissed";
 
@@ -67,6 +71,42 @@ function persistSessionDismissed() {
   }
 }
 
+function readDismissedForThirtyDays() {
+  try {
+    const until = Number(window.localStorage.getItem(DISMISS_UNTIL_KEY) ?? 0);
+    return Number.isFinite(until) && until > Date.now();
+  } catch {
+    return false;
+  }
+}
+
+function persistDismissedForThirtyDays() {
+  try {
+    window.localStorage.setItem(
+      DISMISS_UNTIL_KEY,
+      String(Date.now() + DISMISS_MS),
+    );
+  } catch {
+    // ignore quota / private mode
+  }
+}
+
+function readSessionShown() {
+  try {
+    return window.sessionStorage.getItem(SESSION_SHOWN_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+function persistSessionShown() {
+  try {
+    window.sessionStorage.setItem(SESSION_SHOWN_KEY, "1");
+  } catch {
+    // ignore quota / private mode
+  }
+}
+
 function clearLegacyForeverDismiss() {
   try {
     window.localStorage.removeItem(LEGACY_DISMISS_KEY);
@@ -91,7 +131,13 @@ function registerServiceWorker() {
 }
 
 function shouldOfferInstall() {
-  if (isStandaloneDisplay() || readSessionDismissed()) return false;
+  if (
+    isStandaloneDisplay() ||
+    readSessionDismissed() ||
+    readDismissedForThirtyDays()
+  ) {
+    return false;
+  }
   return isIosDevice() || isMobileViewport();
 }
 
@@ -99,6 +145,7 @@ export function PwaInstallBanner() {
   // Stay null through SSR + first hydrate so we never paint an empty white strip.
   const [ready, setReady] = useState(false);
   const [hidden, setHidden] = useState(false);
+  const [sessionOk, setSessionOk] = useState(true);
   const [forcedShow, setForcedShow] = useState(false);
   const [deferredPrompt, setDeferredPrompt] =
     useState<BeforeInstallPromptEvent | null>(null);
@@ -110,15 +157,21 @@ export function PwaInstallBanner() {
     // Client-only mount gate: must run before paint to avoid a blank flash.
     // eslint-disable-next-line react-hooks/set-state-in-effect -- intentional hydration gate
     setReady(true);
+    setSessionOk(!readSessionShown());
   }, []);
 
   const isIos = ready ? isIosDevice() : false;
   const visible =
-    ready && !hidden && (forcedShow || shouldOfferInstall());
+    ready && !hidden && sessionOk && (forcedShow || shouldOfferInstall());
+
+  useEffect(() => {
+    if (visible) persistSessionShown();
+  }, [visible]);
 
   /** Hide only for this visit unless the app is really on the Home screen. */
   const dismissForSession = useCallback(() => {
     persistSessionDismissed();
+    persistDismissedForThirtyDays();
     setHidden(true);
     setForcedShow(false);
     setGuide(null);

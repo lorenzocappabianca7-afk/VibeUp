@@ -39,6 +39,7 @@ const SQL_FILES = [
   "docs/FIX_TABLE_GRANTS.sql",
   "docs/PHASE1_ACCESS_SECURITY.sql",
   "docs/PHASE2_PASSWORDLESS_ACCESS.sql",
+  "docs/CONSENT_CONTACT_SHARE.sql",
 ];
 
 function splitSql(sql) {

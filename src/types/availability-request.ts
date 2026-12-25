@@ -43,6 +43,8 @@ export interface AvailabilityEventPayload {
   pendingService?: BookedService;
   /** Owner/admin rehearsal on a draft venue. */
   trial?: boolean;
+  /** Guest agreed to share contacts with the venue after confirmation. */
+  contactShareConsent?: boolean;
 }
 
 export interface AvailabilityRequest {

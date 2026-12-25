@@ -216,6 +216,7 @@ export function MobileShell() {
                   onCreateEvent={() => setTab("home")}
                 />
               </TabPanel>
+              {isDemoMode ? (
               <TabPanel
                 tab="messages"
                 activeTab={activeTab}
@@ -223,6 +224,7 @@ export function MobileShell() {
               >
                 <MessagesScreen isActive={activeTab === "messages"} />
               </TabPanel>
+              ) : null}
               <TabPanel
                 tab="profile"
                 activeTab={activeTab}

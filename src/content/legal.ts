@@ -3,7 +3,8 @@
  * so consent_log keeps who accepted which text.
  */
 export const LEGAL_VERSIONS = {
-  privacy: "privacy-v4",
+  privacy: "privacy-v5",
+  contactShare: "contact-share-v1",
   rules: "rules-v2",
   marketing: "marketing-v1",
   realInterestWhatsapp: "real-interest-whatsapp-v1",
@@ -66,6 +67,7 @@ export const privacyPage = {
         "Avviso di lancio: scriverti quando l’app è disponibile. Base giuridica: il consenso dato in iscrizione.",
         "Novità e offerte: solo se spunti il consenso facoltativo. Base giuridica: consenso, revocabile in ogni momento.",
         "Account, locali, richieste, feste e chat: far funzionare la piattaforma, rispondere alle richieste e permettere a ragazzi e gestori di organizzarsi. Base giuridica: esecuzione del servizio richiesto.",
+        "Dopo la conferma della festa condividiamo i contatti del ragazzo con il locale scelto e i contatti del locale con il ragazzo, per organizzare l’evento. Base giuridica: il consenso dato all’invio della richiesta ed esecuzione del servizio richiesto.",
         "Google Calendar: mostrare le date non disponibili del locale e aggiungere le feste confermate al calendario del gestore. Base giuridica: consenso del gestore, dato collegando l’account Google.",
         "Registri tecnici di sicurezza: proteggere gli account e il sito. Base giuridica: legittimo interesse.",
         "Obblighi di legge: rispondere alle autorità quando la legge lo richiede. Base giuridica: obblighi legali.",
@@ -92,6 +94,7 @@ export const privacyPage = {
         "Register.it: casella email del dominio vibeupevents.com, dove arrivano i messaggi scritti a info@vibeupevents.com.",
         "Google: accesso e sincronizzazione di Google Calendar, solo se il gestore lo collega.",
         "Apple o il servizio del calendario scelto: solo se il gestore collega un calendario Apple o un link iCal.",
+        "Il locale scelto, solo dopo la conferma della festa: nome, telefono ed email del ragazzo, per organizzare l’evento. Nello stesso momento il ragazzo riceve nome, indirizzo, telefono ed email del locale.",
       ],
     },
     {
@@ -124,7 +127,7 @@ export const privacyPage = {
     },
     {
       heading: "Data di aggiornamento",
-      body: "Questa informativa è aggiornata al 24 dicembre 2026.",
+      body: "Questa informativa è aggiornata al 25 dicembre 2026.",
     },
     {
       heading: "Dati da Google Calendar",

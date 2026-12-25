@@ -49,7 +49,8 @@ export function ConfirmAvailabilityModal() {
   }, [request]);
 
   const hasProposedPrice =
-    typeof request?.managerProposedPrice === "number";
+    typeof request?.managerProposedPrice === "number" &&
+    request.managerProposedPrice !== request.eventPayload.totalCost;
 
   const [selectedSlotKey, setSelectedSlotKey] = useState<string>("");
   const [acceptProposedPrice, setAcceptProposedPrice] = useState(true);
@@ -187,11 +188,12 @@ export function ConfirmAvailabilityModal() {
       >
         <div className="absolute inset-0 bg-black/60" aria-hidden />
         <div
-          className="vibe-sheet-enter relative max-h-[90vh] w-full max-w-md overflow-y-auto rounded-3xl bg-surface p-5 shadow-xl"
+          className="vibe-sheet-enter relative flex max-h-[min(92dvh,calc(100dvh-env(safe-area-inset-bottom,0px)-12px))] w-full max-w-md flex-col overflow-hidden rounded-3xl bg-surface shadow-xl"
           role="dialog"
           aria-modal="true"
           aria-labelledby="confirm-proposal-title"
         >
+          <div className="min-h-0 flex-1 overflow-y-auto p-5 pb-3">
           <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-brand-teal/15 text-brand-teal">
             <CalendarCheck2 className="h-6 w-6" aria-hidden />
           </div>
@@ -335,28 +337,33 @@ export function ConfirmAvailabilityModal() {
             </p>
           ) : null}
 
-          <div className="mt-4 flex flex-col gap-2 sm:flex-row">
-            <button
-              type="button"
-              disabled={busy}
-              onClick={handleRejectProposal}
-              className="flex-1 rounded-2xl border border-primary-black/12 px-4 py-3 text-sm font-semibold text-primary-black/70 disabled:opacity-60"
-            >
-              Rifiuta la proposta
-            </button>
+          </div>
+          <div
+            className="shrink-0 border-t border-primary-black/8 bg-surface px-5 pt-3"
+            style={{
+              paddingBottom: "max(1rem, env(safe-area-inset-bottom, 0px))",
+            }}
+          >
+          <div className="flex flex-col gap-2">
             <button
               type="button"
               disabled={busy || !chosen?.date}
               onClick={handleConfirmProposal}
-              className="flex-1 rounded-2xl bg-brand-teal px-4 py-3 text-sm font-bold text-primary-black disabled:opacity-60"
+              className="w-full whitespace-nowrap rounded-2xl bg-brand-teal px-5 py-3 text-sm font-bold text-primary-black disabled:opacity-60"
             >
               {busy
                 ? ONLINE_PAYMENTS_ENABLED
                   ? "Reindirizzo al pagamento…"
                   : "Conferma in corso…"
-                : ONLINE_PAYMENTS_ENABLED
-                  ? "Paga caparra e conferma"
-                  : "Scegli la data e conferma"}
+                : "Accetta la proposta"}
+            </button>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={handleRejectProposal}
+              className="w-full whitespace-nowrap rounded-2xl border border-primary-black/12 px-5 py-3 text-sm font-semibold text-primary-black/70 disabled:opacity-60"
+            >
+              Rifiuta la proposta
             </button>
           </div>
           {error ? (
@@ -371,6 +378,7 @@ export function ConfirmAvailabilityModal() {
           >
             Non ora
           </button>
+          </div>
         </div>
       </div>
     );

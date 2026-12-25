@@ -1,10 +1,10 @@
 "use client";
 
+import { PartyContactsCard } from "@/components/party/party-contacts-card";
+import { PartyVenueChat } from "@/components/party/party-venue-chat";
 import { SafeImage } from "@/components/ui/safe-image";
 import { useAppState } from "@/context/app-state-context";
 import { useAvailabilityRequests } from "@/context/availability-request-context";
-import { useChat } from "@/context/chat-context";
-import { useTabNavigation } from "@/context/tab-navigation-context";
 import { useDemoLanguage } from "@/context/demo-language-context";
 import { parseIsoDate } from "@/lib/calendar-date";
 import { formatEuro } from "@/lib/locale/format";
@@ -41,7 +41,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 const SERVICE_ICONS = {
   dj: Music,
@@ -120,13 +120,11 @@ export function PlatformPartyScreen({
   const { lang, t } = useDemoLanguage();
   const { currentUser, events, toggleEventChecklistItem, updateEventTitle } =
     useAppState();
-  const { organizerOpenRequests, resumeAvailabilityConfirm } =
+  const { organizerOpenRequests, requests, resumeAvailabilityConfirm } =
     useAvailabilityRequests();
-  const { startVendorConversation } = useChat();
-  const { setTab: setAppTab } = useTabNavigation();
-  const [chatBusy, setChatBusy] = useState(false);
   const userId = currentUser.id;
   const [selectedId, setSelectedId] = useState(focusId ?? "");
+  const chatAnchorRef = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(true);
   const [tab, setTab] = useState<"todo" | "tips">("todo");
   const [now, setNow] = useState(() => Date.now());
@@ -195,6 +193,60 @@ export function PlatformPartyScreen({
   }, [party, selectedId]);
 
   useEffect(() => {
+    function resolveStoredPartyId(stored: string) {
+      const request = requests.find((item) => item.id === stored);
+      const partyDate =
+        request?.userSelectedDate || request?.eventPayload.date || "";
+      const matchingEvent = request
+        ? events.find(
+            (event) =>
+              event.locationId ===
+                (request.locationId || request.eventPayload.locationId) &&
+              event.date === partyDate,
+          )
+        : undefined;
+      if (request?.status === "confirmed") {
+        return matchingEvent?.id ?? null;
+      }
+      return matchingEvent?.id ?? stored;
+    }
+
+    function openStoredParty() {
+      const stored = sessionStorage.getItem("vibeup-open-party");
+      if (stored) {
+        const targetId = resolveStoredPartyId(stored);
+        const ready = Boolean(
+          targetId && parties.some((item) => item.id === targetId),
+        );
+        if (ready && targetId) {
+          setSelectedId(targetId);
+          sessionStorage.removeItem("vibeup-open-party");
+          if (sessionStorage.getItem("vibeup-open-party-chat") === "1") {
+            sessionStorage.removeItem("vibeup-open-party-chat");
+            window.setTimeout(() => {
+              chatAnchorRef.current?.scrollIntoView({
+                behavior: "smooth",
+                block: "start",
+              });
+            }, 250);
+          }
+        }
+      } else if (sessionStorage.getItem("vibeup-open-party-chat") === "1") {
+        sessionStorage.removeItem("vibeup-open-party-chat");
+        window.setTimeout(() => {
+          chatAnchorRef.current?.scrollIntoView({
+            behavior: "smooth",
+            block: "start",
+          });
+        }, 250);
+      }
+    }
+    openStoredParty();
+    window.addEventListener("vibeup-open-party", openStoredParty);
+    return () => window.removeEventListener("vibeup-open-party", openStoredParty);
+  }, [events, parties.length, requests]);
+
+  useEffect(() => {
     const media = window.matchMedia("(prefers-reduced-motion: reduce)");
     const sync = () => setReduceMotion(media.matches);
     sync();
@@ -248,7 +300,7 @@ export function PlatformPartyScreen({
 
   return (
     <div className="flex flex-col gap-4 px-5 pb-8 pt-5 text-platform-text lg:mx-auto lg:max-w-3xl">
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between pr-12">
         <h1 className="font-[family-name:var(--font-brand)] text-[26px] font-extrabold tracking-[-0.6px]">
           {t("La mia festa")}
         </h1>
@@ -479,7 +531,7 @@ export function PlatformPartyScreen({
           <button
             type="button"
             onClick={() => resumeAvailabilityConfirm(party.id)}
-            className="mt-3 h-11 w-full rounded-full bg-platform-pink font-[family-name:var(--font-brand)] text-[14px] font-extrabold text-ink-inverse"
+            className="mt-3 h-11 w-full whitespace-nowrap rounded-full bg-platform-pink px-5 font-[family-name:var(--font-brand)] text-[14px] font-extrabold text-ink-inverse"
           >
             {t("Vedi proposta")}
           </button>
@@ -501,27 +553,6 @@ export function PlatformPartyScreen({
             {t(locationStatusLabel(party.locationStatus))}
           </span>
         </div>
-        {party.locationId ? (
-          <button
-            type="button"
-            disabled={chatBusy}
-            onClick={() => {
-              setChatBusy(true);
-              void startVendorConversation({
-                displayName: party.locationName,
-                locationId: party.locationId,
-                category: "locali",
-              })
-                .then((result) => {
-                  if (result.ok) setAppTab("messages");
-                })
-                .finally(() => setChatBusy(false));
-            }}
-            className="flex h-11 w-full items-center justify-center border-t border-platform-divider text-[14px] font-semibold text-platform-teal disabled:opacity-50"
-          >
-            {chatBusy ? "Apro la chat…" : "Scrivi al locale"}
-          </button>
-        ) : null}
 
         {party.services.map((service) => {
           const Icon = SERVICE_ICONS[service.id];
@@ -584,6 +615,45 @@ export function PlatformPartyScreen({
           + {t("Aggiungi un servizio")}
         </button>
       </section>
+
+      {party.locationStatus === "confirmed" ? (
+        <PartyContactsCard
+          requestId={
+            party.kind === "request"
+              ? party.id
+              : requests.find(
+                  (item) =>
+                    item.requesterUserId === userId &&
+                    item.status === "confirmed" &&
+                    item.locationId === party.locationId &&
+                    (item.userSelectedDate || item.eventPayload.date) ===
+                      party.date,
+                )?.id
+          }
+          eventId={party.kind === "event" ? party.id : undefined}
+          locationId={party.locationId}
+          role="guest"
+        />
+      ) : null}
+
+      {party.locationId ? (
+        <div ref={chatAnchorRef}>
+          <PartyVenueChat
+            requestId={
+              party.kind === "request"
+                ? party.id
+                : requests.find(
+                    (item) =>
+                      item.requesterUserId === userId &&
+                      item.locationId === party.locationId &&
+                      item.status !== "cancelled",
+                  )?.id
+            }
+            locationId={party.locationId}
+            locationName={party.locationName}
+          />
+        </div>
+      ) : null}
 
       <div className="flex items-baseline justify-between px-1">
         <span className="text-[14px] text-platform-text-secondary">{t("Totale stimato")}</span>

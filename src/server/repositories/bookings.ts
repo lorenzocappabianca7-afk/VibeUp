@@ -7,8 +7,10 @@ import {
 } from "@/lib/booking-money";
 import {
   computeConfirmationDeadline,
+  confirmationSlotFromRequest,
   CONFIRMATION_REMINDER_WINDOW_MS,
 } from "@/lib/availability/confirmation-deadline";
+import { LEGAL_VERSIONS } from "@/content/legal";
 import {
   normalizeSlotEventDate,
 } from "@/lib/availability/slot-holds";
@@ -157,6 +159,7 @@ function asPayload(value: unknown): AvailabilityEventPayload {
         ? (raw.pendingService as BookedService)
         : undefined,
     trial: raw.trial === true ? true : undefined,
+    contactShareConsent: raw.contactShareConsent === true ? true : undefined,
   };
 }
 
@@ -504,6 +507,14 @@ export async function createAvailabilityRequest(params: {
     return { ok: false, error: "Supabase non configurato." };
   }
 
+  if (params.eventPayload.contactShareConsent !== true) {
+    return {
+      ok: false,
+      error:
+        "Per inviare la richiesta devi accettare la condivisione dei contatti se la festa viene confermata.",
+    };
+  }
+
   const eventDate = normalizeSlotEventDate(params.eventPayload.date);
   if (!eventDate) {
     return {
@@ -511,6 +522,19 @@ export async function createAvailabilityRequest(params: {
       error: "Indica una data valida per la richiesta di disponibilità.",
     };
   }
+
+  const { data: requesterProfile } = await getSupabaseAdmin()
+    .from("profiles")
+    .select("display_name, email")
+    .eq("id", params.requesterId)
+    .maybeSingle();
+  const requesterName =
+    (typeof requesterProfile?.display_name === "string" &&
+      requesterProfile.display_name.trim()) ||
+    params.requesterName;
+  const requesterEmail =
+    (typeof requesterProfile?.email === "string" && requesterProfile.email) ||
+    params.requesterEmail;
 
   const listingForBlock = await resolveListingId(params.locationId);
   const listingAccess = await resolveListingRequestAccess({
@@ -599,8 +623,8 @@ export async function createAvailabilityRequest(params: {
     .insert({
       status: "pending_manager",
       requester_id: params.requesterId,
-      requester_name: params.requesterName,
-      requester_email: params.requesterEmail ?? null,
+      requester_name: requesterName,
+      requester_email: requesterEmail ?? null,
       location_id: params.locationId,
       listing_id: listingId,
       location_name: params.locationName,
@@ -637,6 +661,22 @@ export async function createAvailabilityRequest(params: {
   }
 
   const request = rowToAvailabilityRequest(data as AvailabilityRequestRow);
+
+  const consentInsert = await supabase.from("consent_log").insert({
+    user_id: params.requesterId,
+    signup_id: null,
+    kind: "contact_share",
+    granted: true,
+    text_version: LEGAL_VERSIONS.contactShare,
+  });
+  if (consentInsert.error) {
+    await supabase.from("availability_requests").delete().eq("id", request.id);
+    return {
+      ok: false,
+      error:
+        "Non siamo riusciti a salvare il consenso. Riprova tra poco.",
+    };
+  }
 
   const hold = await createSlotHold({
     locationId: params.locationId,
@@ -686,7 +726,7 @@ export async function createAvailabilityRequest(params: {
     const pendingService = eventPayload.pendingService;
     await ensureChatForAvailabilityRequest({
       requesterId: params.requesterId,
-      requesterName: params.requesterName,
+      requesterName,
       locationId: params.locationId,
       locationName: params.locationName,
       serviceId:
@@ -713,6 +753,35 @@ export async function createAvailabilityRequest(params: {
   };
 }
 
+function deadlineFromRequest(
+  request: AvailabilityRequest,
+  from = new Date(),
+) {
+  return computeConfirmationDeadline(
+    from,
+    confirmationSlotFromRequest(request),
+  );
+}
+
+async function stampConfirmationDeadline(
+  request: AvailabilityRequest,
+  from = new Date(),
+): Promise<AvailabilityRequest> {
+  const deadline = deadlineFromRequest(request, from);
+  const supabase = getSupabaseAdmin();
+  const { data } = await supabase
+    .from("availability_requests")
+    .update({
+      confirmation_deadline: deadline,
+      confirmation_reminder_sent_at: null,
+    })
+    .eq("id", request.id)
+    .select("*")
+    .maybeSingle();
+  if (!data) return { ...request, confirmationDeadline: deadline };
+  return rowToAvailabilityRequest(data as AvailabilityRequestRow);
+}
+
 async function forwardTrialProposal(
   requestId: string,
 ): Promise<
@@ -737,9 +806,13 @@ async function forwardTrialProposal(
       error: error?.message ?? "Proposta di prova non inoltrata.",
     };
   }
+  const request = await stampConfirmationDeadline(
+    rowToAvailabilityRequest(data as AvailabilityRequestRow),
+    new Date(now),
+  );
   return {
     ok: true,
-    request: rowToAvailabilityRequest(data as AvailabilityRequestRow),
+    request,
   };
 }
 
@@ -1075,7 +1148,8 @@ export async function respondToAvailabilityRequestByToken(params: {
     response_token_used_at: now,
   };
   if (params.action === "accept") {
-    patch.confirmation_deadline = computeConfirmationDeadline(new Date(now));
+    const current = rowToAvailabilityRequest(access.row as AvailabilityRequestRow);
+    patch.confirmation_deadline = deadlineFromRequest(current, new Date(now));
     patch.confirmation_reminder_sent_at = null;
   }
 
@@ -1106,17 +1180,24 @@ export async function respondToAvailabilityRequestByToken(params: {
     request = forwarded.request;
   }
 
+  if (
+    request.status === "pending_user_confirm" ||
+    request.status === "pending_user_review_proposal"
+  ) {
+    request = await stampConfirmationDeadline(request, new Date(now));
+  }
+
   if (params.action === "accept") {
     const deadline =
       request.confirmationDeadline ??
-      computeConfirmationDeadline(new Date(now));
+      deadlineFromRequest(request, new Date(now));
     await extendSlotHoldForRequest(request.id, deadline);
   } else if (params.action === "decline") {
     await releaseSlotHoldForRequest(request.id);
   }
   if (request.status === "pending_user_review_proposal") {
     const deadline =
-      request.confirmationDeadline ?? computeConfirmationDeadline(new Date(now));
+      request.confirmationDeadline ?? deadlineFromRequest(request, new Date(now));
     await extendSlotHoldForRequest(request.id, deadline);
   }
   // propose → keep hold on original date until admin/user resolves
@@ -1355,7 +1436,8 @@ export async function updateAvailabilityRequestStatus(params: {
     params.nextStatus === "pending_user_confirm" ||
     params.nextStatus === "pending_user_review_proposal"
   ) {
-    patch.confirmation_deadline = computeConfirmationDeadline();
+    const current = rowToAvailabilityRequest(row);
+    patch.confirmation_deadline = deadlineFromRequest(current);
     patch.confirmation_reminder_sent_at = null;
   }
   if (
@@ -1418,6 +1500,13 @@ export async function updateAvailabilityRequestStatus(params: {
     if (!forwarded.ok) return forwarded;
     request = forwarded.request;
     params = { ...params, nextStatus: "pending_user_review_proposal" };
+  }
+
+  if (
+    request.status === "pending_user_confirm" ||
+    request.status === "pending_user_review_proposal"
+  ) {
+    request = await stampConfirmationDeadline(request);
   }
 
   if (
@@ -1857,12 +1946,12 @@ export async function adminReviewAvailabilityRequest(params: {
     };
   }
 
-  const request = rowToAvailabilityRequest(data as AvailabilityRequestRow);
+  let request = rowToAvailabilityRequest(data as AvailabilityRequestRow);
 
   if (params.action === "forward") {
+    request = await stampConfirmationDeadline(request, new Date(now));
     const deadline =
-      request.confirmationDeadline ??
-      computeConfirmationDeadline(new Date(now));
+      request.confirmationDeadline ?? deadlineFromRequest(request, new Date(now));
     await extendSlotHoldForRequest(request.id, deadline);
   } else {
     await releaseSlotHoldForRequest(request.id);

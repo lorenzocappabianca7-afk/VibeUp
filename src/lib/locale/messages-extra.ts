@@ -505,5 +505,31 @@ export const EXTRA_EN: Record<string, string> = {
   "Scegli la security": "Choose security",
   "Scegli il catering": "Choose catering",
   "Scegli le decorazioni": "Choose decorations",
+  "Se la festa viene confermata, accetto che VibeUp condivida i miei contatti con il locale":
+    "If the party is confirmed, I agree that VibeUp may share my contact details with the venue",
+  "Per inviare la richiesta devi accettare la condivisione dei contatti se la festa viene confermata.":
+    "To send the request you must agree to share your contact details if the party is confirmed.",
+  "Messaggi con il locale": "Messages with the venue",
+  "Nuovo messaggio del locale": "New message from the venue",
+  "Richiesta accettata": "Request accepted",
+  "Richiesta rifiutata": "Request declined",
+  "Festa confermata": "Party confirmed",
+  "Promemoria: conferma la festa": "Reminder: confirm the party",
+  Contatti: "Contacts",
+  Chiama: "Call",
+  "Notifiche, {n} non lette": "Notifications, {n} unread",
+  "Invio messaggio fallito. Riprova.": "Could not send the message. Try again.",
+  "Invio messaggio fallito. Controlla la connessione e riprova.":
+    "Could not send the message. Check your connection and try again.",
+  "Scrivi al locale per questa richiesta.": "Write to the venue about this request.",
+  "Non siamo riusciti a salvare il consenso. Riprova tra poco.":
+    "We could not save your consent. Please try again shortly.",
+  "Dopo la conferma della festa condividiamo i contatti del ragazzo con il locale scelto e i contatti del locale con il ragazzo, per organizzare l’evento. Base giuridica: il consenso dato all’invio della richiesta ed esecuzione del servizio richiesto.":
+    "After the party is confirmed we share the guest’s contact details with the chosen venue and the venue’s contact details with the guest, to organise the event. Legal basis: the consent given when sending the request and performance of the requested service.",
+  "Il locale scelto, solo dopo la conferma della festa: nome, telefono ed email del ragazzo, per organizzare l’evento. Nello stesso momento il ragazzo riceve nome, indirizzo, telefono ed email del locale.":
+    "The chosen venue, only after the party is confirmed: the guest’s name, phone and email, to organise the event. At the same time the guest receives the venue name, address, phone and email.",
+  "Questa informativa è aggiornata al 25 dicembre 2026.":
+    "This notice was updated on 25 December 2026.",
+  "Scrivi a VibeUp": "Write to VibeUp",
 };
 

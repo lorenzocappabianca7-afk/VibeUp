@@ -7,7 +7,6 @@ import {
 } from "@/components/profile/settings/settings-section";
 import { SettingsShell } from "@/components/profile/settings/settings-shell";
 import { useDemoMode } from "@/context/demo-mode-context";
-import { useTabNavigation } from "@/context/tab-navigation-context";
 import {
   BookOpenText,
   ChevronDown,
@@ -53,7 +52,6 @@ const FAQS = [
 ];
 
 export function HelpSettingsPanel({ onBack }: HelpSettingsPanelProps) {
-  const { setTab } = useTabNavigation();
   const { isDemoMode } = useDemoMode();
   const [view, setView] = useState<HelpSubview>("home");
   const [openFaqId, setOpenFaqId] = useState<string | null>(
@@ -96,12 +94,11 @@ export function HelpSettingsPanel({ onBack }: HelpSettingsPanelProps) {
             }}
           />
           <SettingsNavRow
-            icon={MessageCircle}
-            label="Chat in-app"
-            description="Scrivici dalla tab Chat"
+            icon={Mail}
+            label="Scrivi a VibeUp"
+            description="info@vibeupevents.com"
             onClick={() => {
-              onBack();
-              setTab("messages");
+              window.location.href = "mailto:info@vibeupevents.com";
             }}
           />
         </SettingsSection>
@@ -189,7 +186,7 @@ export function HelpSettingsPanel({ onBack }: HelpSettingsPanelProps) {
         <SettingsNavRow
           icon={LifeBuoy}
           label="Contatta il supporto"
-          description="Email o chat con il team VibeUp"
+          description="Email al team VibeUp"
           onClick={() => setView("contact")}
         />
         <SettingsNavRow

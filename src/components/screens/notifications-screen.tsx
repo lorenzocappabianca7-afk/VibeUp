@@ -6,7 +6,6 @@ import { PlatformPageHeader } from "@/components/platform/page-header";
 import { useAppState } from "@/context/app-state-context";
 import { useAvailabilityRequests } from "@/context/availability-request-context";
 import { useLocale } from "@/context/locale-context";
-import { useProfileCommunications } from "@/context/profile-communications-context";
 import { useTabNavigation } from "@/context/tab-navigation-context";
 import { buildConsumerNotifications } from "@/lib/platform/consumer-notifications";
 import { Bell, ChevronLeft } from "lucide-react";
@@ -16,18 +15,16 @@ export function NotificationsScreen() {
   const { locale, t } = useLocale();
   const { currentUser } = useAppState();
   const { requests } = useAvailabilityRequests();
-  const { communications } = useProfileCommunications();
   const { setTab } = useTabNavigation();
 
   const notifications = useMemo(
     () =>
       buildConsumerNotifications({
         requests,
-        communications,
         userId: currentUser.id,
         locale,
       }),
-    [communications, currentUser.id, locale, requests],
+    [currentUser.id, locale, requests],
   );
 
   return (

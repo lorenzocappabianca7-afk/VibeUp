@@ -54,6 +54,7 @@ interface AvailabilityRequestContextValue {
     locationId: string;
     locationName: string;
     eventPayload: AvailabilityEventPayload;
+    contactShareConsent?: boolean;
   }) => Promise<{ ok: true; requestId: string } | { ok: false; error: string }>;
   acceptAvailabilityRequest: (
     requestId: string,
@@ -472,7 +473,15 @@ export function AvailabilityRequestProvider({
       locationId: string;
       locationName: string;
       eventPayload: AvailabilityEventPayload;
+      contactShareConsent?: boolean;
     }) => {
+      if (input.contactShareConsent !== true && !isDemoMode()) {
+        return {
+          ok: false as const,
+          error:
+            "Per inviare la richiesta devi accettare la condivisione dei contatti se la festa viene confermata.",
+        };
+      }
       if (isDemoMode()) {
         const now = new Date().toISOString();
         const request = normalizeAvailabilityRequest({
@@ -671,7 +680,10 @@ export function AvailabilityRequestProvider({
             ? {
                 ...item,
                 status: "pending_user_confirm" as const,
-                confirmationDeadline: computeConfirmationDeadline(),
+                confirmationDeadline: computeConfirmationDeadline(new Date(), {
+                  date: item.eventPayload.date,
+                  time: item.eventPayload.time,
+                }),
                 confirmationReminderSentAt: null,
                 updatedAt: new Date().toISOString(),
               }
@@ -872,6 +884,12 @@ export function AvailabilityRequestProvider({
         if (remote.event) {
           addEvent(remote.event);
           setSnoozedConfirmIds((prev) => prev.filter((id) => id !== requestId));
+          try {
+            sessionStorage.setItem("vibeup-open-party", remote.event.id);
+          } catch {
+            // ignore
+          }
+          window.dispatchEvent(new Event("vibeup-open-party"));
           return { ok: true as const, eventId: remote.event.id };
         }
         return {
@@ -1072,6 +1090,12 @@ export function AvailabilityRequestProvider({
         if (remote.event) {
           addEvent(remote.event);
           setSnoozedConfirmIds((prev) => prev.filter((id) => id !== requestId));
+          try {
+            sessionStorage.setItem("vibeup-open-party", remote.event.id);
+          } catch {
+            // ignore
+          }
+          window.dispatchEvent(new Event("vibeup-open-party"));
           return { ok: true as const, eventId: remote.event.id };
         }
         return {
@@ -1164,6 +1188,12 @@ export function AvailabilityRequestProvider({
       addEvent(event);
       setSnoozedConfirmIds((prev) => prev.filter((id) => id !== requestId));
       confirmLockRef.current.delete(requestId);
+      try {
+        sessionStorage.setItem("vibeup-open-party", event.id);
+      } catch {
+        // ignore
+      }
+      window.dispatchEvent(new Event("vibeup-open-party"));
       return { ok: true as const, eventId };
     },
     [addEvent, addServiceToEvent, cloudSyncEnabled],

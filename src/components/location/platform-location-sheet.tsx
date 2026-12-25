@@ -126,6 +126,7 @@ export function PlatformLocationSheet({
   const [sending, setSending] = useState(false);
   const [requestError, setRequestError] = useState<string | null>(null);
   const [sentLocationName, setSentLocationName] = useState<string | null>(null);
+  const [contactShareConsent, setContactShareConsent] = useState(false);
   const autoSendRef = useRef(false);
   const sendingRef = useRef(false);
 
@@ -164,6 +165,7 @@ export function PlatformLocationSheet({
       setStartTime(pending.startTime);
       setEndTime(pending.endTime);
       setGuestCount(pending.guestCount);
+      setContactShareConsent(pending.contactShareConsent);
       setRequestOpen(true);
       autoSendRef.current = pending.autoSend;
       return;
@@ -272,6 +274,7 @@ export function PlatformLocationSheet({
       endTime,
       guestCount,
       autoSend,
+      contactShareConsent,
     });
   }
 
@@ -288,6 +291,12 @@ export function PlatformLocationSheet({
 
   async function sendNow() {
     if (!date || sendingRef.current) return;
+    if (!contactShareConsent) {
+      setRequestError(
+        "Per inviare la richiesta devi accettare la condivisione dei contatti se la festa viene confermata.",
+      );
+      return;
+    }
     sendingRef.current = true;
     setSending(true);
     setRequestError(null);
@@ -340,6 +349,7 @@ export function PlatformLocationSheet({
       locationId: location.id,
       locationName: location.name,
       eventPayload,
+      contactShareConsent,
     });
     sendingRef.current = false;
     setSending(false);
@@ -595,6 +605,8 @@ export function PlatformLocationSheet({
         onDateChange={setDate}
         onSend={() => void sendNow()}
         onPersistDraft={persistDraft}
+        contactShareConsent={contactShareConsent}
+        onContactShareConsentChange={setContactShareConsent}
       />
     </div>
   );

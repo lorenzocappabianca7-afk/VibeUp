@@ -68,6 +68,7 @@ export async function createAvailabilityRequestRemote(input: {
   locationId: string;
   locationName: string;
   eventPayload: AvailabilityEventPayload;
+  contactShareConsent?: boolean;
 }): Promise<
   | { ok: true; request: AvailabilityRequest }
   | { ok: false; error: string; configured?: boolean }

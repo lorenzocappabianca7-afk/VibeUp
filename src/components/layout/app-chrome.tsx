@@ -6,6 +6,7 @@ import {
 } from "@/components/demo/demo-availability-bar";
 import { DemoConfyGuide } from "@/components/demo/demo-confy-guide";
 import { BottomNav } from "@/components/layout/bottom-nav";
+import { ConsumerNotificationBell } from "@/components/platform/consumer-notification-bell";
 import { PlatformBottomNav } from "@/components/platform/bottom-nav";
 import { Footer } from "@/components/layout/footer";
 import { EmailActivationBanner } from "@/components/auth/email-activation-banner";
@@ -135,17 +136,33 @@ export function AppChrome({ children }: { children: ReactNode }) {
   }, [pathname]);
   const prelaunchLanding = !isPlatformLive() && pathname === "/" && !appPreview;
   const hideInstall = isDemoMode || demoRoute || prelaunchLanding || isPlatformLive();
+  const platformAppVisible =
+    !prelaunchLanding &&
+    !isDemoMode &&
+    !demoRoute &&
+    (isPlatformLive() || appPreview || pathname !== "/");
   const hideAppFooter =
     hideFooter ||
     demoRoute ||
     isDemoMode ||
+    platformAppVisible ||
     (isPlatformLive() && (pathname === "/" || pathname.startsWith("/service/")));
-  const hideChatNav = !isDemoMode && Boolean(openConversationId);
+  const hideChatNav =
+    !isDemoMode && isBusinessUser && Boolean(openConversationId);
   const showTabs =
     !hideNav &&
     !hideChatNav &&
     !prelaunchLanding &&
     (!demoRoute || demoEntryReady);
+  const showConsumerBell =
+    !isBusinessUser &&
+    !isDemoMode &&
+    !prelaunchLanding &&
+    (isPlatformLive() || appPreview || pathname !== "/") &&
+    (pathname === "/" ||
+      pathname.startsWith("/location") ||
+      pathname.startsWith("/event") ||
+      pathname.startsWith("/service"));
 
   return (
     <>
@@ -198,6 +215,7 @@ export function AppChrome({ children }: { children: ReactNode }) {
         <DemoAvailabilityBar location={demoRequestLocation} />
       ) : null}
       {isDemoMode && !hideNav ? <DemoConfyGuide /> : null}
+      {showConsumerBell ? <ConsumerNotificationBell /> : null}
       {showTabs ? <AppChromeNav /> : null}
     </>
   );
