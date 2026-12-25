@@ -118,6 +118,7 @@ export function AppChrome({ children }: { children: ReactNode }) {
   const chromeLocked = useDemoLockedTab() !== null;
   const { isDemoMode, demoEntryReady, bookingConfirmed } = useDemoMode();
   const { openConversationId } = useChat();
+  const { isBusinessUser } = useTabNavigation();
   const demoRequestLocation = useDemoAvailabilityTarget();
   const vendorStep =
     pathname.startsWith("/demo/dj") || pathname.startsWith("/demo/photographer");
@@ -174,7 +175,9 @@ export function AppChrome({ children }: { children: ReactNode }) {
                       ? "max(var(--vu-demo-pad, 0px), calc(15.5rem + env(safe-area-inset-bottom, 0px)))"
                       : vendorStep
                         ? "max(var(--vu-demo-pad, 0px), calc(12.4rem + env(safe-area-inset-bottom, 0px)))"
-                        : "var(--vu-demo-pad, calc(7rem + env(safe-area-inset-bottom, 0px)))",
+                        : isBusinessUser && !isDemoMode
+                          ? "calc(7rem + env(safe-area-inset-bottom, 0px))"
+                          : "var(--vu-demo-pad, calc(7rem + env(safe-area-inset-bottom, 0px)))",
                   backgroundColor: "#0F1115",
                 }
               : undefined

@@ -19,3 +19,7 @@ export function takeQueuedExploreCategory() {
   queuedExploreCategory = null;
   return next;
 }
+
+export function clearQueuedExploreCategory() {
+  queuedExploreCategory = null;
+}

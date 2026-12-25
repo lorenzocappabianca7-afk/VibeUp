@@ -3,7 +3,6 @@ import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { getSupabaseServer } from "@/lib/supabase/server";
 import {
   completeOnboarding,
-  deleteUnderageAccount,
   loadOnboardingState,
 } from "@/server/auth/onboarding";
 import { clientIp, clientUserAgent } from "@/server/launch/request";
@@ -81,19 +80,12 @@ export async function POST(request: NextRequest) {
   });
 
   if (!result.ok && result.error === "too_young") {
-    const createdAt = user.created_at ? new Date(user.created_at).getTime() : 0;
-    const freshlyCreated = Date.now() - createdAt < 24 * 60 * 60 * 1000;
-    if (freshlyCreated) {
-      await deleteUnderageAccount(user.id);
-    }
-    await supabase.auth.signOut();
     return NextResponse.json(
       {
-        error:
-          "VibeUp è pensato per chi ha almeno 14 anni. Non possiamo aprire questo account.",
-        underage: true,
+        error: "Devi avere almeno 14 anni.",
+        field: "birthDate",
       },
-      { status: 403 },
+      { status: 400 },
     );
   }
   if (!result.ok) {

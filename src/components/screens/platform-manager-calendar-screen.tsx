@@ -57,7 +57,11 @@ function googleUpdatedLabel(iso: string | null) {
   return `aggiornato ${minutes} min fa`;
 }
 
-export function PlatformManagerCalendarScreen() {
+export function PlatformManagerCalendarScreen({
+  embedded = false,
+}: {
+  embedded?: boolean;
+}) {
   const { venueName, listingId } = useManagerVenue();
   const { managedRequests } = useAvailabilityRequests();
   const { setTab } = useTabNavigation();
@@ -198,6 +202,9 @@ export function PlatformManagerCalendarScreen() {
       return "confirmed";
     }
     if (googleBusySet.has(iso)) return "busy";
+    if (events.some((event) => event.date === iso && event.status === "awaiting_guest")) {
+      return "waiting";
+    }
     if (events.some((event) => event.date === iso && event.status === "pending")) {
       return "pending";
     }
@@ -239,14 +246,28 @@ export function PlatformManagerCalendarScreen() {
     setCopied(true);
   }
 
+  useEffect(() => {
+    function openConnect() {
+      if (google.needsReconnect) {
+        window.location.href = `/api/calendar/google/start${listingId ? `?listingId=${encodeURIComponent(listingId)}` : ""}`;
+        return;
+      }
+      setConnectStep(google.connected ? "manage" : "intro");
+      setConnectOpen(true);
+    }
+    window.addEventListener("vibeup-open-calendar-connect", openConnect);
+    return () => window.removeEventListener("vibeup-open-calendar-connect", openConnect);
+  }, [google.connected, google.needsReconnect, listingId]);
+
   function openRequest(requestId: string) {
     sessionStorage.setItem("vibeup-open-request", requestId);
+    window.dispatchEvent(new Event("vibeup-open-request"));
     setTab("notifications");
   }
 
   return (
     <div className="flex flex-col gap-3.5 px-1 pb-8 text-platform-text">
-      <ManagerAppHeader />
+      {embedded ? null : <ManagerAppHeader />}
 
       <div className="flex items-end justify-between gap-3">
         <div className="flex flex-col gap-0.5">
@@ -379,19 +400,25 @@ export function PlatformManagerCalendarScreen() {
                           : "#F091B2"
                         : mark === "confirmed"
                           ? "#3ECFCF"
-                          : mark === "busy"
-                            ? "#8A8D95"
-                            : "transparent",
+                          : mark === "waiting"
+                            ? "#E0B15A"
+                            : mark === "busy"
+                              ? "#8A8D95"
+                              : "transparent",
                   }}
                 />
               </button>
             );
           })}
         </div>
-        <div className="mt-1 flex justify-center gap-3.5 pt-1 text-[11.5px] text-platform-text-secondary">
+        <div className="mt-1 flex flex-wrap justify-center gap-x-3.5 gap-y-1 pt-1 text-[11.5px] text-platform-text-secondary">
           <span className="flex items-center gap-1.5">
             <span className="h-[7px] w-[7px] rounded-full bg-platform-pink" />
             Da rispondere
+          </span>
+          <span className="flex items-center gap-1.5">
+            <span className="h-[7px] w-[7px] rounded-full bg-[#E0B15A]" />
+            In attesa
           </span>
           <span className="flex items-center gap-1.5">
             <span className="h-[7px] w-[7px] rounded-full bg-platform-teal" />
@@ -449,9 +476,11 @@ export function PlatformManagerCalendarScreen() {
                   background:
                     event.status === "pending"
                       ? "#F091B2"
-                      : event.status === "confirmed"
-                        ? "#3ECFCF"
-                        : "#8A8D95",
+                      : event.status === "awaiting_guest"
+                        ? "#E0B15A"
+                        : event.status === "confirmed"
+                          ? "#3ECFCF"
+                          : "#8A8D95",
                 }}
               />
               <span className="min-w-0 flex-1">

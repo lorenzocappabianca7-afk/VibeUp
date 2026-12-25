@@ -52,24 +52,10 @@ const BusinessNotificationsScreen = dynamic(
     ),
   { loading: () => null },
 );
-const PlatformManagerRequestsScreen = dynamic(
+const PlatformManagerShell = dynamic(
   () =>
-    import("@/components/screens/platform-manager-requests-screen").then(
-      (mod) => mod.PlatformManagerRequestsScreen,
-    ),
-  { loading: () => null },
-);
-const PlatformManagerCalendarScreen = dynamic(
-  () =>
-    import("@/components/screens/platform-manager-calendar-screen").then(
-      (mod) => mod.PlatformManagerCalendarScreen,
-    ),
-  { loading: () => null },
-);
-const PlatformManagerProfileScreen = dynamic(
-  () =>
-    import("@/components/screens/platform-manager-profile-screen").then(
-      (mod) => mod.PlatformManagerProfileScreen,
+    import("@/components/screens/platform-manager-shell").then(
+      (mod) => mod.PlatformManagerShell,
     ),
   { loading: () => null },
 );
@@ -141,7 +127,8 @@ export function MobileShell() {
       className={cn(
         "relative mx-auto box-border min-h-dvh overflow-x-clip bg-background shadow-none sm:shadow-[0_0_60px_-15px_rgba(0,0,0,0.55)]",
         isDemoMode ? APP_SHELL_WIDTH_CLASS : PLATFORM_SHELL_WIDTH_CLASS,
-        !isDemoMode && "lg:ml-56 lg:mr-8 lg:max-w-6xl",
+        !isDemoMode && !isBusinessUser && "lg:ml-56 lg:mr-8 lg:max-w-6xl",
+        !isDemoMode && isBusinessUser && "md:max-w-7xl",
       )}
       style={{ backgroundColor: "#0F1115" }}
     >
@@ -156,28 +143,21 @@ export function MobileShell() {
           {managerChatOpen ? (
             <MessagesScreen isActive />
           ) : isBusinessUser ? (
+            isDemoMode ? (
             <>
               <TabPanel
                 tab="notifications"
                 activeTab={activeTab}
                 visited={visitedTabs.has("notifications")}
               >
-                {isDemoMode ? (
-                  <BusinessNotificationsScreen />
-                ) : (
-                  <PlatformManagerRequestsScreen />
-                )}
+                <BusinessNotificationsScreen />
               </TabPanel>
               <TabPanel
                 tab="calendar"
                 activeTab={activeTab}
                 visited={visitedTabs.has("calendar")}
               >
-                {isDemoMode ? (
-                  <BusinessCalendarScreen />
-                ) : (
-                  <PlatformManagerCalendarScreen />
-                )}
+                <BusinessCalendarScreen />
               </TabPanel>
               <TabPanel
                 tab="feste"
@@ -198,13 +178,12 @@ export function MobileShell() {
                 activeTab={activeTab}
                 visited={visitedTabs.has("profile")}
               >
-                {isDemoMode ? (
-                  <ProfileScreen isActive={activeTab === "profile"} />
-                ) : (
-                  <PlatformManagerProfileScreen />
-                )}
+                <ProfileScreen isActive={activeTab === "profile"} />
               </TabPanel>
             </>
+            ) : (
+              <PlatformManagerShell />
+            )
           ) : (
             <>
               {isDemoMode ? (

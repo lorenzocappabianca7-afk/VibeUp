@@ -42,7 +42,7 @@ export function ManagerAppHeader() {
         type="button"
         onClick={() => setTab("profile")}
         aria-label="Il tuo locale e impostazioni"
-        className="relative h-10 w-10 overflow-hidden rounded-[12px] border border-platform-border bg-platform-surface"
+        className="relative h-10 w-10 overflow-hidden rounded-full border border-platform-border bg-platform-surface"
       >
         {imageUrl ? (
           <SafeImage src={imageUrl} alt="" fill className="object-cover" sizes="40px" />

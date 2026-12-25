@@ -20,7 +20,11 @@ import { useEffect, useMemo, useState } from "react";
 
 type Filter = "reply" | "waiting" | "confirmed" | "past";
 
-export function PlatformManagerRequestsScreen() {
+export function PlatformManagerRequestsScreen({
+  embedded = false,
+}: {
+  embedded?: boolean;
+}) {
   const { venueName, listingId } = useManagerVenue();
   const {
     pendingManagerRequests,
@@ -72,6 +76,24 @@ export function PlatformManagerRequestsScreen() {
     } else setFilter("past");
     setOpenId(requestedId);
     sessionStorage.removeItem("vibeup-open-request");
+  }, [managedRequests, today]);
+
+  useEffect(() => {
+    function openStoredRequest() {
+      const requestedId = sessionStorage.getItem("vibeup-open-request");
+      if (!requestedId) return;
+      const match = managedRequests.find((item) => item.id === requestedId);
+      if (!match) return;
+      if (match.status === "pending_manager") setFilter("reply");
+      else if (isWaitingRequest(match)) setFilter("waiting");
+      else if (isConfirmedRequest(match) && !isPastRequest(match, today)) {
+        setFilter("confirmed");
+      } else setFilter("past");
+      setOpenId(requestedId);
+      sessionStorage.removeItem("vibeup-open-request");
+    }
+    window.addEventListener("vibeup-open-request", openStoredRequest);
+    return () => window.removeEventListener("vibeup-open-request", openStoredRequest);
   }, [managedRequests, today]);
 
   useEffect(() => {
@@ -130,7 +152,7 @@ export function PlatformManagerRequestsScreen() {
 
   return (
     <div className="flex flex-col gap-3.5 px-1 pb-8 text-platform-text">
-      <ManagerAppHeader />
+      {embedded ? null : <ManagerAppHeader />}
 
       <div className="flex flex-col gap-0.5">
         <p className="text-[14px] text-platform-text-secondary">{venueName}</p>

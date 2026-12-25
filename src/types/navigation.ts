@@ -33,6 +33,7 @@ export const PLATFORM_CONSUMER_TABS: TabItem[] = [
 export const PLATFORM_BUSINESS_TABS: TabItem[] = [
   { id: "notifications", label: "Richieste" },
   { id: "calendar", label: "Calendario" },
+  { id: "profile", label: "Locale" },
 ];
 
 /** @deprecated Prefer CONSUMER_TABS — kept for gradual migration */

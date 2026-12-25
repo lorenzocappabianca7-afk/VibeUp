@@ -13,15 +13,22 @@ interface OnboardingState {
   venuePending: boolean;
 }
 
+type FieldErrors = {
+  name?: string;
+  birthDate?: string;
+  phone?: string;
+  privacy?: string;
+  intent?: string;
+};
+
 export function OnboardingGate({
   enabled,
   onDone,
-  onUnderage,
   onSignOut,
 }: {
   enabled: boolean;
   onDone: (intent: "party" | "venue") => void;
-  onUnderage: (message: string) => void;
+  onUnderage?: (message: string) => void;
   onSignOut: () => void | Promise<void>;
 }) {
   const [state, setState] = useState<OnboardingState | null>(null);
@@ -30,6 +37,7 @@ export function OnboardingGate({
   const [phone, setPhone] = useState("");
   const [privacy, setPrivacy] = useState(false);
   const [intent, setIntent] = useState<"party" | "venue" | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -47,7 +55,7 @@ export function OnboardingGate({
       .then((payload) => {
         if (cancelled || !payload) return;
         setState(payload);
-        setName(payload.name || "");
+        setName(payload.google ? payload.name || "" : "");
         setPhone(payload.phone || "");
         setBirthDate(payload.birthDate || "");
       })
@@ -59,38 +67,29 @@ export function OnboardingGate({
 
   if (!enabled || !state?.needed) return null;
 
+  function validate(): FieldErrors {
+    const next: FieldErrors = {};
+    if (!name.trim()) next.name = "Inserisci nome e cognome.";
+    const issue = birthDateIssue(birthDate);
+    if (!birthDate.trim()) next.birthDate = "Inserisci la data di nascita.";
+    else if (issue === "too_young") next.birthDate = "Devi avere almeno 14 anni.";
+    else if (issue) next.birthDate = "Inserisci una data di nascita valida.";
+    if (phone.replace(/\D/g, "").length < 8) {
+      next.phone = "Inserisci un numero di telefono valido.";
+    }
+    if (!privacy) next.privacy = "Per entrare serve accettare la privacy.";
+    if (!intent) next.intent = "Scegli cosa vuoi fare su VibeUp.";
+    return next;
+  }
+
   async function submit(event: FormEvent) {
     event.preventDefault();
-    if (!intent) {
-      setError("Scegli come vuoi usare VibeUp.");
-      return;
-    }
-    if (birthDateIssue(birthDate) === "too_young") {
-      setBusy(true);
-      const response = await fetch("/api/auth/onboarding", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        credentials: "same-origin",
-        body: JSON.stringify({
-          name,
-          birthDate,
-          phone,
-          privacyAccepted: privacy,
-          intent,
-        }),
-      });
-      const payload = (await response.json().catch(() => ({}))) as {
-        error?: string;
-      };
-      setBusy(false);
-      onUnderage(
-        payload.error ||
-          "VibeUp è pensato per chi ha almeno 14 anni. Non possiamo aprire questo account.",
-      );
-      return;
-    }
-    setBusy(true);
+    const nextErrors = validate();
+    setFieldErrors(nextErrors);
     setError("");
+    if (Object.keys(nextErrors).length > 0) return;
+
+    setBusy(true);
     const response = await fetch("/api/auth/onboarding", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -105,60 +104,74 @@ export function OnboardingGate({
     });
     const payload = (await response.json().catch(() => ({}))) as {
       error?: string;
-      underage?: boolean;
+      field?: string;
       intent?: "party" | "venue";
     };
     setBusy(false);
-    if (payload.underage) {
-      onUnderage(
-        payload.error ||
-          "VibeUp è pensato per chi ha almeno 14 anni. Non possiamo aprire questo account.",
-      );
-      return;
-    }
     if (!response.ok) {
-      setError(payload.error || "Non sono riuscito a salvare i dati.");
+      const message = payload.error || "Non sono riuscito a salvare i dati.";
+      if (payload.field === "birthDate" || message.includes("14 anni")) {
+        setFieldErrors({ birthDate: message });
+      } else if (message.toLowerCase().includes("telefono")) {
+        setFieldErrors({ phone: message });
+      } else if (message.toLowerCase().includes("nome")) {
+        setFieldErrors({ name: message });
+      } else if (message.toLowerCase().includes("privacy")) {
+        setFieldErrors({ privacy: message });
+      } else {
+        setError(message);
+      }
       return;
     }
     setState((current) => (current ? { ...current, needed: false } : current));
-    onDone(payload.intent ?? intent);
+    onDone(payload.intent ?? intent ?? "party");
   }
-
-  const needsName = !state.google || !name.trim();
 
   return (
     <div className="fixed inset-0 z-[95] flex items-end justify-center bg-black/60 p-0 sm:items-center sm:p-6">
       <form
         onSubmit={(event) => void submit(event)}
-        className="w-full max-w-sm rounded-t-3xl bg-surface p-6 shadow-xl sm:rounded-3xl"
+        className="max-h-[100dvh] w-full max-w-sm overflow-y-auto rounded-t-3xl bg-surface p-6 shadow-xl sm:rounded-3xl"
       >
         <h2 className="text-xl font-bold text-primary-black">Il tuo primo accesso</h2>
         <p className="mt-2 text-sm text-primary-black/60">
           Ci servono pochi dati, una volta sola.
         </p>
-        {needsName || !state.google ? (
+        <label className="mt-4 block text-sm font-semibold text-primary-black">
+          Nome e cognome
           <input
             value={name}
             onChange={(event) => setName(event.target.value)}
-            placeholder="Nome"
-            className="mt-4 w-full rounded-2xl border border-primary-black/10 bg-background px-3 py-2.5 text-base"
+            className="mt-1 w-full rounded-2xl border border-primary-black/10 bg-background px-3 py-2.5 text-base font-normal"
           />
-        ) : (
-          <p className="mt-4 text-sm font-semibold text-primary-black">{name}</p>
-        )}
+        </label>
+        {fieldErrors.name ? (
+          <p className="mt-1 text-xs font-medium text-brand-pink">{fieldErrors.name}</p>
+        ) : null}
         <p className="mt-2 text-xs text-primary-black/45">{state.email}</p>
-        <input
-          type="date"
-          value={birthDate}
-          onChange={(event) => setBirthDate(event.target.value)}
-          className="mt-3 w-full rounded-2xl border border-primary-black/10 bg-background px-3 py-2.5 text-base"
-        />
-        <input
-          value={phone}
-          onChange={(event) => setPhone(event.target.value)}
-          placeholder="Telefono"
-          className="mt-3 w-full rounded-2xl border border-primary-black/10 bg-background px-3 py-2.5 text-base"
-        />
+        <label className="mt-3 block text-sm font-semibold text-primary-black">
+          Data di nascita
+          <input
+            type="date"
+            value={birthDate}
+            onChange={(event) => setBirthDate(event.target.value)}
+            className="mt-1 w-full rounded-2xl border border-primary-black/10 bg-background px-3 py-2.5 text-base font-normal"
+          />
+        </label>
+        {fieldErrors.birthDate ? (
+          <p className="mt-1 text-xs font-medium text-brand-pink">{fieldErrors.birthDate}</p>
+        ) : null}
+        <label className="mt-3 block text-sm font-semibold text-primary-black">
+          Telefono
+          <input
+            value={phone}
+            onChange={(event) => setPhone(event.target.value)}
+            className="mt-1 w-full rounded-2xl border border-primary-black/10 bg-background px-3 py-2.5 text-base font-normal"
+          />
+        </label>
+        {fieldErrors.phone ? (
+          <p className="mt-1 text-xs font-medium text-brand-pink">{fieldErrors.phone}</p>
+        ) : null}
         <label className="mt-3 flex items-start gap-2 text-sm text-primary-black/70">
           <input
             type="checkbox"
@@ -166,15 +179,32 @@ export function OnboardingGate({
             onChange={(event) => setPrivacy(event.target.checked)}
             className="mt-1"
           />
-          Accetto l’informativa privacy di VibeUp.
+          <span>
+            Accetto l’
+            <a
+              href="/privacy"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-semibold text-brand-teal underline"
+            >
+              informativa privacy
+            </a>{" "}
+            di VibeUp.
+          </span>
         </label>
-        <div className="mt-4 grid gap-2">
+        {fieldErrors.privacy ? (
+          <p className="mt-1 text-xs font-medium text-brand-pink">{fieldErrors.privacy}</p>
+        ) : null}
+        <p className="mt-4 text-sm font-semibold text-primary-black">
+          Cosa vuoi fare su VibeUp?
+        </p>
+        <div className="mt-2 grid gap-2">
           <button
             type="button"
             onClick={() => setIntent("party")}
-            className={`rounded-2xl border px-4 py-3 text-sm font-semibold ${
+            className={`rounded-2xl border-2 px-4 py-3 text-sm font-semibold ${
               intent === "party"
-                ? "border-brand-teal bg-brand-teal/10"
+                ? "border-brand-teal bg-brand-teal/15 text-primary-black shadow-[0_0_0_3px_rgba(50,180,180,0.18)]"
                 : "border-primary-black/10"
             }`}
           >
@@ -183,15 +213,18 @@ export function OnboardingGate({
           <button
             type="button"
             onClick={() => setIntent("venue")}
-            className={`rounded-2xl border px-4 py-3 text-sm font-semibold ${
+            className={`rounded-2xl border-2 px-4 py-3 text-sm font-semibold ${
               intent === "venue"
-                ? "border-brand-teal bg-brand-teal/10"
+                ? "border-brand-teal bg-brand-teal/15 text-primary-black shadow-[0_0_0_3px_rgba(50,180,180,0.18)]"
                 : "border-primary-black/10"
             }`}
           >
             Ho un locale
           </button>
         </div>
+        {fieldErrors.intent ? (
+          <p className="mt-1 text-xs font-medium text-brand-pink">{fieldErrors.intent}</p>
+        ) : null}
         {error ? <p className="mt-3 text-xs font-medium text-brand-pink">{error}</p> : null}
         <button
           type="submit"

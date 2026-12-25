@@ -92,7 +92,13 @@ function applyVenueTraits(
   };
 }
 
-export function PlatformManagerProfileScreen() {
+export function PlatformManagerProfileScreen({
+  embedded = false,
+  onBack,
+}: {
+  embedded?: boolean;
+  onBack?: () => void;
+} = {}) {
   const {
     businessProfile,
     currentUser,
@@ -194,14 +200,14 @@ export function PlatformManagerProfileScreen() {
 
   return (
     <div className="flex flex-col gap-4 px-1 pb-8 text-platform-text">
-      <ManagerAppHeader />
+      {embedded ? null : <ManagerAppHeader />}
       <button
         type="button"
-        onClick={() => setTab("notifications")}
+        onClick={() => (onBack ? onBack() : setTab("notifications"))}
         className="inline-flex min-h-11 items-center gap-1 text-[14px] font-semibold text-platform-teal"
       >
         <ChevronLeft className="h-4 w-4" strokeWidth={2} aria-hidden />
-        Richieste
+        {onBack ? "Indietro" : "Richieste"}
       </button>
       <h1 className="font-[family-name:var(--font-brand)] text-[26px] font-extrabold tracking-[-0.6px]">
         {isVenue ? "Il tuo locale" : "Il tuo profilo"}

@@ -23,6 +23,7 @@ import {
   Wand2,
 } from "lucide-react";
 import { useMemo, useState } from "react";
+import { SHOWCASE_LISTING_ID, SHOWCASE_LISTING_NAME } from "@/lib/showcase-demo";
 
 interface AdminLocationPublishPanelProps {
   onMessage: (message: string) => void;
@@ -51,6 +52,7 @@ export function AdminLocationPublishPanel({
     {},
   );
   const [assigningId, setAssigningId] = useState<string | null>(null);
+  const [restoringShowcase, setRestoringShowcase] = useState(false);
 
   const locationListings = useMemo(
     () =>
@@ -195,6 +197,7 @@ export function AdminLocationPublishPanel({
         </p>
       </div>
 
+      {false ? (
       <div className="rounded-3xl border border-primary-black/10 bg-surface p-4">
         <div className="flex items-start gap-3">
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-brand-teal/15 text-brand-teal">
@@ -237,6 +240,7 @@ export function AdminLocationPublishPanel({
           </div>
         </div>
       </div>
+      ) : null}
 
       <div className="rounded-3xl border border-primary-black/10 bg-surface p-4">
         <LocationPublishForm value={form} onChange={setForm} idPrefix="admin" />
@@ -349,6 +353,37 @@ export function AdminLocationPublishPanel({
                   >
                     Modifica
                   </button>
+                  {listing.id === SHOWCASE_LISTING_ID &&
+                  listing.location.name === SHOWCASE_LISTING_NAME ? (
+                    <button
+                      type="button"
+                      disabled={restoringShowcase}
+                      onClick={() => {
+                        setRestoringShowcase(true);
+                        void fetch("/api/admin/restore-showcase", {
+                          method: "POST",
+                          credentials: "same-origin",
+                        })
+                          .then(async (response) => {
+                            const payload = (await response.json().catch(() => ({}))) as {
+                              error?: string;
+                            };
+                            if (!response.ok) {
+                              onMessage(
+                                payload.error ||
+                                  "Non sono riuscito a ripristinare i dati demo.",
+                              );
+                              return;
+                            }
+                            onMessage("Dati demo ripristinati.");
+                          })
+                          .finally(() => setRestoringShowcase(false));
+                      }}
+                      className="rounded-full bg-brand-teal/15 px-3 py-1.5 text-xs font-bold text-brand-teal disabled:opacity-60"
+                    >
+                      {restoringShowcase ? "Ripristino…" : "Ripristina dati demo"}
+                    </button>
+                  ) : null}
                 </div>
                 <div className="mt-3 flex flex-col gap-2 sm:flex-row">
                   <input

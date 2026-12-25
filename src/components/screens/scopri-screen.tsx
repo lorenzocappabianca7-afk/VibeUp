@@ -16,6 +16,7 @@ import { usePartyCriteria } from "@/context/party-criteria-context";
 import { useTabNavigation } from "@/context/tab-navigation-context";
 import { formatBudgetBandsLabel } from "@/lib/demo/budget-label";
 import {
+  clearQueuedExploreCategory,
   hasQueuedExploreCategory,
   takeQueuedExploreCategory,
 } from "@/lib/explore-category-queue";
@@ -246,7 +247,8 @@ function UrlSync({
 
 export function ScopriScreen() {
   const { lang, t } = useDemoLanguage();
-  const { criteria, hasAppliedCriteria, servicesStepRequest } = usePartyCriteria();
+  const { criteria, hasAppliedCriteria, servicesStepRequest, clearCriteria } =
+    usePartyCriteria();
   const { setTab, activeTab } = useTabNavigation();
   const { hasUnreadNotifications, hasUnreadProfileComms } = useInboxBadge();
   const { requireAccount } = useAccountGate();
@@ -324,6 +326,28 @@ export function ScopriScreen() {
     window.addEventListener("vibeup-explore-category", applyQueued);
     return () => window.removeEventListener("vibeup-explore-category", applyQueued);
   }, [activeTab]);
+
+  useEffect(() => {
+    function resetScopri() {
+      clearQueuedExploreCategory();
+      clearCriteria();
+      setQuery("");
+      setPick("locali");
+      setShowAllLocations(false);
+      setView("list");
+      setFiltersOpen(false);
+      setFiltersOn(false);
+      setFilters(DEFAULT_EXPLORE_FILTERS);
+      setServiceFilters(DEFAULT_SERVICE_EXPLORE_FILTERS);
+      setWizardOpen(false);
+      setWizardStart(null);
+      setUrlCategory(null);
+      setUrlView(null);
+      window.scrollTo({ top: 0, left: 0, behavior: "auto" });
+    }
+    window.addEventListener("vibeup-scopri-reset", resetScopri);
+    return () => window.removeEventListener("vibeup-scopri-reset", resetScopri);
+  }, [clearCriteria]);
 
   useEffect(() => {
     let cancelled = false;

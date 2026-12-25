@@ -85,7 +85,7 @@ export function PlatformBottomNav({
       : PLATFORM_CONSUMER_TABS;
 
   return (
-    <PlatformStickyBar>
+    <PlatformStickyBar className={variant === "business" ? "md:hidden" : undefined}>
       <nav aria-label={t("Navigazione principale")} data-app-nav="" className="lg:flex lg:h-full lg:w-full lg:flex-col">
         <ul
           className={cn(

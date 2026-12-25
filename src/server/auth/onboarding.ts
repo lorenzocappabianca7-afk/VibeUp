@@ -17,10 +17,13 @@ export async function loadOnboardingState(userId: string) {
 
   const { data: authUser } = await admin.auth.admin.getUserById(userId);
   const meta = authUser.user?.user_metadata ?? {};
+  const google =
+    authUser.user?.app_metadata?.provider === "google" ||
+    (Array.isArray(authUser.user?.app_metadata?.providers) &&
+      authUser.user.app_metadata.providers.includes("google"));
   const googleName =
     (typeof meta.full_name === "string" && meta.full_name) ||
     (typeof meta.name === "string" && meta.name) ||
-    (typeof meta.display_name === "string" && meta.display_name) ||
     "";
 
   const { data: pending } = await admin
@@ -34,17 +37,16 @@ export async function loadOnboardingState(userId: string) {
   return {
     needed: !profile.onboarding_completed_at,
     email: String(profile.email ?? ""),
-    name: String(profile.display_name || googleName || ""),
+    name:
+      google && googleName && !googleName.includes("@")
+        ? String(googleName)
+        : "",
     phone: profile.phone ? String(profile.phone) : "",
     birthDate: profile.birth_date ? String(profile.birth_date) : "",
     signupIntent: profile.signup_intent ? String(profile.signup_intent) : null,
     role: String(profile.role ?? "consumer"),
     venuePending: Boolean(pending?.id),
-    google: Boolean(
-      authUser.user?.app_metadata?.provider === "google" ||
-        (Array.isArray(authUser.user?.app_metadata?.providers) &&
-          authUser.user.app_metadata.providers.includes("google")),
-    ),
+    google: Boolean(google),
   };
 }
 
@@ -67,6 +69,9 @@ export async function completeOnboarding(input: {
   }
   if (!input.privacyAccepted) {
     return { ok: false as const, error: "Per entrare serve accettare la privacy." };
+  }
+  if (!birthDate) {
+    return { ok: false as const, error: "Inserisci la data di nascita." };
   }
   const issue = birthDateIssue(birthDate);
   if (issue === "too_young") {
