@@ -5,6 +5,7 @@ import {
   type ManagerNotifyTarget,
   type NotifyResult,
 } from "@/server/notifications/manager-availability-notifier";
+import { trialEmailAllowed } from "@/server/notifications/trial-email";
 import type { AvailabilityRequest } from "@/types/availability-request";
 
 const UUID_RE =
@@ -112,6 +113,10 @@ export async function notifyManagerAboutAvailabilityRequest(
         result.error,
       );
       return result;
+    }
+
+    if (!trialEmailAllowed(request, manager.email)) {
+      return { ok: true };
     }
 
     const result = await sendAvailabilityRequestToManager(request, manager);

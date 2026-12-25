@@ -13,7 +13,7 @@ export default function ServiceNotFound() {
     <MissingPage
       title="Servizio non trovato"
       body="Il servizio che cerchi non esiste o è stato rimosso."
-      cta="Torna a Scopri"
+      cta="Torna alla Home"
       legacyCta="Torna a Esplora"
     />
   );

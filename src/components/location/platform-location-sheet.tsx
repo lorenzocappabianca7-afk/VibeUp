@@ -11,6 +11,7 @@ import { useDemoLanguage } from "@/context/demo-language-context";
 import { usePartyCriteria } from "@/context/party-criteria-context";
 import { calculateLocationDeposit } from "@/lib/booking-money";
 import { calculateDrinksCost } from "@/lib/drinks-quote";
+import { withAdminApp } from "@/lib/demo/shell";
 import { pushHomeHref } from "@/lib/home-navigation";
 import {
   includedPartyServices,
@@ -347,7 +348,7 @@ export function PlatformLocationSheet({
     }
     clearPendingAvailabilityDraft();
     setRequestOpen(false);
-    pushHomeHref(router, "/?tab=events");
+    pushHomeHref(router, withAdminApp("/?tab=events"));
   }
 
   useEffect(() => {
@@ -389,7 +390,7 @@ export function PlatformLocationSheet({
           type="button"
           onClick={() => {
             if (window.history.length > 1) router.back();
-            else pushHomeHref(router, "/?tab=home");
+            else pushHomeHref(router, withAdminApp("/?tab=home"));
           }}
           className="absolute left-4 top-4 z-[2] inline-flex h-11 w-11 items-center justify-center rounded-full bg-[#0F1115]/75 text-platform-text"
           aria-label={t("Indietro")}

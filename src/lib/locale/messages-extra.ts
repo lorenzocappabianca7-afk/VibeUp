@@ -434,6 +434,7 @@ export const EXTRA_EN: Record<string, string> = {
   "Inserisci la password.": "Enter your password.",
   Password: "Password",
   "Torna a Scopri": "Back to Discover",
+  "Torna alla Home": "Back to Home",
   "Non hai ancora una festa in programma.": "You do not have a party planned yet.",
   "Modifica la festa": "Edit the party",
   "Le tue feste": "Your parties",

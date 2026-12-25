@@ -13,7 +13,7 @@ export default function LocationNotFound() {
     <MissingPage
       title="Location non trovata"
       body="La location che cerchi non esiste o è stata rimossa."
-      cta="Torna a Scopri"
+      cta="Torna alla Home"
       legacyCta="Torna a Esplora"
     />
   );

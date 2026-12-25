@@ -217,11 +217,40 @@ export async function restoreShowcaseDemoData(listingId: string) {
 
   const conversations = await admin
     .from("chat_conversations")
-    .select("id")
+    .select("id, user_participant_id")
     .eq("location_id", venue.listingId);
-  const conversationIds = (conversations.data ?? []).map((row) => String(row.id));
+  const conversationRows = conversations.data ?? [];
+  const conversationIds = conversationRows.map((row) => String(row.id));
   if (conversationIds.length > 0) {
     await admin.from("chat_messages").delete().in("conversation_id", conversationIds);
+  }
+
+  const demoRequesterIds = new Set([
+    "7c0a4e21-9b3f-4d8a-a6e1-2f5c8d9b0a21",
+    "7c0a4e21-9b3f-4d8a-a6e1-2f5c8d9b0a22",
+    "7c0a4e21-9b3f-4d8a-a6e1-2f5c8d9b0a23",
+  ]);
+  const participantIds = conversationRows
+    .map((row) => String(row.user_participant_id ?? ""))
+    .filter(Boolean);
+  if (participantIds.length > 0) {
+    const participants = await admin
+      .from("chat_participants")
+      .select("id, app_user_id")
+      .in("id", participantIds);
+    const trialConversationIds = conversationRows
+      .filter((row) => {
+        const participant = (participants.data ?? []).find(
+          (item) => String(item.id) === String(row.user_participant_id),
+        );
+        const userId = String(participant?.app_user_id ?? "");
+        return Boolean(userId) && !demoRequesterIds.has(userId);
+      })
+      .map((row) => String(row.id));
+    if (trialConversationIds.length > 0) {
+      await admin.from("chat_messages").delete().in("conversation_id", trialConversationIds);
+      await admin.from("chat_conversations").delete().in("id", trialConversationIds);
+    }
   }
 
   return { ok: true as const };

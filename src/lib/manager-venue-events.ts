@@ -57,7 +57,7 @@ export function managerEventsFromRequests(
       return {
         id: request.id,
         title: payload.title || "Evento",
-        date: payload.date,
+        date: request.userSelectedDate || payload.date,
         startTime: payload.time,
         endTime: payload.endTime,
         guestCount: payload.guestCount,

@@ -3,6 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { DEMO_MODE_COOKIE, DEMO_MODE_COOKIE_VALUE } from "@/lib/demo/mode";
 import { isDemoKillSwitchOn } from "@/lib/demo/mode.server";
 import { isListedAdminEmail } from "@/lib/admin-access";
+import { getSupabaseServiceRoleKey, getSupabaseUrl } from "@/lib/supabase/env";
 import { isPlatformLive } from "@/lib/platform";
 import {
   getAuthCookieOptions,
@@ -262,7 +263,9 @@ async function gateRequest(
       return null;
     }
     if (isCatalogDetail(pathname)) {
-      const allowed = await requestIsListedAdmin(supabase);
+      const allowed =
+        (await requestIsListedAdmin(supabase)) ||
+        (await requestOwnsLocationDetail(supabase, pathname));
       if (!allowed) {
         const redirect = NextResponse.redirect(new URL("/", request.url));
         if (killed) clearDemoCookie(redirect);
@@ -282,6 +285,43 @@ async function requestIsListedAdmin(
     data: { user },
   } = await supabase.auth.getUser();
   return isListedAdminEmail(user?.email);
+}
+
+async function requestOwnsLocationDetail(
+  supabase: ReturnType<typeof createServerClient> | null,
+  pathname: string,
+) {
+  if (!supabase) return false;
+  const match = pathname.match(/^\/location\/([^/]+)\/?$/);
+  const listingId = match?.[1] ? decodeURIComponent(match[1]) : "";
+  if (!listingId) return false;
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return false;
+
+  const url = getSupabaseUrl();
+  const serviceKey = getSupabaseServiceRoleKey();
+  if (!url || !serviceKey) return false;
+  const admin = createServerClient(url, serviceKey, {
+    cookies: {
+      getAll() {
+        return [];
+      },
+      setAll() {},
+    },
+  });
+  const { data } = await admin
+    .from("listings")
+    .select("owner_id, status")
+    .eq("id", listingId)
+    .maybeSingle();
+  return Boolean(
+    data &&
+      data.owner_id === user.id &&
+      data.status &&
+      data.status !== "published",
+  );
 }
 
 export const config = {

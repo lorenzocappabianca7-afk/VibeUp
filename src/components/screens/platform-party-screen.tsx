@@ -312,6 +312,10 @@ export function PlatformPartyScreen({
           <div className="min-w-0">
             <p className="font-[family-name:var(--font-brand)] text-[17px] font-extrabold">
               {party.title}
+              {organizerOpenRequests.find((item) => item.id === party.id)
+                ?.eventPayload.trial
+                ? " · Prova"
+                : ""}
             </p>
             <p className="text-[13.5px] text-platform-text-secondary">
               {weekdayLong(party.date)} · {party.time}

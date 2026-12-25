@@ -39,7 +39,13 @@ export function ManagerRequestCard({
   onExpand?: () => void;
   onAccept: () => void;
   onDecline: () => void;
-  onPropose: (input: { date: string; time: string; endTime: string; note: string }) => void;
+  onPropose: (input: {
+    date: string;
+    time: string;
+    endTime: string;
+    note: string;
+    price: number | null;
+  }) => void;
   onWrite: () => void;
 }) {
   const payload = request.eventPayload;
@@ -60,6 +66,9 @@ export function ManagerRequestCard({
   const [time, setTime] = useState(payload.time);
   const [endTime, setEndTime] = useState(payload.endTime);
   const [note, setNote] = useState("");
+  const [price, setPrice] = useState(
+    payload.totalCost > 0 ? String(payload.totalCost) : "",
+  );
 
   if (!expanded) {
     return (
@@ -71,6 +80,7 @@ export function ManagerRequestCard({
         <span className="min-w-0 flex-1">
           <span className="block font-[family-name:var(--font-brand)] text-[15px] font-extrabold text-platform-text">
             {payload.title}
+            {payload.trial ? " · Prova" : ""}
           </span>
           <span className="mt-0.5 block text-[12.5px] text-platform-text-secondary">
             {formatPartyDay(payload.date)} · {payload.guestCount} ospiti
@@ -91,6 +101,7 @@ export function ManagerRequestCard({
         <div>
           <p className="font-[family-name:var(--font-brand)] text-[17px] font-extrabold text-platform-text">
             {payload.title}
+            {payload.trial ? " · Prova" : ""}
           </p>
           <p className="text-[13px] text-platform-text-secondary">
             {formatPartyDay(payload.date)} · {payload.time} – {payload.endTime} ·{" "}
@@ -150,6 +161,15 @@ export function ManagerRequestCard({
               className="h-11 rounded-[14px] border border-platform-border bg-platform-bg px-3 text-platform-text"
             />
           </div>
+          <input
+            type="number"
+            min={0}
+            inputMode="decimal"
+            value={price}
+            onChange={(event) => setPrice(event.target.value)}
+            placeholder="Prezzo proposto"
+            className="h-11 rounded-[14px] border border-platform-border bg-platform-bg px-3 text-platform-text"
+          />
           <textarea
             value={note}
             onChange={(event) => setNote(event.target.value)}
@@ -158,7 +178,16 @@ export function ManagerRequestCard({
           />
           <PlatformButton
             disabled={busy}
-            onClick={() => onPropose({ date, time, endTime, note })}
+            onClick={() => {
+              const parsed = Number(price);
+              onPropose({
+                date,
+                time,
+                endTime,
+                note,
+                price: Number.isFinite(parsed) && parsed >= 0 ? parsed : null,
+              });
+            }}
             className="h-12 w-full"
           >
             Invia proposta

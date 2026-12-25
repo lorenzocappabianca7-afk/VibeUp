@@ -62,7 +62,7 @@ export function LocationPageClient({
             tab="home"
             className="mt-4 inline-flex min-h-11 items-center justify-center rounded-full bg-platform-pink px-5 font-[family-name:var(--font-brand)] text-[15px] font-extrabold text-platform-bg"
           >
-            Torna a Scopri
+            Torna alla Home
           </HomeTabLink>
         </div>
       </div>

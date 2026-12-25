@@ -4,7 +4,10 @@ import { MobileShell } from "@/components/layout/mobile-shell";
 import { landingCopy } from "@/content/landing";
 import { getRequestLocale } from "@/lib/locale/server";
 import { localize } from "@/lib/locale/translate";
-import { getServerAdminAccess } from "@/lib/auth/staff-access";
+import {
+  getServerAdminAccess,
+  getServerVenueOwnerAccess,
+} from "@/lib/auth/staff-access";
 import { isPlatformLive } from "@/lib/platform";
 import type { Metadata } from "next";
 
@@ -23,7 +26,11 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   if (isPlatformLive()) return {};
   const params = await searchParams;
-  if (wantsAppPreview(params.app) && (await getServerAdminAccess()) === "allowed") {
+  if (
+    wantsAppPreview(params.app) &&
+    ((await getServerAdminAccess()) === "allowed" ||
+      (await getServerVenueOwnerAccess()))
+  ) {
     return {};
   }
   const copy = localize(await getRequestLocale(), landingCopy);
@@ -42,11 +49,13 @@ export default async function Home({
   const params = await searchParams;
   if (wantsAppPreview(params.app)) {
     const access = await getServerAdminAccess();
-    if (access === "allowed") return <MobileShell />;
+    if (access === "allowed" || (await getServerVenueOwnerAccess())) {
+      return <MobileShell />;
+    }
     return (
       <UnauthorizedAccess
         anonymous={access === "anonymous"}
-        description="La piattaforma in anteprima è riservata agli amministratori."
+        description="La piattaforma in anteprima è riservata agli amministratori e ai gestori."
       />
     );
   }

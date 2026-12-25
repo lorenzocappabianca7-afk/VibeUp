@@ -23,6 +23,14 @@ export const BUSINESS_TABS: TabItem[] = [
 
 /** Platform consumer bar. Demo keeps CONSUMER_TABS. */
 export const PLATFORM_CONSUMER_TABS: TabItem[] = [
+  { id: "events", label: "La mia festa" },
+  { id: "home", label: "Home" },
+  { id: "messages", label: "Messaggi" },
+  { id: "profile", label: "Profilo" },
+];
+
+/** Hidden chrome on pre-launch pages such as /iscriviti. */
+export const PRELAUNCH_PLATFORM_CONSUMER_TABS: TabItem[] = [
   { id: "home", label: "Scopri" },
   { id: "events", label: "La mia festa" },
   { id: "messages", label: "Messaggi" },

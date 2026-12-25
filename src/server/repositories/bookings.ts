@@ -156,6 +156,7 @@ function asPayload(value: unknown): AvailabilityEventPayload {
       raw.pendingService && typeof raw.pendingService === "object"
         ? (raw.pendingService as BookedService)
         : undefined,
+    trial: raw.trial === true ? true : undefined,
   };
 }
 
@@ -333,6 +334,29 @@ async function resolveListingId(locationId: string): Promise<string | null> {
   return data?.id ?? null;
 }
 
+async function resolveListingRequestAccess(params: {
+  listingId: string | null;
+  requesterId: string;
+}): Promise<{ ok: true; trial: boolean } | { ok: false; error: string }> {
+  if (!params.listingId) return { ok: true, trial: false };
+  const supabase = getSupabaseAdmin();
+  const { data } = await supabase
+    .from("listings")
+    .select("id, status, owner_id")
+    .eq("id", params.listingId)
+    .maybeSingle();
+  if (!data) {
+    return { ok: false, error: "Questo locale non è disponibile." };
+  }
+  if (data.status === "published") return { ok: true, trial: false };
+
+  const isOwner = Boolean(data.owner_id && data.owner_id === params.requesterId);
+  if (!isOwner) {
+    return { ok: false, error: "Questo locale non è disponibile." };
+  }
+  return { ok: true, trial: true };
+}
+
 function createResponseTokenPair(): {
   responseToken: string;
   responseTokenExpiresAt: string;
@@ -489,6 +513,17 @@ export async function createAvailabilityRequest(params: {
   }
 
   const listingForBlock = await resolveListingId(params.locationId);
+  const listingAccess = await resolveListingRequestAccess({
+    listingId: listingForBlock,
+    requesterId: params.requesterId,
+  });
+  if (!listingAccess.ok) {
+    return { ok: false, error: listingAccess.error };
+  }
+  const eventPayload: AvailabilityEventPayload = listingAccess.trial
+    ? { ...params.eventPayload, trial: true }
+    : { ...params.eventPayload, trial: undefined };
+
   if (listingForBlock) {
     const { isListingDateBlocked } = await import(
       "@/server/repositories/venue-calendar"
@@ -569,7 +604,7 @@ export async function createAvailabilityRequest(params: {
       location_id: params.locationId,
       listing_id: listingId,
       location_name: params.locationName,
-      event_payload: params.eventPayload,
+      event_payload: eventPayload,
       response_token: responseToken,
       response_token_expires_at: responseTokenExpiresAt,
       response_token_used_at: null,
@@ -649,22 +684,22 @@ export async function createAvailabilityRequest(params: {
     const { ensureChatForAvailabilityRequest } = await import(
       "@/server/repositories/chat"
     );
-    const pendingService = params.eventPayload.pendingService;
+    const pendingService = eventPayload.pendingService;
     await ensureChatForAvailabilityRequest({
       requesterId: params.requesterId,
       requesterName: params.requesterName,
       locationId: params.locationId,
       locationName: params.locationName,
       serviceId:
-        params.eventPayload.requestKind === "service"
+        eventPayload.requestKind === "service"
           ? pendingService?.id
           : undefined,
       serviceName:
-        params.eventPayload.requestKind === "service"
+        eventPayload.requestKind === "service"
           ? pendingService?.providerName
           : undefined,
       category:
-        params.eventPayload.requestKind === "service"
+        eventPayload.requestKind === "service"
           ? pendingService?.category
           : "locali",
     });
@@ -675,6 +710,36 @@ export async function createAvailabilityRequest(params: {
   return {
     ok: true,
     request,
+  };
+}
+
+async function forwardTrialProposal(
+  requestId: string,
+): Promise<
+  { ok: true; request: AvailabilityRequest } | { ok: false; error: string }
+> {
+  const supabase = getSupabaseAdmin();
+  const now = new Date().toISOString();
+  const { data, error } = await supabase
+    .from("availability_requests")
+    .update({
+      status: "pending_user_review_proposal",
+      confirmation_deadline: computeConfirmationDeadline(new Date(now)),
+      confirmation_reminder_sent_at: null,
+    })
+    .eq("id", requestId)
+    .eq("status", "pending_admin_review")
+    .select("*")
+    .maybeSingle();
+  if (error || !data) {
+    return {
+      ok: false,
+      error: error?.message ?? "Proposta di prova non inoltrata.",
+    };
+  }
+  return {
+    ok: true,
+    request: rowToAvailabilityRequest(data as AvailabilityRequestRow),
   };
 }
 
@@ -1005,7 +1070,12 @@ export async function respondToAvailabilityRequestByToken(params: {
     };
   }
 
-  const request = rowToAvailabilityRequest(data as AvailabilityRequestRow);
+  let request = rowToAvailabilityRequest(data as AvailabilityRequestRow);
+  if (request.eventPayload.trial && request.status === "pending_admin_review") {
+    const forwarded = await forwardTrialProposal(request.id);
+    if (!forwarded.ok) return forwarded;
+    request = forwarded.request;
+  }
 
   if (params.action === "accept") {
     const deadline =
@@ -1014,6 +1084,11 @@ export async function respondToAvailabilityRequestByToken(params: {
     await extendSlotHoldForRequest(request.id, deadline);
   } else if (params.action === "decline") {
     await releaseSlotHoldForRequest(request.id);
+  }
+  if (request.status === "pending_user_review_proposal") {
+    const deadline =
+      request.confirmationDeadline ?? computeConfirmationDeadline(new Date(now));
+    await extendSlotHoldForRequest(request.id, deadline);
   }
   // propose → keep hold on original date until admin/user resolves
 
@@ -1130,6 +1205,7 @@ export async function updateAvailabilityRequestStatus(params: {
     pending_manager: [
       "pending_user_confirm",
       "pending_admin_review",
+      "pending_user_review_proposal",
       "declined",
       "cancelled",
     ],
@@ -1176,7 +1252,8 @@ export async function updateAvailabilityRequestStatus(params: {
   if (
     (params.nextStatus === "pending_user_confirm" ||
       params.nextStatus === "declined" ||
-      params.nextStatus === "pending_admin_review") &&
+      params.nextStatus === "pending_admin_review" ||
+      params.nextStatus === "pending_user_review_proposal") &&
     !isManager &&
     !requesterRejectingProposal
   ) {
@@ -1215,7 +1292,38 @@ export async function updateAvailabilityRequestStatus(params: {
   if (params.userSelectedPrice !== undefined) {
     patch.user_selected_price = params.userSelectedPrice;
   }
-  if (params.nextStatus === "pending_user_confirm") {
+  if (
+    params.nextStatus === "confirmed" &&
+    typeof params.userSelectedDate === "string" &&
+    params.userSelectedDate.trim()
+  ) {
+    const payload = asPayload(row.event_payload);
+    const selected = (row.manager_proposed_dates &&
+    Array.isArray(row.manager_proposed_dates)
+      ? row.manager_proposed_dates
+      : []
+    ).find(
+      (item) =>
+        item &&
+        typeof item === "object" &&
+        "date" in item &&
+        String((item as { date?: string }).date) === params.userSelectedDate,
+    ) as { date?: string; time?: string; endTime?: string } | undefined;
+    patch.event_payload = {
+      ...payload,
+      date: params.userSelectedDate.trim(),
+      time: selected?.time || payload.time,
+      endTime: selected?.endTime || payload.endTime,
+      totalCost:
+        typeof params.userSelectedPrice === "number"
+          ? params.userSelectedPrice
+          : payload.totalCost,
+    };
+  }
+  if (
+    params.nextStatus === "pending_user_confirm" ||
+    params.nextStatus === "pending_user_review_proposal"
+  ) {
     patch.confirmation_deadline = computeConfirmationDeadline();
     patch.confirmation_reminder_sent_at = null;
   }
@@ -1224,6 +1332,7 @@ export async function updateAvailabilityRequestStatus(params: {
     (params.nextStatus === "pending_user_confirm" ||
       params.nextStatus === "declined" ||
       params.nextStatus === "pending_admin_review" ||
+      params.nextStatus === "pending_user_review_proposal" ||
       params.nextStatus === "cancelled")
   ) {
     const now = new Date().toISOString();
@@ -1231,7 +1340,10 @@ export async function updateAvailabilityRequestStatus(params: {
     patch.manager_responded_at = now;
     if (params.nextStatus === "pending_user_confirm") {
       patch.manager_decision = "accept";
-    } else if (params.nextStatus === "pending_admin_review") {
+    } else if (
+      params.nextStatus === "pending_admin_review" ||
+      params.nextStatus === "pending_user_review_proposal"
+    ) {
       patch.manager_decision = "propose";
       const dates = Array.isArray(params.managerProposedDates)
         ? params.managerProposedDates.filter(
@@ -1265,7 +1377,17 @@ export async function updateAvailabilityRequestStatus(params: {
     return { ok: false, error: error?.message ?? "Aggiornamento fallito." };
   }
 
-  const request = rowToAvailabilityRequest(data as AvailabilityRequestRow);
+  let request = rowToAvailabilityRequest(data as AvailabilityRequestRow);
+
+  if (
+    request.eventPayload.trial &&
+    request.status === "pending_admin_review"
+  ) {
+    const forwarded = await forwardTrialProposal(request.id);
+    if (!forwarded.ok) return forwarded;
+    request = forwarded.request;
+    params = { ...params, nextStatus: "pending_user_review_proposal" };
+  }
 
   if (
     params.nextStatus === "declined" ||
@@ -1273,7 +1395,10 @@ export async function updateAvailabilityRequestStatus(params: {
     params.nextStatus === "expired"
   ) {
     await releaseSlotHoldForRequest(params.requestId);
-  } else if (params.nextStatus === "pending_user_confirm") {
+  } else if (
+    params.nextStatus === "pending_user_confirm" ||
+    params.nextStatus === "pending_user_review_proposal"
+  ) {
     const deadline =
       request.confirmationDeadline ?? computeConfirmationDeadline();
     await extendSlotHoldForRequest(params.requestId, deadline);

@@ -363,6 +363,7 @@ async function loadParticipant(id: string): Promise<ParticipantRow | null> {
 async function resolveConversationAccess(
   userId: string,
   conversationId: string,
+  asRole?: "user" | "provider",
 ): Promise<ConversationAccess | null> {
   const supabase = getSupabaseAdmin();
   const { data: conversation } = await supabase
@@ -383,7 +384,7 @@ async function resolveConversationAccess(
   );
   if (!userParticipant || !providerParticipant) return null;
 
-  if (userParticipant.app_user_id === userId) {
+  if (userParticipant.app_user_id === userId && asRole !== "provider") {
     return {
       conversation: conversation as ConversationRow,
       myParticipantId: userParticipant.id,
@@ -653,6 +654,7 @@ async function backfillProviderConversations(userId: string) {
 
 export async function listInboxForUser(
   userId: string,
+  asRole?: "user" | "provider",
 ): Promise<ChatInboxItem[]> {
   if (!isSupabaseConfigured()) return [];
   const supabase = getSupabaseAdmin();
@@ -720,7 +722,25 @@ export async function listInboxForUser(
     if (!userParticipant || !providerParticipant) continue;
 
     const accessRole: "user" | "provider" =
-      userParticipant.app_user_id === userId ? "user" : "provider";
+      asRole === "provider"
+        ? "provider"
+        : asRole === "user"
+          ? "user"
+          : userParticipant.app_user_id === userId
+            ? "user"
+            : "provider";
+    if (asRole === "user" && userParticipant.app_user_id !== userId) continue;
+    if (
+      asRole === "provider" &&
+      providerParticipant.app_user_id !== userId &&
+      !(await listingOwnedByUser(
+        userId,
+        conversation.location_id || providerParticipant.location_id || "",
+        conversation.service_id || providerParticipant.service_id || "",
+      ))
+    ) {
+      continue;
+    }
     const myParticipantId =
       accessRole === "user" ? userParticipant.id : providerParticipant.id;
 
@@ -743,10 +763,12 @@ export async function listInboxForUser(
 export async function listMessagesForUser(params: {
   userId: string;
   conversationId: string;
+  asRole?: "user" | "provider";
 }): Promise<ChatThreadMessage[]> {
   const access = await resolveConversationAccess(
     params.userId,
     params.conversationId,
+    params.asRole,
   );
   if (!access) {
     throw new Error("Conversazione non autorizzata.");
@@ -796,10 +818,12 @@ export async function sendInAppMessage(params: {
   userId: string;
   conversationId: string;
   body: string;
+  asRole?: "user" | "provider";
 }): Promise<ChatThreadMessage> {
   const access = await resolveConversationAccess(
     params.userId,
     params.conversationId,
+    params.asRole,
   );
   if (!access) {
     throw new Error("Mittente non autorizzato.");

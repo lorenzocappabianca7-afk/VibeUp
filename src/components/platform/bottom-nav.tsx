@@ -6,32 +6,50 @@ import { useAvailabilityRequests } from "@/context/availability-request-context"
 import { useInboxBadge } from "@/context/inbox-badge-context";
 import { useLocale } from "@/context/locale-context";
 import { useProfileCommunications } from "@/context/profile-communications-context";
+import { isPlatformLive } from "@/lib/platform";
 import { cn } from "@/lib/utils";
 import {
   PLATFORM_BUSINESS_TABS,
   PLATFORM_CONSUMER_TABS,
+  PRELAUNCH_PLATFORM_CONSUMER_TABS,
   type TabId,
   type TabItem,
 } from "@/types/navigation";
 import {
   CalendarDays,
+  House,
   Inbox,
   MessageCircle,
   PartyPopper,
   Search,
   Store,
   User,
+  type LucideIcon,
 } from "lucide-react";
-import type { LucideIcon } from "lucide-react";
+import { usePathname } from "next/navigation";
+import { useLayoutEffect, useState } from "react";
 
 const TAB_ICONS: Partial<Record<TabId, LucideIcon>> = {
-  home: Search,
+  home: House,
   events: PartyPopper,
   messages: MessageCircle,
   profile: User,
   notifications: Inbox,
   calendar: CalendarDays,
 };
+
+function useLiveConsumerChrome() {
+  const pathname = usePathname() || "/";
+  const [appPreview, setAppPreview] = useState(false);
+  useLayoutEffect(() => {
+    if (isPlatformLive() || pathname !== "/") {
+      setAppPreview(false);
+      return;
+    }
+    setAppPreview(new URLSearchParams(window.location.search).get("app") === "1");
+  }, [pathname]);
+  return isPlatformLive() || appPreview;
+}
 
 const BUSINESS_PROFILE_ICON = Store;
 
@@ -75,6 +93,7 @@ export function PlatformBottomNav({
     (item) => item.kind === "request_status" && item.unread,
   );
   const isVenue = !businessProfile || businessProfile.category === "locale";
+  const liveConsumerChrome = useLiveConsumerChrome();
   const tabs: TabItem[] =
     variant === "business"
       ? PLATFORM_BUSINESS_TABS.map((tab) =>
@@ -82,7 +101,9 @@ export function PlatformBottomNav({
             ? { ...tab, label: "Il mio profilo" }
             : tab,
         )
-      : PLATFORM_CONSUMER_TABS;
+      : liveConsumerChrome
+        ? PLATFORM_CONSUMER_TABS
+        : PRELAUNCH_PLATFORM_CONSUMER_TABS;
 
   return (
     <PlatformStickyBar className={variant === "business" ? "md:hidden" : undefined}>
@@ -98,7 +119,9 @@ export function PlatformBottomNav({
             const Icon =
               variant === "business" && tab.id === "profile"
                 ? BUSINESS_PROFILE_ICON
-                : (TAB_ICONS[tab.id] ?? User);
+                : tab.id === "home" && !liveConsumerChrome
+                  ? Search
+                  : (TAB_ICONS[tab.id] ?? User);
             const showCount = variant === "business" && tab.id === "notifications" && pendingCount > 0;
             const showBadge =
               (tab.id === "messages" && hasUnreadMessages) ||

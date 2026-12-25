@@ -41,6 +41,8 @@ export interface AvailabilityEventPayload {
   /** When requestKind is service, confirm adds this service to the target event. */
   targetEventId?: string;
   pendingService?: BookedService;
+  /** Owner/admin rehearsal on a draft venue. */
+  trial?: boolean;
 }
 
 export interface AvailabilityRequest {

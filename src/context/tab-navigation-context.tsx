@@ -4,7 +4,7 @@ import { useAppState } from "@/context/app-state-context";
 import { useDemoMode } from "@/context/demo-mode-context";
 import { useDemoLockedTab } from "@/lib/demo/chrome-lock";
 import { isBodyScrollLocked } from "@/lib/body-scroll-lock";
-import { buildShellTabHref, usesDemoShell } from "@/lib/demo/shell";
+import { buildShellTabHref, usesDemoShell, withAdminApp } from "@/lib/demo/shell";
 import { pushHomeHref, replaceHomeHref } from "@/lib/home-navigation";
 import { recoverInteractiveSession } from "@/lib/session-health";
 import {
@@ -322,7 +322,7 @@ export function TabNavigationProvider({ children }: { children: ReactNode }) {
           !isBusinessUser &&
           (tab === "home" || tab === "explore")
         ) {
-          replaceHomeHref("/");
+          replaceHomeHref(withAdminApp("/"));
           setTabParam(null);
         }
         return;

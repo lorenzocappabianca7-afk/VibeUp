@@ -369,7 +369,8 @@ export function formatChatTime(iso: string) {
 export { formatPreviewTime };
 
 export function ChatProvider({ children }: { children: ReactNode }) {
-  const { currentUser, isGuest } = useAppState();
+  const { currentUser, isGuest, isBusinessUser } = useAppState();
+  const chatAsRole = isBusinessUser ? "provider" : "user";
   const { isDemoMode } = useDemoMode();
   const { syncUnreadMessages } = useInboxBadge();
   const pushEnabled = normalizeUserSettings(currentUser.settings).notifications
@@ -490,9 +491,12 @@ export function ChatProvider({ children }: { children: ReactNode }) {
     let cancelled = false;
 
     async function refreshInbox() {
-      const response = await fetch("/api/chat/conversations", {
-        credentials: "same-origin",
-      });
+      const response = await fetch(
+        `/api/chat/conversations?asRole=${chatAsRole}`,
+        {
+          credentials: "same-origin",
+        },
+      );
       if (!response.ok) return;
       const payload = (await response.json().catch(() => null)) as {
         conversations?: Array<
@@ -552,7 +556,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
       cancelled = true;
       window.clearInterval(timer);
     };
-  }, [cloudChatEnabled, isDemoMode, userId]);
+  }, [chatAsRole, cloudChatEnabled, isDemoMode, userId]);
 
   useEffect(() => {
     if (!cloudChatEnabled || !openConversationId) return;
@@ -562,7 +566,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
 
     async function refreshThread() {
       const response = await fetch(
-        `/api/chat/messages?conversationId=${encodeURIComponent(openConversationId!)}`,
+        `/api/chat/messages?conversationId=${encodeURIComponent(openConversationId!)}&asRole=${chatAsRole}`,
         { credentials: "same-origin" },
       );
       if (!response.ok) return;
@@ -585,7 +589,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
       cancelled = true;
       window.clearInterval(timer);
     };
-  }, [cloudChatEnabled, openConversationId]);
+  }, [chatAsRole, cloudChatEnabled, openConversationId]);
 
   useEffect(() => {
     return () => {
@@ -747,7 +751,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
           method: "POST",
           credentials: "same-origin",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ conversationId, body }),
+          body: JSON.stringify({ conversationId, body, asRole: chatAsRole }),
         })
           .then(async (response) => {
             const payload = (await response.json().catch(() => null)) as {
@@ -796,7 +800,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
       }, delay);
       trackTimer(timer);
     },
-    [cloudChatEnabled, receiveIncoming, releaseTimer, trackTimer],
+    [chatAsRole, cloudChatEnabled, receiveIncoming, releaseTimer, trackTimer],
   );
 
   const startVendorConversation = useCallback(

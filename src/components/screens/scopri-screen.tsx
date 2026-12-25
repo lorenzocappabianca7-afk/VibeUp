@@ -866,7 +866,7 @@ export function ScopriScreen() {
                 }}
                 className="text-[13.5px] font-semibold text-platform-teal"
               >
-                {t("Scopri")}
+                {t("Home")}
               </button>
             ) : null}
           </div>

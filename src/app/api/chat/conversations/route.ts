@@ -52,7 +52,10 @@ export async function GET(request: NextRequest) {
   if ("error" in auth && auth.error) return auth.error;
 
   try {
-    const conversations = await listInboxForUser(auth.user!.id);
+    const asRoleRaw = request.nextUrl.searchParams.get("asRole")?.trim();
+    const asRole =
+      asRoleRaw === "provider" || asRoleRaw === "user" ? asRoleRaw : undefined;
+    const conversations = await listInboxForUser(auth.user!.id, asRole);
     return NextResponse.json({
       ok: true,
       configured: true,

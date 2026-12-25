@@ -63,7 +63,13 @@ interface AvailabilityRequestContextValue {
   ) => Promise<{ ok: true } | { ok: false; error: string }>;
   proposeAvailabilityRequest: (
     requestId: string,
-    input: { date: string; time: string; endTime: string; note: string },
+    input: {
+      date: string;
+      time: string;
+      endTime: string;
+      note: string;
+      price?: number | null;
+    },
   ) => Promise<{ ok: true } | { ok: false; error: string }>;
   confirmAvailabilityRequest: (requestId: string) => Promise<
     | {
@@ -367,9 +373,9 @@ export function AvailabilityRequestProvider({
 
     return pending.filter(
       (item) =>
-        item.requesterUserId !== currentUser.id &&
         Boolean(selectedVenueListingId) &&
-        item.listingId === selectedVenueListingId,
+        item.listingId === selectedVenueListingId &&
+        (item.eventPayload.trial || item.requesterUserId !== currentUser.id),
     );
   }, [
     currentUser.id,
@@ -421,7 +427,6 @@ export function AvailabilityRequestProvider({
 
   const organizerOpenRequests = useMemo(() => {
     if (isGuest || isBusinessUser) return [];
-    if (canAccessAdminUi(currentUser.email, currentUser.role, isListedAdmin)) return [];
     return requests
       .filter(
         (item) =>
@@ -433,12 +438,9 @@ export function AvailabilityRequestProvider({
       )
       .sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt));
   }, [
-    currentUser.email,
     currentUser.id,
-    currentUser.role,
     isBusinessUser,
     isGuest,
-    isListedAdmin,
     requests,
   ]);
 
@@ -686,7 +688,13 @@ export function AvailabilityRequestProvider({
   const proposeAvailabilityRequest = useCallback(
     async (
       requestId: string,
-      input: { date: string; time: string; endTime: string; note: string },
+      input: {
+        date: string;
+        time: string;
+        endTime: string;
+        note: string;
+        price?: number | null;
+      },
     ) => {
       const proposedDates = input.date.trim()
         ? [
@@ -704,6 +712,7 @@ export function AvailabilityRequestProvider({
           action: "propose",
           managerNote: input.note,
           proposedDates,
+          proposedPrice: input.price ?? null,
         });
         if (!remote.ok) {
           return { ok: false as const, error: remote.error };

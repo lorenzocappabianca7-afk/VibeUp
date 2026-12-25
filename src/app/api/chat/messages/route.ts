@@ -56,11 +56,15 @@ export async function GET(request: NextRequest) {
       { status: 400 },
     );
   }
+  const asRoleRaw = request.nextUrl.searchParams.get("asRole")?.trim();
+  const asRole =
+    asRoleRaw === "provider" || asRoleRaw === "user" ? asRoleRaw : undefined;
 
   try {
     const messages = await listMessagesForUser({
       userId: auth.user!.id,
       conversationId,
+      asRole,
     });
     return NextResponse.json({ ok: true, messages });
   } catch (error) {
@@ -103,6 +107,10 @@ export async function POST(request: NextRequest) {
     typeof payload.body === "string"
       ? limitText(payload.body, REQUEST_LIMITS.chatMessageChars)
       : "";
+  const asRole =
+    payload.asRole === "provider" || payload.asRole === "user"
+      ? payload.asRole
+      : undefined;
 
   if (!conversationId || !text) {
     return NextResponse.json(
@@ -116,6 +124,7 @@ export async function POST(request: NextRequest) {
       userId: auth.user!.id,
       conversationId,
       body: text,
+      asRole,
     });
     return NextResponse.json({ ok: true, message });
   } catch (error) {

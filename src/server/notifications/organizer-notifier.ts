@@ -5,6 +5,7 @@ import {
   confirmationDeadlineCountdownLabel,
 } from "@/lib/availability/confirmation-deadline";
 import { sendTransactionalEmail } from "@/lib/email/mailer";
+import { trialEmailAllowed } from "@/server/notifications/trial-email";
 import { getSiteUrl } from "@/lib/site";
 import { ONLINE_PAYMENTS_ENABLED } from "@/lib/payments/online-payments";
 import { formatCurrency, formatDate } from "@/lib/utils";
@@ -190,6 +191,9 @@ export async function notifyOrganizerOfManagerDecision(
     );
     return { ok: false, error: "Email organizzatore mancante." };
   }
+  if (!trialEmailAllowed(request, to)) {
+    return { ok: true };
+  }
 
   const { subject, text } = buildDecisionBody(request);
   return sendViaEmail({
@@ -213,6 +217,9 @@ export async function notifyOrganizerOfProposal(
       requestId: request.id,
     });
     return { ok: false, error: "Email organizzatore mancante." };
+  }
+  if (!trialEmailAllowed(request, to)) {
+    return { ok: true };
   }
 
   const { subject, text } = buildProposalBody(request);

@@ -2,6 +2,7 @@ import { getRequestStatusShortLabel } from "@/lib/availability/request-status-di
 import { sendTransactionalEmail } from "@/lib/email/mailer";
 import { getSiteUrl } from "@/lib/site";
 import { resolveManagerNotifyTarget } from "@/server/notifications/availability-request-notify";
+import { trialEmailAllowed } from "@/server/notifications/trial-email";
 import type {
   AvailabilityRequest,
   AvailabilityRequestStatus,
@@ -117,7 +118,7 @@ export async function notifyAvailabilityStatusChange(params: {
   let organizerResult: { ok: boolean; error?: string } | undefined;
   if (!params.skipOrganizer) {
     const organizerEmail = params.request.requesterEmail?.trim().toLowerCase();
-    if (organizerEmail) {
+    if (organizerEmail && trialEmailAllowed(params.request, organizerEmail)) {
       const body = buildStatusChangeBody({
         request: params.request,
         nextStatus: params.nextStatus,
@@ -143,7 +144,7 @@ export async function notifyAvailabilityStatusChange(params: {
       locationId: params.request.locationId,
       listingId: params.listingId ?? null,
     });
-    if (manager?.email) {
+    if (manager?.email && trialEmailAllowed(params.request, manager.email)) {
       const body = buildStatusChangeBody({
         request: params.request,
         nextStatus: params.nextStatus,

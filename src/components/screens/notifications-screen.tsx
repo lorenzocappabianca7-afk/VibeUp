@@ -38,7 +38,7 @@ export function NotificationsScreen() {
         className="inline-flex min-h-11 items-center gap-1 text-[14px] font-semibold text-platform-teal"
       >
         <ChevronLeft className="h-4 w-4" strokeWidth={2} aria-hidden />
-        {t("Scopri")}
+        {t("Home")}
       </button>
       <PlatformPageHeader
         title={t("Notifiche")}
