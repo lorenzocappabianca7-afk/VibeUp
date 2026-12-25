@@ -14,7 +14,9 @@ import {
 export function uniqueImages(images: Array<string | null | undefined>): string[] {
   return images.filter(
     (image, index, list): image is string =>
-      Boolean(image) && list.indexOf(image) === index,
+      typeof image === "string" &&
+      image.trim().length > 0 &&
+      list.indexOf(image) === index,
   );
 }
 

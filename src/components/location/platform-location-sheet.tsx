@@ -361,19 +361,23 @@ export function PlatformLocationSheet({
 
   return (
     <div className="relative min-h-dvh bg-platform-bg pb-[196px] text-platform-text">
-      <div className="relative h-[330px] lg:h-[420px]">
-        <ImageCarousel
-          images={photos}
-          alt={location.name}
-          className="h-full"
-          frameClassName="h-full"
-          sizes="(max-width: 1024px) 100vw, 72rem"
-          priority
-          showDots={false}
-          showCounter={false}
-          activeIndex={photoIndex}
-          onIndexChange={setPhotoIndex}
-        />
+      <div className="relative h-[330px] bg-platform-border lg:h-[420px]">
+        {photos.length > 0 ? (
+          <ImageCarousel
+            images={photos}
+            alt={location.name}
+            className="h-full"
+            frameClassName="h-full"
+            sizes="(max-width: 1024px) 100vw, 72rem"
+            priority
+            showDots={false}
+            showCounter={false}
+            activeIndex={photoIndex}
+            onIndexChange={setPhotoIndex}
+          />
+        ) : (
+          <div className="h-full w-full bg-platform-border" aria-hidden />
+        )}
         <button
           type="button"
           onClick={() => {

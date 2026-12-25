@@ -4,13 +4,17 @@ import { VibeUpCalendar } from "@/components/ui/vibeup-calendar";
 import { SafeImage } from "@/components/ui/safe-image";
 import { useAppState } from "@/context/app-state-context";
 import { useDemoLanguage } from "@/context/demo-language-context";
-import { requestActivationEmail } from "@/lib/auth/request-activation-email";
+import {
+  requestEmailCode,
+  startGoogleSignIn,
+  verifyEmailCode,
+} from "@/lib/auth/passwordless";
 import { useBodyScrollLock } from "@/lib/body-scroll-lock";
 import { todayIso } from "@/lib/calendar-date";
 import { formatEuro, intlLocale } from "@/lib/locale/format";
 import { dateFromCalendarValue } from "@/lib/calendar-date";
 import { Info, X } from "lucide-react";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState } from "react";
 
 interface PlatformRequestSheetProps {
   open: boolean;
@@ -65,7 +69,7 @@ export function PlatformRequestSheet({
   onPersistDraft,
 }: PlatformRequestSheetProps) {
   const { lang, t } = useDemoLanguage();
-  const { createAccount, isGuest, isStorageHydrated } = useAppState();
+  const { isGuest, isStorageHydrated } = useAppState();
   const [calendarOpen, setCalendarOpen] = useState(false);
   const [blockedDates, setBlockedDates] = useState<string[]>([]);
 
@@ -89,8 +93,8 @@ export function PlatformRequestSheet({
     };
   }, [date, locationId, open]);
   const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [passwordMode, setPasswordMode] = useState(false);
+  const [code, setCode] = useState("");
+  const [codeSent, setCodeSent] = useState(false);
   const [authError, setAuthError] = useState("");
   const [authInfo, setAuthInfo] = useState("");
   const [authBusy, setAuthBusy] = useState(false);
@@ -108,31 +112,13 @@ export function PlatformRequestSheet({
 
   if (!open) return null;
 
-  async function handlePasswordLogin(event: FormEvent) {
-    event.preventDefault();
-    const trimmedEmail = email.trim().toLowerCase();
-    if (!trimmedEmail.includes("@")) {
-      setAuthError(t("Inserisci un’email valida."));
-      return;
-    }
-    if (!password) {
-      setAuthError(t("Inserisci la password."));
-      return;
-    }
+  async function handleGoogle() {
     setAuthBusy(true);
     setAuthError("");
     onPersistDraft(true);
-    const result = await createAccount({
-      name: trimmedEmail,
-      email: trimmedEmail,
-      phoneNumber: "",
-      password,
-      mode: "login",
-    });
+    const result = await startGoogleSignIn(returnPath);
     setAuthBusy(false);
-    if (!result.ok) {
-      setAuthError(result.error);
-    }
+    if (!result.ok) setAuthError(result.error);
   }
 
   async function handleMagicLink() {
@@ -145,21 +131,31 @@ export function PlatformRequestSheet({
     setAuthError("");
     setAuthInfo("");
     onPersistDraft(true);
-    const result = await requestActivationEmail({
-      email: trimmedEmail,
-      name: trimmedEmail.split("@")[0] || "ciao",
-      next: returnPath,
-    });
-    setAuthBusy(false);
-    if (!result.ok) {
-      setAuthError(result.error);
+    if (!codeSent) {
+      const result = await requestEmailCode({
+        email: trimmedEmail,
+        name: trimmedEmail.split("@")[0] || "ciao",
+        next: returnPath,
+        purpose: "login",
+      });
+      setAuthBusy(false);
+      if (!result.ok) {
+        setAuthError(result.error);
+        return;
+      }
+      setCodeSent(true);
+      setAuthInfo(result.message);
       return;
     }
-    setAuthInfo(
-      t(
-        "Controlla la tua email. Quando apri il link, inviamo la richiesta.",
-      ),
-    );
+    const verified = await verifyEmailCode({
+      email: trimmedEmail,
+      code: code.trim(),
+      purpose: "login",
+    });
+    setAuthBusy(false);
+    if (!verified.ok) {
+      setAuthError(verified.error);
+    }
   }
 
   function handleSendClick() {
@@ -169,12 +165,6 @@ export function PlatformRequestSheet({
     }
     if (loggedIn) {
       onSend();
-      return;
-    }
-    if (passwordMode) {
-      void handlePasswordLogin({
-        preventDefault() {},
-      } as FormEvent);
       return;
     }
     void handleMagicLink();
@@ -207,7 +197,7 @@ export function PlatformRequestSheet({
         <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-4">
           <div className="overflow-hidden rounded-[20px] border border-platform-border bg-platform-surface">
             <div className="flex items-center gap-3 p-3">
-              <div className="relative h-14 w-14 overflow-hidden rounded-[14px]">
+              <div className="relative h-14 w-14 overflow-hidden rounded-[14px] bg-platform-border">
                 <SafeImage
                   src={imageUrl}
                   alt=""
@@ -307,16 +297,21 @@ export function PlatformRequestSheet({
               <p className="text-[14px] font-semibold text-platform-text">
                 {t("Per inviarla, accedi in un attimo")}
               </p>
+              <button
+                type="button"
+                onClick={() => void handleGoogle()}
+                className="flex h-12 items-center justify-center rounded-[14px] border border-platform-border bg-platform-surface text-[15px] font-semibold text-platform-text"
+              >
+                {t("Continua con Google")}
+              </button>
               <div className="hidden" hidden aria-hidden="true">
                 <button type="button">{t("Con Apple")}</button>
-                <button type="button">{t("Con Google")}</button>
               </div>
               <form
                 className="flex flex-col gap-2"
                 onSubmit={(event) => {
                   event.preventDefault();
-                  if (passwordMode) void handlePasswordLogin(event);
-                  else void handleMagicLink();
+                  void handleMagicLink();
                 }}
               >
                 <input
@@ -327,28 +322,23 @@ export function PlatformRequestSheet({
                   placeholder={t("La tua email")}
                   className="h-12 rounded-[14px] border border-platform-border bg-platform-surface px-3.5 text-[15px] text-platform-text outline-none placeholder:text-platform-text-tertiary"
                 />
-                {passwordMode ? (
+                {codeSent ? (
                   <input
-                    type="password"
-                    autoComplete="current-password"
-                    value={password}
-                    onChange={(event) => setPassword(event.target.value)}
-                    placeholder={t("Password")}
-                    className="h-12 rounded-[14px] border border-platform-border bg-platform-surface px-3.5 text-[15px] text-platform-text outline-none placeholder:text-platform-text-tertiary"
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
+                    value={code}
+                    onChange={(event) =>
+                      setCode(event.target.value.replace(/\D/g, "").slice(0, 6))
+                    }
+                    placeholder={t("Codice a 6 cifre")}
+                    className="h-12 rounded-[14px] border border-platform-border bg-platform-surface px-3.5 text-center text-[18px] tracking-[0.3em] text-platform-text outline-none placeholder:text-platform-text-tertiary"
                   />
                 ) : null}
                 <button
-                  type="button"
-                  onClick={() => {
-                    setPasswordMode((current) => !current);
-                    setAuthError("");
-                    setAuthInfo("");
-                  }}
+                  type="submit"
                   className="text-center text-[13.5px] font-semibold text-platform-teal"
                 >
-                  {passwordMode
-                    ? t("Oppure entra con il link email")
-                    : t("Ho già un account: entra con email e password")}
+                  {codeSent ? t("Entra con il codice") : t("Continua con email")}
                 </button>
               </form>
               {authError ? (

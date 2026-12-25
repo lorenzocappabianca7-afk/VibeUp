@@ -64,6 +64,8 @@ export function PlatformProfileScreen({
     favoriteServiceIds,
     isGuest,
     switchAccount,
+    signOutEverywhere,
+    deleteAccount,
     updateCurrentUser,
   } = useAppState();
   const { organizerOpenRequests } = useAvailabilityRequests();
@@ -72,6 +74,10 @@ export function PlatformProfileScreen({
   const [settingsPanel, setSettingsPanel] = useState<SettingsPanelId | null>(
     null,
   );
+  const [venuePending, setVenuePending] = useState(false);
+  const [deleteCode, setDeleteCode] = useState("");
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [deleteError, setDeleteError] = useState("");
   const [avatarCropFile, setAvatarCropFile] = useState<File | null>(null);
   const [catalogLocations, setCatalogLocations] = useState<Location[]>([]);
 
@@ -79,6 +85,24 @@ export function PlatformProfileScreen({
     if (settingsPanel) setSettingsPanel(null);
     if (avatarCropFile) setAvatarCropFile(null);
   }
+
+  useEffect(() => {
+    if (isGuest) {
+      setVenuePending(false);
+      return;
+    }
+    let cancelled = false;
+    void fetch("/api/auth/onboarding", { credentials: "same-origin" })
+      .then(async (response) => {
+        if (!response.ok) return;
+        const payload = (await response.json()) as { venuePending?: boolean };
+        if (!cancelled) setVenuePending(Boolean(payload.venuePending));
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [isGuest, currentUser.id]);
 
   useEffect(() => {
     let cancelled = false;
@@ -315,6 +339,12 @@ export function PlatformProfileScreen({
         ))}
       </nav>
 
+      {venuePending ? (
+        <p className="rounded-[20px] border border-platform-border bg-platform-surface px-3.5 py-3 text-[13.5px] text-platform-text-secondary">
+          Richiesta in attesa. Finché un admin non assegna il locale resti un utente normale.
+        </p>
+      ) : null}
+
       <HardNavLink
         href="/business/onboarding"
         className="flex items-center gap-3 rounded-[20px] border border-platform-teal-border bg-platform-teal-muted p-3.5 text-platform-text"
@@ -333,22 +363,91 @@ export function PlatformProfileScreen({
         <span className="text-[13.5px] font-bold text-platform-teal">Inizia</span>
       </HardNavLink>
 
-      <button
-        type="button"
-        onClick={() => {
-          if (isGuest) {
+      {isGuest ? (
+        <button
+          type="button"
+          onClick={() => {
             openAuth({
               mode: "login",
               reason: "Accedi al tuo account VibeUp.",
             });
-            return;
-          }
-          switchAccount(GUEST_USER.id);
-        }}
-        className="mx-auto block text-[14px] font-semibold text-platform-text-secondary"
-      >
-        {isGuest ? "Accedi" : "Esci"}
-      </button>
+          }}
+          className="mx-auto block text-[14px] font-semibold text-platform-text-secondary"
+        >
+          Accedi
+        </button>
+      ) : (
+        <div className="flex flex-col items-center gap-3">
+          <button
+            type="button"
+            onClick={() => switchAccount(GUEST_USER.id)}
+            className="text-[14px] font-semibold text-platform-text-secondary"
+          >
+            Esci
+          </button>
+          <button
+            type="button"
+            onClick={() => signOutEverywhere()}
+            className="text-[14px] font-semibold text-platform-text-secondary"
+          >
+            Esci da tutti i dispositivi
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setDeleteOpen(true);
+              setDeleteError("");
+              setDeleteCode("");
+              void fetch("/api/auth/send-activation", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                credentials: "same-origin",
+                body: JSON.stringify({
+                  email: currentUser.email,
+                  purpose: "delete_account",
+                }),
+              });
+            }}
+            className="text-[14px] font-semibold text-platform-pink"
+          >
+            Elimina account
+          </button>
+          {deleteOpen ? (
+            <div className="w-full rounded-[20px] border border-platform-border bg-platform-surface p-3.5">
+              <p className="text-[13px] text-platform-text-secondary">
+                Ti abbiamo inviato un codice. Inseriscilo per eliminare l’account.
+              </p>
+              <input
+                inputMode="numeric"
+                value={deleteCode}
+                onChange={(event) =>
+                  setDeleteCode(event.target.value.replace(/\D/g, "").slice(0, 6))
+                }
+                placeholder="Codice a 6 cifre"
+                className="mt-2 h-11 w-full rounded-[14px] border border-platform-border bg-platform-bg px-3 text-center tracking-[0.3em]"
+              />
+              {deleteError ? (
+                <p className="mt-2 text-[13px] text-platform-pink">{deleteError}</p>
+              ) : null}
+              <button
+                type="button"
+                onClick={() => {
+                  void deleteAccount(currentUser.id, deleteCode).then((result) => {
+                    if (!result.ok) {
+                      setDeleteError(result.error);
+                      return;
+                    }
+                    setDeleteOpen(false);
+                  });
+                }}
+                className="mt-3 h-11 w-full rounded-full bg-platform-pink text-[14px] font-semibold text-platform-bg"
+              >
+                Conferma eliminazione
+              </button>
+            </div>
+          ) : null}
+        </div>
+      )}
     </div>
   );
 }

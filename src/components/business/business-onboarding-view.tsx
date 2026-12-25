@@ -69,7 +69,7 @@ export function BusinessOnboardingView(_props: {
         <div className="rounded-3xl border border-brand-teal/30 bg-brand-teal/10 p-5">
           <CheckCircle2 className="h-6 w-6 text-brand-teal" aria-hidden />
           <p className="mt-3 text-sm font-semibold text-primary-black">
-            Richiesta inviata. Ti contatteremo dopo la verifica.
+            Richiesta in attesa. Finché un admin non assegna il locale resti un utente normale.
           </p>
         </div>
       ) : (

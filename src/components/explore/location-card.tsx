@@ -181,27 +181,39 @@ export const LocationCard = memo(function LocationCard({
         onPointerMove={selectOnTap ? trackPointer : undefined}
         onClick={selectOnTap ? selectFromTap : undefined}
       >
-        <ImageCarousel
-          images={photos}
-          alt={location.name}
-          frameClassName="aspect-[16/10]"
-          sizes="(max-width: 448px) 100vw, 448px"
-          showDots={photos.length > 1}
-          priority={priority}
-          renderSlide={(_image, _index, imageNode) =>
-            openDetail ? (
-              <SoftNavLink
-                href={href}
-                className="absolute inset-0 block touch-pan-y"
-                draggable={false}
-              >
-                {imageNode}
-              </SoftNavLink>
-            ) : (
-              imageNode
-            )
-          }
-        />
+        {photos.length > 0 ? (
+          <ImageCarousel
+            images={photos}
+            alt={location.name}
+            frameClassName="aspect-[16/10]"
+            sizes="(max-width: 448px) 100vw, 448px"
+            showDots={photos.length > 1}
+            priority={priority}
+            renderSlide={(_image, _index, imageNode) =>
+              openDetail ? (
+                <SoftNavLink
+                  href={href}
+                  className="absolute inset-0 block touch-pan-y"
+                  draggable={false}
+                >
+                  {imageNode}
+                </SoftNavLink>
+              ) : (
+                imageNode
+              )
+            }
+          />
+        ) : openDetail ? (
+          <SoftNavLink
+            href={href}
+            className="relative block aspect-[16/10] bg-surface-2"
+            draggable={false}
+          >
+            <span className="sr-only">{location.name}</span>
+          </SoftNavLink>
+        ) : (
+          <div className="relative aspect-[16/10] bg-surface-2" aria-hidden />
+        )}
 
         {location.distanceBadge && (
           <div className="absolute left-3 top-3 z-10">

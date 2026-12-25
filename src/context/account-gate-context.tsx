@@ -4,8 +4,11 @@ import {
   CreateAccountModal,
   type AuthModalMode,
 } from "@/components/auth/create-account-modal";
+import { EnterVibeUpModal } from "@/components/auth/enter-vibeup-modal";
+import { useDemoMode } from "@/context/demo-mode-context";
 import { GUEST_USER, useAppState } from "@/context/app-state-context";
 import { requestActivationEmail } from "@/lib/auth/request-activation-email";
+import { getSupabaseBrowser, isSupabaseBrowserConfigured } from "@/lib/supabase/browser";
 import {
   createContext,
   useCallback,
@@ -43,6 +46,7 @@ export function AccountGateProvider({ children }: { children: ReactNode }) {
     isStorageHydrated,
     isAccountLocked,
   } = useAppState();
+  const { isDemoMode } = useDemoMode();
   const [modalReason, setModalReason] = useState<string | null>(null);
   const [modalMode, setModalMode] = useState<AuthModalMode>("login");
   const [modalEmail, setModalEmail] = useState("");
@@ -193,17 +197,37 @@ export function AccountGateProvider({ children }: { children: ReactNode }) {
     })();
   }
 
+  async function handlePasswordlessEntered() {
+    runAfterAccountRef.current = true;
+    if (isSupabaseBrowserConfigured()) {
+      await getSupabaseBrowser().auth.getSession();
+    }
+    setModalReason(null);
+    setModalEmail("");
+    window.location.reload();
+  }
+
   return (
     <AccountGateContext.Provider value={{ requireAccount, openAuth }}>
       {children}
-      <CreateAccountModal
-        open={open}
-        reason={modalReason ?? DEFAULT_REASON}
-        initialMode={modalMode}
-        initialEmail={modalEmail}
-        onClose={handleClose}
-        onSubmit={handleSubmit}
-      />
+      {isDemoMode ? (
+        <CreateAccountModal
+          open={open}
+          reason={modalReason ?? DEFAULT_REASON}
+          initialMode={modalMode}
+          initialEmail={modalEmail}
+          onClose={handleClose}
+          onSubmit={handleSubmit}
+        />
+      ) : (
+        <EnterVibeUpModal
+          open={open}
+          reason={modalReason ?? "Entra con Google oppure con il codice email."}
+          initialEmail={modalEmail}
+          onClose={handleClose}
+          onEntered={handlePasswordlessEntered}
+        />
+      )}
     </AccountGateContext.Provider>
   );
 }

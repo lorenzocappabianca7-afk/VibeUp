@@ -32,6 +32,8 @@ import {
   setAdminManagerViewEnabled,
 } from "@/lib/admin-access";
 import { isDemoEventId, isDemoMode } from "@/lib/demo/mode";
+import { verifyEmailCode } from "@/lib/auth/passwordless";
+import { OnboardingGate } from "@/components/auth/onboarding-gate";
 import { hasDemoFreshEntry, readDemoSession } from "@/lib/demo/session";
 import { DEMO_LOCAL_RESET_EVENT } from "@/lib/demo/testers";
 import {
@@ -285,13 +287,15 @@ interface AppStateContextValue {
       name?: string;
     }
   >;
-  deleteAccount: (id: string) => Promise<CreateAccountResult>;
+  deleteAccount: (id: string, code?: string) => Promise<CreateAccountResult>;
   switchAccount: (id: string) => void;
+  signOutEverywhere: () => void;
   updateCurrentUser: (updates: Partial<Omit<CurrentUser, "id">>) => void;
   changeAccountEmail: (
     nextEmail: string,
-    currentPassword: string,
+    currentPassword?: string,
   ) => Promise<CreateAccountResult>;
+  confirmAccountEmailChange: (code: string) => Promise<CreateAccountResult>;
   updateUserSettings: (patch: DeepPartialUserSettings) => void;
   changePassword: (
     currentPassword: string,
@@ -1708,6 +1712,12 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
         : undefined;
 
       if (isSupabaseBrowserConfigured()) {
+        if (!isDemoMode()) {
+          return {
+            ok: false,
+            error: "Entra con Google oppure con il codice email.",
+          };
+        }
         if (mode === "reset") {
           const result = await supabaseResetPassword(normalizedEmail);
           if (!result.ok) return result;
@@ -2199,7 +2209,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     [accounts, currentUserId],
   );
 
-  const deleteAccount = useCallback(async (id: string): Promise<CreateAccountResult> => {
+  const deleteAccount = useCallback(async (id: string, code?: string): Promise<CreateAccountResult> => {
     if (id === GUEST_USER.id) {
       return { ok: false, error: "Nessun account da eliminare." };
     }
@@ -2211,9 +2221,12 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       isCurrent &&
       (target?.authProvider === "supabase" || isSupabaseBrowserConfigured())
     ) {
-      const remote = await supabaseDeleteCurrentAccount();
+      if (!isDemoMode() && !code) {
+        return { ok: false, error: "Inserisci il codice ricevuto via email." };
+      }
+      const remote = await supabaseDeleteCurrentAccount(code ?? "");
       if (!remote.ok) return remote;
-      await supabaseSignOut();
+      await supabaseSignOut("local");
     }
 
     setPendingBiometricSetup(false);
@@ -2247,7 +2260,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       unlockSessionRef.current += 1;
       if (id === GUEST_USER.id) {
         setAdminManagerViewEnabled(false);
-        void supabaseSignOut();
+        void supabaseSignOut("local");
         setCurrentUserId(GUEST_USER.id);
         setIsAccountLocked(false);
         setUnlockError(null);
@@ -2273,6 +2286,16 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     [accounts, touchAccountActivity],
   );
 
+  const signOutEverywhere = useCallback(() => {
+    setPendingBiometricSetup(false);
+    unlockSessionRef.current += 1;
+    setAdminManagerViewEnabled(false);
+    void supabaseSignOut("global");
+    setCurrentUserId(GUEST_USER.id);
+    setIsAccountLocked(false);
+    setUnlockError(null);
+  }, []);
+
   const unlockAccount = useCallback(
     async (password: string): Promise<CreateAccountResult> => {
       const userId = currentUserIdRef.current;
@@ -2286,6 +2309,19 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       }
 
       if (account.authProvider === "supabase") {
+        if (!isDemoMode()) {
+          const result = await verifyEmailCode({
+            email: account.email,
+            code: password,
+            purpose: "unlock",
+          });
+          if (!result.ok) {
+            setUnlockError(result.error);
+            return { ok: false, error: result.error };
+          }
+          markUnlocked(userId);
+          return { ok: true };
+        }
         const result = await supabaseSignIn({
           email: account.email,
           password,
@@ -2604,7 +2640,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   const changeAccountEmail = useCallback(
     async (
       nextEmail: string,
-      currentPassword: string,
+      currentPassword?: string,
     ): Promise<CreateAccountResult> => {
       const userId = currentUserIdRef.current;
       if (userId === GUEST_USER.id) {
@@ -2616,13 +2652,6 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
         return { ok: false, error: "Inserisci un’email valida." };
       }
 
-      if (!currentPassword) {
-        return {
-          ok: false,
-          error: "Inserisci la password attuale per cambiare email.",
-        };
-      }
-
       const account = accountsRef.current.find((item) => item.id === userId);
       if (!account) {
         return { ok: false, error: "Account non trovato." };
@@ -2632,6 +2661,34 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
         account.authProvider === "supabase" ||
         isSupabaseBrowserConfigured()
       ) {
+        if (!isDemoMode()) {
+          const response = await fetch("/api/auth/email-change", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            credentials: "same-origin",
+            body: JSON.stringify({ action: "start", email }),
+          });
+          const payload = (await response.json().catch(() => ({}))) as {
+            error?: string;
+          };
+          if (!response.ok) {
+            return {
+              ok: false,
+              error: payload.error || "Non sono riuscito a inviare il codice.",
+            };
+          }
+          return {
+            ok: true,
+            needsEmailActivation: true,
+            email,
+          };
+        }
+        if (!currentPassword) {
+          return {
+            ok: false,
+            error: "Inserisci la password attuale per cambiare email.",
+          };
+        }
         const verify = await supabaseSignIn({
           email: account.email,
           password: currentPassword,
@@ -2645,6 +2702,13 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
           ok: true,
           needsEmailActivation: true,
           email,
+        };
+      }
+
+      if (!currentPassword) {
+        return {
+          ok: false,
+          error: "Inserisci la password attuale per cambiare email.",
         };
       }
 
@@ -2666,6 +2730,37 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
         ),
       );
       return { ok: true };
+    },
+    [],
+  );
+
+  const confirmAccountEmailChange = useCallback(
+    async (code: string): Promise<CreateAccountResult> => {
+      const response = await fetch("/api/auth/email-change", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "same-origin",
+        body: JSON.stringify({ action: "confirm", code }),
+      });
+      const payload = (await response.json().catch(() => ({}))) as {
+        error?: string;
+        email?: string;
+      };
+      if (!response.ok) {
+        return { ok: false, error: payload.error || "Codice non valido." };
+      }
+      const nextEmail = payload.email;
+      if (nextEmail) {
+        const userId = currentUserIdRef.current;
+        setAccounts((prev) =>
+          prev.map((item) =>
+            item.id === userId
+              ? normalizeAccount({ ...item, email: nextEmail })
+              : item,
+          ),
+        );
+      }
+      return { ok: true, email: nextEmail };
     },
     [],
   );
@@ -2820,8 +2915,10 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       issueActivationToken,
       deleteAccount,
       switchAccount,
+      signOutEverywhere,
       updateCurrentUser,
       changeAccountEmail,
+      confirmAccountEmailChange,
       updateUserSettings,
       changePassword,
       unlockAccount,
@@ -2878,8 +2975,10 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       issueActivationToken,
       deleteAccount,
       switchAccount,
+      signOutEverywhere,
       updateCurrentUser,
       changeAccountEmail,
+      confirmAccountEmailChange,
       updateUserSettings,
       changePassword,
       unlockAccount,
@@ -2906,6 +3005,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
               normalizeUserSettings(currentUser.settings).security
                 .biometricUnlock,
           )}
+          passwordless={!isDemoMode() && currentUser.authProvider === "supabase"}
           onSubmit={async (password) => {
             await unlockAccount(password);
           }}
@@ -2923,6 +3023,23 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
           onSwitchGuest={() => switchAccount(GUEST_USER.id)}
         />
       )}
+      <OnboardingGate
+        enabled={
+          !isDemoMode() &&
+          !isGuest &&
+          !isAccountLocked &&
+          currentUser.authProvider === "supabase"
+        }
+        onDone={(intent) => {
+          if (intent === "venue") {
+            window.location.assign("/business/onboarding");
+          }
+        }}
+        onUnderage={(message) => {
+          window.alert(message);
+          switchAccount(GUEST_USER.id);
+        }}
+      />
       <BiometricSetupModal
         open={pendingBiometricSetup && !isGuest && !isAccountLocked}
         accountName={currentUser.name}

@@ -72,12 +72,11 @@ function SavedQuoteCard({
 }) {
   const [open, setOpen] = useState(false);
   const { isDemoMode } = useDemoMode();
-  const photos =
-    quote.gallery.length > 0
-      ? quote.gallery.slice(0, 4)
-      : quote.imageUrl
-        ? [quote.imageUrl]
-        : [];
+  const photos = (
+    quote.gallery.length > 0 ? quote.gallery : quote.imageUrl ? [quote.imageUrl] : []
+  )
+    .filter((src) => src.trim().length > 0)
+    .slice(0, 4);
 
   return (
     <article className="overflow-hidden rounded-2xl border border-primary-black/10 bg-surface">

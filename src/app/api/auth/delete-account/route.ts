@@ -1,17 +1,23 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { sanitizePlainText } from "@/lib/security/sanitize";
 import { getSupabaseAdmin } from "@/lib/supabase/admin";
 import { getSupabaseServer } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
+import { consumeEmailLoginCode } from "@/server/auth/email-login";
 import {
   deleteListingsCompletely,
   purgeOrphanAccountData,
 } from "@/server/repositories/privacy-retention";
 import { rateLimit } from "@/server/http/rate-limit";
+import { rejectLargeRequest, REQUEST_LIMITS } from "@/server/http/request-limits";
 
 export const runtime = "nodejs";
 
-/** Deletes the signed-in Auth user (cascades to profiles). */
+/** Deletes the signed-in Auth user after a one-time email code. */
 export async function POST(request: NextRequest) {
+  const tooLarge = rejectLargeRequest(request, REQUEST_LIMITS.quoteBodyBytes);
+  if (tooLarge) return tooLarge;
+
   const limited = await rateLimit(request, {
     scope: "auth-delete-account",
     limit: 5,
@@ -26,6 +32,19 @@ export async function POST(request: NextRequest) {
     );
   }
 
+  let body: unknown;
+  try {
+    body = await request.json();
+  } catch {
+    return NextResponse.json({ error: "Richiesta non valida." }, { status: 400 });
+  }
+  const payload =
+    body && typeof body === "object" ? (body as Record<string, unknown>) : {};
+  if ("password" in payload || "role" in payload) {
+    return NextResponse.json({ error: "Richiesta non valida." }, { status: 400 });
+  }
+  const code = sanitizePlainText(String(payload.code ?? ""), 6);
+
   try {
     const supabase = await getSupabaseServer();
     const {
@@ -33,8 +52,23 @@ export async function POST(request: NextRequest) {
       error: userError,
     } = await supabase.auth.getUser();
 
-    if (userError || !user) {
+    if (userError || !user?.email) {
       return NextResponse.json({ error: "Non autenticato." }, { status: 401 });
+    }
+
+    const consumed = await consumeEmailLoginCode({
+      email: user.email,
+      code,
+      purpose: "delete_account",
+    });
+    if (!consumed.ok) {
+      const error =
+        consumed.error === "locked"
+          ? "Hai sbagliato il codice troppe volte. Richiedine uno nuovo."
+          : consumed.error === "expired"
+            ? "Il codice è scaduto. Richiedine uno nuovo."
+            : "Codice non valido.";
+      return NextResponse.json({ error }, { status: 400 });
     }
 
     const admin = getSupabaseAdmin();

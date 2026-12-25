@@ -1,8 +1,8 @@
 "use client";
 
+import { EmailCodeLoginForm } from "@/components/auth/email-code-login-form";
 import { AdminSectionLinks } from "@/components/admin/admin-section-links";
 import { Button } from "@/components/ui/button";
-import { FieldLabel } from "@/components/ui/form-fields";
 import {
   GUEST_USER,
   useAppState,
@@ -20,7 +20,7 @@ import {
 import { APP_SHELL_WIDTH_CLASS, cn } from "@/lib/utils";
 import type { DemoResponseRow } from "@/types/demo";
 import { Lock } from "lucide-react";
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 type SortDir = "asc" | "desc";
 
@@ -57,7 +57,6 @@ function compareByDate(a: DemoResponseRow, b: DemoResponseRow, dir: SortDir) {
 
 export function DemoResponsesPanel() {
   const {
-    createAccount,
     currentUser,
     isGuest,
     isStorageHydrated,
@@ -71,9 +70,7 @@ export function DemoResponsesPanel() {
   const [fromDate, setFromDate] = useState("");
   const [toDate, setToDate] = useState("");
   const [email, setEmail] = useState(ADMIN_CATALOG_EMAIL);
-  const [password, setPassword] = useState("");
   const [loginError, setLoginError] = useState("");
-  const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
     if (!allowed) return;
@@ -115,26 +112,8 @@ export function DemoResponsesPanel() {
   const stats = useMemo(() => computeDemoStats(filtered), [filtered]);
   const dateFilterActive = Boolean(fromDate || toDate);
 
-  async function handleLogin(event: FormEvent) {
-    event.preventDefault();
-    if (submitting) return;
-
-    setSubmitting(true);
+  async function handleEntered() {
     setLoginError("");
-    const result = await createAccount({
-      name: "Admin",
-      email: email.trim().toLowerCase(),
-      password,
-      mode: "login",
-    });
-    setSubmitting(false);
-
-    if (!result.ok) {
-      setLoginError(result.error);
-      return;
-    }
-
-    setPassword("");
   }
 
   if (!isStorageHydrated) {
@@ -176,42 +155,14 @@ export function DemoResponsesPanel() {
             </p>
           ) : null}
 
-          <form className="mt-6 space-y-4" onSubmit={(event) => void handleLogin(event)}>
-            <div>
-              <FieldLabel htmlFor="demo-control-email">Email</FieldLabel>
-              <input
-                id="demo-control-email"
-                type="email"
-                autoComplete="username"
-                value={email}
-                onChange={(event) => setEmail(event.target.value)}
-                className={inputClassName}
-                required
-              />
-            </div>
-            <div>
-              <FieldLabel htmlFor="demo-control-password">Password</FieldLabel>
-              <input
-                id="demo-control-password"
-                type="password"
-                autoComplete="current-password"
-                value={password}
-                onChange={(event) => setPassword(event.target.value)}
-                className={inputClassName}
-                required
-              />
-            </div>
-            {loginError ? (
-              <p className="text-sm font-medium text-brand-pink">{loginError}</p>
-            ) : null}
-            <Button
-              type="submit"
-              className="w-full"
-              disabled={submitting || !password}
-            >
-              {submitting ? "Accesso…" : "Entra"}
-            </Button>
-          </form>
+          {loginError ? (
+            <p className="text-sm font-medium text-brand-pink">{loginError}</p>
+          ) : null}
+          <EmailCodeLoginForm
+            email={email}
+            onEmailChange={setEmail}
+            onEntered={handleEntered}
+          />
         </div>
       </div>
     );

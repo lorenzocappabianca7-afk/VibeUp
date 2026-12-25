@@ -1047,7 +1047,7 @@ function SimilarLocationsCarousel({
                 className="block h-full overflow-clip rounded-3xl border border-primary-black/10 bg-background shadow-sm transition-colors duration-150 hover:border-primary-black touch-pan-y"
                 draggable={false}
               >
-                <div className="relative aspect-[16/10] overflow-clip">
+                <div className="relative aspect-[16/10] overflow-clip bg-surface-2">
                   <SafeImage
                     src={similarLocation.imageUrl}
                     alt={similarLocation.name}

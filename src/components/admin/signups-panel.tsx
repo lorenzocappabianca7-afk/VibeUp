@@ -1,8 +1,8 @@
 "use client";
 
+import { EmailCodeLoginForm } from "@/components/auth/email-code-login-form";
 import { AdminSectionLinks } from "@/components/admin/admin-section-links";
 import { Button } from "@/components/ui/button";
-import { FieldLabel } from "@/components/ui/form-fields";
 import { GUEST_USER, useAppState } from "@/context/app-state-context";
 import { ADMIN_CATALOG_EMAIL, canAccessAdminCatalog } from "@/lib/admin-access";
 import { APP_SHELL_WIDTH_CLASS, cn } from "@/lib/utils";
@@ -133,7 +133,7 @@ function downloadCsv(rows: SignupRow[]) {
 }
 
 export function SignupsPanel() {
-  const { createAccount, currentUser, isGuest, isStorageHydrated, switchAccount } = useAppState();
+  const { currentUser, isGuest, isStorageHydrated, switchAccount } = useAppState();
   const allowed = canAccessAdminCatalog(currentUser.email, currentUser.role);
   const [data, setData] = useState<Snapshot | null>(null);
   const [error, setError] = useState("");
@@ -145,9 +145,7 @@ export function SignupsPanel() {
   const [venue, setVenue] = useState("");
   const [marketing, setMarketing] = useState<"all" | "yes" | "no">("all");
   const [email, setEmail] = useState(ADMIN_CATALOG_EMAIL);
-  const [password, setPassword] = useState("");
   const [loginError, setLoginError] = useState("");
-  const [submitting, setSubmitting] = useState(false);
   const [pending, setPending] = useState<{ row: LeaderRow; excluded: boolean } | null>(null);
   const [reason, setReason] = useState("");
   const [actionError, setActionError] = useState("");
@@ -211,23 +209,8 @@ export function SignupsPanel() {
     });
   }, [data, marketing, query, school, venue, verified]);
 
-  async function handleLogin(event: FormEvent) {
-    event.preventDefault();
-    if (submitting) return;
-    setSubmitting(true);
+  async function handleEntered() {
     setLoginError("");
-    const result = await createAccount({
-      name: "Admin",
-      email: email.trim().toLowerCase(),
-      password,
-      mode: "login",
-    });
-    setSubmitting(false);
-    if (!result.ok) {
-      setLoginError(result.error);
-      return;
-    }
-    setPassword("");
   }
 
   async function saveExclusion(event: FormEvent) {
@@ -281,36 +264,12 @@ export function SignupsPanel() {
               L’account con cui sei connesso non può aprire questo pannello.
             </p>
           ) : null}
-          <form className="mt-6 space-y-4" onSubmit={(event) => void handleLogin(event)}>
-            <div>
-              <FieldLabel htmlFor="signups-email">Email</FieldLabel>
-              <input
-                id="signups-email"
-                type="email"
-                autoComplete="username"
-                value={email}
-                onChange={(event) => setEmail(event.target.value)}
-                className={inputClassName}
-                required
-              />
-            </div>
-            <div>
-              <FieldLabel htmlFor="signups-password">Password</FieldLabel>
-              <input
-                id="signups-password"
-                type="password"
-                autoComplete="current-password"
-                value={password}
-                onChange={(event) => setPassword(event.target.value)}
-                className={inputClassName}
-                required
-              />
-            </div>
-            {loginError ? <p className="text-sm font-medium text-brand-pink">{loginError}</p> : null}
-            <Button type="submit" className="w-full" disabled={submitting || !password}>
-              {submitting ? "Accesso…" : "Entra"}
-            </Button>
-          </form>
+          {loginError ? <p className="text-sm font-medium text-brand-pink">{loginError}</p> : null}
+          <EmailCodeLoginForm
+            email={email}
+            onEmailChange={setEmail}
+            onEntered={handleEntered}
+          />
         </div>
       </div>
     );

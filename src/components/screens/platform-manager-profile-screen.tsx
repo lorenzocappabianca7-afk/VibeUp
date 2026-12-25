@@ -100,6 +100,7 @@ export function PlatformManagerProfileScreen() {
     upsertManagedListing,
     saveBusinessProfile,
     switchAccount,
+    signOutEverywhere,
   } = useAppState();
   const { setTab } = useTabNavigation();
   const { listing, isVenue } = useManagerVenue();
@@ -341,6 +342,13 @@ export function PlatformManagerProfileScreen() {
         className="h-12 w-full text-platform-text-secondary"
       >
         Esci
+      </PlatformButton>
+      <PlatformButton
+        variant="secondary"
+        onClick={() => signOutEverywhere()}
+        className="h-12 w-full text-platform-text-secondary"
+      >
+        Esci da tutti i dispositivi
       </PlatformButton>
     </div>
   );

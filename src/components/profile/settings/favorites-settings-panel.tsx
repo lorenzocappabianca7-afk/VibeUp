@@ -158,7 +158,7 @@ export function FavoritesSettingsPanel({ onBack }: FavoritesSettingsPanelProps) 
                     className="flex gap-3 p-2 pr-11 touch-pan-y"
                     draggable={false}
                   >
-                    <div className="relative h-20 w-24 shrink-0 overflow-clip rounded-xl">
+                    <div className="relative h-20 w-24 shrink-0 overflow-clip rounded-xl bg-surface-2">
                       <SafeImage
                         src={location.imageUrl}
                         alt={location.name}

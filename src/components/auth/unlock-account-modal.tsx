@@ -2,6 +2,7 @@
 
 import { useBodyScrollLock } from "@/lib/body-scroll-lock";
 import { getBiometricLabel } from "@/lib/auth/biometric";
+import { requestEmailCode } from "@/lib/auth/passwordless";
 import { Fingerprint, LockKeyhole, ScanFace } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 
@@ -10,7 +11,8 @@ interface UnlockAccountModalProps {
   accountEmail: string;
   error?: string | null;
   biometricEnabled?: boolean;
-  onSubmit: (password: string) => void | Promise<void>;
+  passwordless?: boolean;
+  onSubmit: (secret: string) => void | Promise<void>;
   onUnlockBiometric?: () => void | Promise<void>;
   onSwitchGuest?: () => void;
 }
@@ -20,15 +22,18 @@ export function UnlockAccountModal({
   accountEmail,
   error,
   biometricEnabled = false,
+  passwordless = false,
   onSubmit,
   onUnlockBiometric,
   onSwitchGuest,
 }: UnlockAccountModalProps) {
   useBodyScrollLock(true);
-  const [password, setPassword] = useState("");
+  const [secret, setSecret] = useState("");
+  const [codeSent, setCodeSent] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [biometricSubmitting, setBiometricSubmitting] = useState(false);
   const [localError, setLocalError] = useState<string | null>(null);
+  const [info, setInfo] = useState<string | null>(null);
   const autoTriedRef = useRef(false);
   const onUnlockBiometricRef = useRef(onUnlockBiometric);
   const label = useMemo(() => getBiometricLabel(), []);
@@ -74,17 +79,37 @@ export function UnlockAccountModal({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [biometricEnabled]);
 
+  async function sendUnlockCode() {
+    setSubmitting(true);
+    setLocalError(null);
+    const result = await requestEmailCode({
+      email: accountEmail,
+      purpose: "unlock",
+    });
+    setSubmitting(false);
+    if (!result.ok) {
+      setLocalError(result.error);
+      return;
+    }
+    setInfo(result.message);
+    setCodeSent(true);
+  }
+
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
-    if (!password) {
-      setLocalError("Inserisci la password.");
+    if (passwordless && !codeSent) {
+      await sendUnlockCode();
+      return;
+    }
+    if (!secret) {
+      setLocalError(passwordless ? "Inserisci il codice." : "Inserisci la password.");
       return;
     }
 
     setSubmitting(true);
     setLocalError(null);
     try {
-      await onSubmit(password);
+      await onSubmit(secret);
     } finally {
       setSubmitting(false);
     }
@@ -117,8 +142,12 @@ export function UnlockAccountModal({
           È passato un po&apos; dall&apos;ultimo utilizzo di{" "}
           <span className="font-semibold text-primary-black">{accountName}</span>
           . Resta connesso su questo dispositivo: sblocca con{" "}
-          {biometricEnabled ? `${label} o la password` : "la password"}, senza
-          rifare l&apos;accesso.
+          {biometricEnabled
+            ? `${label} o ${passwordless ? "un codice email" : "la password"}`
+            : passwordless
+              ? "un codice email"
+              : "la password"}
+          , senza rifare l&apos;accesso.
         </p>
         <p className="mt-1 text-center text-xs text-primary-black/45">
           {accountEmail}
@@ -146,21 +175,31 @@ export function UnlockAccountModal({
         >
           {biometricEnabled && (
             <p className="text-center text-[11px] font-medium uppercase tracking-wide text-primary-black/35">
-              oppure password
+              oppure {passwordless ? "codice email" : "password"}
             </p>
           )}
-          <input
-            type="password"
-            value={password}
-            onChange={(event) => {
-              setPassword(event.target.value);
-              setLocalError(null);
-            }}
-            placeholder="Password"
-            autoComplete="current-password"
-            autoFocus={!biometricEnabled}
-            className="w-full rounded-2xl border border-primary-black/10 bg-background px-3 py-2.5 text-base text-primary-black outline-none placeholder:text-primary-black/40 focus:border-brand-teal"
-          />
+          {passwordless && !codeSent ? null : (
+            <input
+              type={passwordless ? "text" : "password"}
+              inputMode={passwordless ? "numeric" : undefined}
+              value={secret}
+              onChange={(event) => {
+                setSecret(
+                  passwordless
+                    ? event.target.value.replace(/\D/g, "").slice(0, 6)
+                    : event.target.value,
+                );
+                setLocalError(null);
+              }}
+              placeholder={passwordless ? "Codice a 6 cifre" : "Password"}
+              autoComplete={passwordless ? "one-time-code" : "current-password"}
+              autoFocus={!biometricEnabled}
+              className="w-full rounded-2xl border border-primary-black/10 bg-background px-3 py-2.5 text-base text-primary-black outline-none placeholder:text-primary-black/40 focus:border-brand-teal"
+            />
+          )}
+          {info ? (
+            <p className="text-xs text-primary-black/55">{info}</p>
+          ) : null}
           {(localError || error) && (
             <p className="text-xs font-medium text-brand-pink">
               {localError || error}
@@ -171,7 +210,13 @@ export function UnlockAccountModal({
             disabled={submitting || biometricSubmitting}
             className="w-full rounded-2xl bg-paper px-4 py-3 text-sm font-semibold text-ink-inverse disabled:opacity-60"
           >
-            {submitting ? "Verifico…" : "Sblocca con password"}
+            {submitting
+              ? "Verifico…"
+              : passwordless
+                ? codeSent
+                  ? "Sblocca con il codice"
+                  : "Ricevi un codice"
+                : "Sblocca con password"}
           </button>
         </form>
 

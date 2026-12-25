@@ -80,7 +80,7 @@ export const ScopriLocationCard = memo(function ScopriLocationCard({
         layout === "carousel" ? "w-[272px] max-w-full shrink-0 lg:w-full" : "w-full",
       )}
     >
-      <div className="relative h-[136px] overflow-hidden rounded-[20px] lg:h-[180px]">
+      <div className="relative h-[136px] overflow-hidden rounded-[20px] bg-platform-border lg:h-[180px]">
         <SoftNavLink href={href} className="absolute inset-0 block">
           <SafeImage
             src={location.imageUrl}

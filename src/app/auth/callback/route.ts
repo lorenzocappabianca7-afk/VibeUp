@@ -6,7 +6,7 @@ import { applyPendingManagerAssignment } from "@/server/auth/manager-access";
 
 export const runtime = "nodejs";
 
-/** Completes email confirm / password-recovery magic links from Supabase. */
+/** Completes Google Sign-In (and leftover Supabase auth codes). */
 export async function GET(request: NextRequest) {
   const { searchParams, origin } = request.nextUrl;
   const code = searchParams.get("code");
@@ -24,18 +24,10 @@ export async function GET(request: NextRequest) {
         await applyPendingManagerAssignment(data.user.id, data.user.email);
       }
       if (error) {
-        const failTarget =
-          next === "/reset-password"
-            ? `/reset-password?error=${encodeURIComponent("expired")}`
-            : "/?authError=callback";
-        return NextResponse.redirect(`${origin}${failTarget}`);
+        return NextResponse.redirect(`${origin}/?authError=callback`);
       }
     } catch {
-      const failTarget =
-        next === "/reset-password"
-          ? "/reset-password?error=callback"
-          : "/?authError=callback";
-      return NextResponse.redirect(`${origin}${failTarget}`);
+      return NextResponse.redirect(`${origin}/?authError=callback`);
     }
   }
 

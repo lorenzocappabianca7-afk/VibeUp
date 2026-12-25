@@ -44,6 +44,7 @@ export function AccountSettingsPanel({ onBack }: AccountSettingsPanelProps) {
     updateCurrentUser,
     updateUserSettings,
     changeAccountEmail,
+    confirmAccountEmailChange,
   } = useAppState();
   const { isDemoMode } = useDemoMode();
   const { setTab } = useTabNavigation();
@@ -57,6 +58,8 @@ export function AccountSettingsPanel({ onBack }: AccountSettingsPanelProps) {
   const [emailMessage, setEmailMessage] = useState<string | null>(null);
   const [emailError, setEmailError] = useState<string | null>(null);
   const [emailPassword, setEmailPassword] = useState("");
+  const [emailCode, setEmailCode] = useState("");
+  const [emailCodeSent, setEmailCodeSent] = useState(false);
   const [saving, setSaving] = useState(false);
   const flashTimerRef = useRef<number | null>(null);
 
@@ -91,25 +94,52 @@ export function AccountSettingsPanel({ onBack }: AccountSettingsPanelProps) {
     });
 
     if (emailChanged) {
-      if (!emailPassword) {
-        setEmailError("Inserisci la password attuale per cambiare email.");
+      if (isDemoMode) {
+        if (!emailPassword) {
+          setEmailError("Inserisci la password attuale per cambiare email.");
+          return;
+        }
+        setSaving(true);
+        const result = await changeAccountEmail(nextEmail, emailPassword);
+        setSaving(false);
+        if (!result.ok) {
+          setEmailError(result.error);
+          return;
+        }
+        setEmailPassword("");
+        if (result.needsEmailActivation) {
+          setEmailMessage(
+            `Ti abbiamo inviato una conferma a ${result.email}. L’indirizzo in account cambia dopo che apri il link (mittente info@vibeupevents.com).`,
+          );
+        } else {
+          setEmailMessage("Profilo aggiornato correttamente.");
+        }
         return;
       }
+
       setSaving(true);
-      const result = await changeAccountEmail(nextEmail, emailPassword);
-      setSaving(false);
-      if (!result.ok) {
-        setEmailError(result.error);
+      if (!emailCodeSent) {
+        const result = await changeAccountEmail(nextEmail);
+        setSaving(false);
+        if (!result.ok) {
+          setEmailError(result.error);
+          return;
+        }
+        setEmailCodeSent(true);
+        setEmailMessage(
+          `Ti abbiamo inviato un codice a ${nextEmail}. L’indirizzo cambia solo dopo il codice. Abbiamo avvisato anche ${currentUser.email}.`,
+        );
         return;
       }
-      setEmailPassword("");
-      if (result.needsEmailActivation) {
-        setEmailMessage(
-          `Ti abbiamo inviato una conferma a ${result.email}. L’indirizzo in account cambia dopo che apri il link (mittente info@vibeupevents.com).`,
-        );
-      } else {
-        setEmailMessage("Profilo aggiornato correttamente.");
+      const confirmed = await confirmAccountEmailChange(emailCode);
+      setSaving(false);
+      if (!confirmed.ok) {
+        setEmailError(confirmed.error);
+        return;
       }
+      setEmailCode("");
+      setEmailCodeSent(false);
+      setEmailMessage("Email aggiornata.");
       return;
     }
 
@@ -226,19 +256,41 @@ export function AccountSettingsPanel({ onBack }: AccountSettingsPanelProps) {
         currentUser.email.trim().toLowerCase() &&
         !isGuest && (
           <SettingsSection title="Conferma identità">
-            <label className="block px-4 py-3">
-              <span className="text-xs font-bold text-primary-black/55">
-                Password attuale
-              </span>
-              <input
-                type="password"
-                autoComplete="current-password"
-                value={emailPassword}
-                onChange={(event) => setEmailPassword(event.target.value)}
-                placeholder="Necessaria per cambiare email"
-                className="mt-1.5 w-full bg-transparent text-sm font-semibold text-primary-black outline-none placeholder:text-primary-black/35"
-              />
-            </label>
+            {isDemoMode ? (
+              <label className="block px-4 py-3">
+                <span className="text-xs font-bold text-primary-black/55">
+                  Password attuale
+                </span>
+                <input
+                  type="password"
+                  autoComplete="current-password"
+                  value={emailPassword}
+                  onChange={(event) => setEmailPassword(event.target.value)}
+                  placeholder="Necessaria per cambiare email"
+                  className="mt-1.5 w-full bg-transparent text-sm font-semibold text-primary-black outline-none placeholder:text-primary-black/35"
+                />
+              </label>
+            ) : emailCodeSent ? (
+              <label className="block px-4 py-3">
+                <span className="text-xs font-bold text-primary-black/55">
+                  Codice inviato alla nuova email
+                </span>
+                <input
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  value={emailCode}
+                  onChange={(event) =>
+                    setEmailCode(event.target.value.replace(/\D/g, "").slice(0, 6))
+                  }
+                  placeholder="000000"
+                  className="mt-1.5 w-full bg-transparent text-sm font-semibold text-primary-black outline-none placeholder:text-primary-black/35"
+                />
+              </label>
+            ) : (
+              <p className="px-4 py-3 text-sm text-primary-black/60">
+                Ti invieremo un codice alla nuova email. L’indirizzo cambia solo dopo il codice.
+              </p>
+            )}
           </SettingsSection>
         )}
 

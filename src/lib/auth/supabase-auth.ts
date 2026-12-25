@@ -133,10 +133,12 @@ export async function supabaseUpdateEmail(nextEmail: string) {
   return { ok: true as const };
 }
 
-export async function supabaseDeleteCurrentAccount() {
+export async function supabaseDeleteCurrentAccount(code: string) {
   try {
     const response = await fetch("/api/auth/delete-account", {
       method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ code }),
     });
     const payload = (await response.json().catch(() => ({}))) as {
       error?: string;
@@ -156,17 +158,18 @@ export async function supabaseDeleteCurrentAccount() {
   }
 }
 
-export async function supabaseSignOut() {
+export async function supabaseSignOut(scope: "local" | "global" = "local") {
   if (!isSupabaseBrowserConfigured()) return { ok: true as const };
   const supabase = getSupabaseBrowser();
-  const global = await supabase.auth.signOut({ scope: "global" });
-  if (!global.error) return { ok: true as const };
+  const result = await supabase.auth.signOut({ scope });
+  if (!result.error) return { ok: true as const };
 
-  const local = await supabase.auth.signOut({ scope: "local" });
-  if (local.error) {
+  if (scope === "global") {
+    const local = await supabase.auth.signOut({ scope: "local" });
+    if (!local.error) return { ok: true as const };
     return { ok: false as const, error: local.error.message };
   }
-  return { ok: true as const };
+  return { ok: false as const, error: result.error.message };
 }
 
 export async function fetchSupabaseProfile(

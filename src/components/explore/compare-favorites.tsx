@@ -85,7 +85,7 @@ export const CompareFavorites = memo(function CompareFavorites({
                   className="min-w-0 border-b border-r border-primary-black/10 bg-primary-black/[0.03] p-1 align-top last:border-r-0 sm:p-2"
                 >
                   <div className="relative overflow-clip rounded-xl border border-primary-black/10 bg-background text-left sm:rounded-2xl">
-                    <div className="relative aspect-[16/10] overflow-clip">
+                    <div className="relative aspect-[16/10] overflow-clip bg-surface-2">
                       <SafeImage
                         src={location.imageUrl}
                         alt={location.name}

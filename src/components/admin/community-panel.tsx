@@ -1,9 +1,9 @@
 "use client";
 
+import { EmailCodeLoginForm } from "@/components/auth/email-code-login-form";
 import { AdminSectionLinks } from "@/components/admin/admin-section-links";
 import { RealInterestTab } from "@/components/admin/real-interest-tab";
 import { Button } from "@/components/ui/button";
-import { FieldLabel } from "@/components/ui/form-fields";
 import { GUEST_USER, useAppState } from "@/context/app-state-context";
 import { ADMIN_CATALOG_EMAIL } from "@/lib/admin-access";
 import { formatBudgetBandsLabel } from "@/lib/demo/budget-label";
@@ -201,26 +201,6 @@ function yesNo(value: boolean | null) {
   return value ? "Sì" : "No";
 }
 
-function loginFailureMessage(error: string) {
-  const normalized = error.toLowerCase();
-  if (
-    normalized.includes("invalid login") ||
-    normalized.includes("invalid credentials") ||
-    normalized.includes("email o password")
-  ) {
-    return "Email o password errate";
-  }
-  if (
-    normalized.includes("fetch") ||
-    normalized.includes("network") ||
-    normalized.includes("connessione") ||
-    normalized.includes("failed to")
-  ) {
-    return "Errore di connessione, riprova";
-  }
-  return error;
-}
-
 export function CommunityPanel({
   initialAccess = "anonymous",
 }: {
@@ -229,11 +209,9 @@ export function CommunityPanel({
   const params = useSearchParams();
   const router = useRouter();
   const tab = tabFrom(params.get("tab"));
-  const { createAccount, isGuest, isStorageHydrated, switchAccount } = useAppState();
+  const { isGuest, isStorageHydrated, switchAccount } = useAppState();
   const [email, setEmail] = useState(ADMIN_CATALOG_EMAIL);
-  const [password, setPassword] = useState("");
   const [loginError, setLoginError] = useState("");
-  const [submitting, setSubmitting] = useState(false);
   const [accessAttempt, setAccessAttempt] = useState(0);
   const [dismissed, setDismissed] = useState(false);
   const [asyncGate, setAsyncGate] = useState<{
@@ -306,29 +284,7 @@ export function CommunityPanel({
     };
   }, [accessAttempt, checkAccess, syncGate]);
 
-  async function handleLogin(event: FormEvent) {
-    event.preventDefault();
-    if (submitting) return;
-    setSubmitting(true);
-    setLoginError("");
-    try {
-      const result = await createAccount({
-        name: "Admin",
-        email: email.trim().toLowerCase(),
-        password,
-        mode: "login",
-      });
-      setSubmitting(false);
-      if (!result.ok) {
-        setLoginError(loginFailureMessage(result.error));
-        return;
-      }
-    } catch {
-      setSubmitting(false);
-      setLoginError("Errore di connessione, riprova");
-      return;
-    }
-    setPassword("");
+  async function handleEntered() {
     setAccessAttempt((attempt) => attempt + 1);
   }
 
@@ -369,20 +325,14 @@ export function CommunityPanel({
               </Button>
             </div>
           ) : (
-          <form className="mt-6 space-y-4" onSubmit={(event) => void handleLogin(event)}>
-            <div>
-              <FieldLabel htmlFor="community-email">Email</FieldLabel>
-              <input id="community-email" type="email" autoComplete="username" value={email} onChange={(event) => setEmail(event.target.value)} className={inputClass} required />
-            </div>
-            <div>
-              <FieldLabel htmlFor="community-password">Password</FieldLabel>
-              <input id="community-password" type="password" autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} className={inputClass} required />
-            </div>
-            {loginError ? <p className="text-sm font-medium text-brand-pink">{loginError}</p> : null}
-            <Button type="submit" className="h-[50px] w-full rounded-[14px] text-[17px]" disabled={submitting || !password}>
-              {submitting ? "Accesso…" : "Entra"}
-            </Button>
-          </form>
+          <>
+          {loginError ? <p className="text-sm font-medium text-brand-pink">{loginError}</p> : null}
+          <EmailCodeLoginForm
+            email={email}
+            onEmailChange={setEmail}
+            onEntered={handleEntered}
+          />
+          </>
           )}
         </div>
       </Shell>
