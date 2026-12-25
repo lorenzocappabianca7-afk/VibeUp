@@ -237,6 +237,7 @@ interface AppStateContextValue {
   compareLocationIds: string[];
   savedQuotes: SavedQuote[];
   managedListings: ManagedListing[];
+  refreshManagedListings: () => Promise<void>;
   addEvent: (event: UserEvent) => void;
   getEvent: (id: string) => UserEvent | undefined;
   deleteEvent: (eventId: string) => void;
@@ -2050,26 +2051,31 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     };
   }, [applySupabaseIdentity, hydratedFromStorage]);
 
+  const refreshManagedListings = useCallback(async () => {
+    if (currentUser.authProvider !== "supabase" || isGuest) return;
+    const response = await fetch("/api/catalog/mine", {
+      credentials: "same-origin",
+    });
+    if (!response.ok) return;
+    const payload = (await response.json().catch(() => null)) as {
+      listings?: ManagedListing[];
+    } | null;
+    if (!payload?.listings) return;
+    setManagedListings((prev) => {
+      const incoming = payload.listings ?? [];
+      const ids = new Set(incoming.map((item) => item.id));
+      return [...incoming, ...prev.filter((item) => !ids.has(item.id))];
+    });
+  }, [currentUser.authProvider, isGuest]);
+
   useEffect(() => {
     if (!hydratedFromStorage) return;
     if (currentUser.authProvider !== "supabase" || isGuest) return;
 
     let cancelled = false;
-    void fetch("/api/catalog/mine", { credentials: "same-origin" })
-      .then(async (response) => {
-        if (!response.ok) return null;
-        return (await response.json().catch(() => null)) as {
-          listings?: ManagedListing[];
-        } | null;
-      })
-      .then((payload) => {
-        if (cancelled || !payload?.listings?.length) return;
-        setManagedListings((prev) => {
-          const incoming = payload.listings ?? [];
-          const ids = new Set(incoming.map((item) => item.id));
-          return [...incoming, ...prev.filter((item) => !ids.has(item.id))];
-        });
-      });
+    void refreshManagedListings().then(() => {
+      if (cancelled) return;
+    });
 
     void fetch("/api/bookings", { credentials: "same-origin" })
       .then(async (response) => {
@@ -2092,6 +2098,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     hydratedFromStorage,
     isGuest,
     mergeCloudEvents,
+    refreshManagedListings,
   ]);
 
   const createBusinessAccount = useCallback(
@@ -2934,6 +2941,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       compareLocationIds,
       savedQuotes,
       managedListings,
+      refreshManagedListings,
       addEvent,
       getEvent,
       deleteEvent,
@@ -2996,6 +3004,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       compareLocationIds,
       savedQuotes,
       managedListings,
+      refreshManagedListings,
       addEvent,
       getEvent,
       deleteEvent,

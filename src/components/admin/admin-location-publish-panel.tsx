@@ -37,6 +37,7 @@ export function AdminLocationPublishPanel({
     upsertManagedListing,
     removeManagedListing,
     setManagedListingStatus,
+    refreshManagedListings,
   } = useAppState();
   const [form, setForm] = useState<LocationPublishFormData>(() =>
     EMPTY_LOCATION_PUBLISH_FORM(),
@@ -304,11 +305,11 @@ export function AdminLocationPublishPanel({
       <section className="space-y-3">
         <div>
           <h3 className="text-sm font-black text-primary-black">
-            Le tue pubblicazioni locali ({locationListings.length})
+            Pubblicazioni locali ({locationListings.length})
           </h3>
           <p className="mt-1 text-xs font-semibold text-primary-black/55">
-            Memoria delle location create: tocca Modifica per aggiornarle quando
-            vuoi.
+            Tutti i locali, anche in bozza o senza proprietario. Tocca Modifica
+            per aggiornarli.
           </p>
         </div>
         {locationListings.length === 0 ? (
@@ -331,9 +332,10 @@ export function AdminLocationPublishPanel({
                     </p>
                     <p className="mt-0.5 text-xs text-primary-black/55">
                       {listing.location.address}
-                      {listing.source === "business"
-                        ? ` · da ${listing.submitterEmail ?? "business"}`
-                        : ""}
+                    </p>
+                    <p className="mt-0.5 text-xs text-primary-black/55">
+                      Proprietario:{" "}
+                      {listing.ownerEmail?.trim() || "nessuno"}
                     </p>
                   </div>
                   <StatusBadge status={status} />
@@ -399,6 +401,7 @@ export function AdminLocationPublishPanel({
                               ? "Assegnazione in attesa: si applica al primo accesso con questa email."
                               : "Gestore assegnato al locale.",
                           );
+                          void refreshManagedListings();
                         })
                         .finally(() => setAssigningId(null));
                     }}
@@ -492,7 +495,7 @@ function StatusBadge({
   if (status === "published") {
     return (
       <span className="rounded-full bg-brand-teal/20 px-2.5 py-1 text-[10px] font-black uppercase tracking-wide text-brand-teal">
-        Live
+        Pubblicato
       </span>
     );
   }

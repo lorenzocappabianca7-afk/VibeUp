@@ -30,6 +30,8 @@ export interface ManagedLocationListing {
   status?: ManagedListingStatus;
   source?: ManagedListingSource;
   submitterEmail?: string;
+  ownerId?: string | null;
+  ownerEmail?: string | null;
   updatedAt: string;
 }
 

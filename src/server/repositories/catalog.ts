@@ -250,6 +250,7 @@ export function catalogRowToService(
 export function catalogRowToManagedListing(
   row: CatalogListingRow,
   submitterEmail?: string | null,
+  ownerEmail?: string | null,
 ): ManagedListing | null {
   const status =
     row.status === "draft" ||
@@ -271,6 +272,8 @@ export function catalogRowToManagedListing(
       status,
       source: "business",
       submitterEmail: submitterEmail ?? undefined,
+      ownerId: row.owner_id,
+      ownerEmail: ownerEmail ?? null,
       updatedAt: row.updated_at,
     };
   }
@@ -318,6 +321,58 @@ export async function listPublishedCatalogServices(): Promise<ServiceProvider[]>
   } catch (error) {
     console.error("[catalog] listPublishedCatalogServices", error);
     return [];
+  }
+}
+
+export async function listAdminCatalogRows(): Promise<CatalogListingRow[]> {
+  if (!isSupabaseConfigured()) return [];
+
+  try {
+    const supabase = getSupabaseAdmin();
+    const { data, error } = await supabase
+      .from("listings")
+      .select("*")
+      .neq("status", "archived")
+      .order("updated_at", { ascending: false });
+
+    if (error) {
+      console.error("[catalog] listAdminCatalogRows", error.message);
+      return [];
+    }
+
+    return (data as CatalogListingRow[]) ?? [];
+  } catch (error) {
+    console.error("[catalog] listAdminCatalogRows", error);
+    return [];
+  }
+}
+
+export async function ownerEmailsById(
+  ownerIds: Array<string | null | undefined>,
+): Promise<Map<string, string>> {
+  const ids = [...new Set(ownerIds.filter((id): id is string => Boolean(id)))];
+  const emails = new Map<string, string>();
+  if (ids.length === 0 || !isSupabaseConfigured()) return emails;
+
+  try {
+    const supabase = getSupabaseAdmin();
+    const { data, error } = await supabase
+      .from("profiles")
+      .select("id, email")
+      .in("id", ids);
+    if (error) {
+      console.error("[catalog] ownerEmailsById", error.message);
+      return emails;
+    }
+    for (const row of data ?? []) {
+      const id = String(row.id ?? "");
+      const email = String(row.email ?? "").trim();
+      if (id && email) emails.set(id, email);
+    }
+    return emails;
+  } catch (error) {
+    console.error("[catalog] ownerEmailsById", error);
+    return emails;
   }
 }
 
