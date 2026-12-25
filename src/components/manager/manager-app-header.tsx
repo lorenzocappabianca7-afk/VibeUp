@@ -10,6 +10,7 @@ export function useManagerVenue() {
   const listing = listingsForBusiness(managedListings, {
     email: currentUser.email,
     businessName: businessProfile?.businessName,
+    userId: currentUser.id,
   }).sort((a, b) => a.location.name.localeCompare(b.location.name, "it"))[0];
   const isVenue = !businessProfile || businessProfile.category === "locale";
   const venueName =

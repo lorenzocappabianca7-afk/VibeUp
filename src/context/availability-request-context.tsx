@@ -2,6 +2,7 @@
 
 import { useAppState } from "@/context/app-state-context";
 import { canAccessAdminUi } from "@/lib/admin-access";
+import { listingsForBusiness } from "@/lib/manager-listings";
 import { isDemoAvailabilityRequestId, isDemoMode } from "@/lib/demo/mode";
 import { DEMO_LOCAL_RESET_EVENT } from "@/lib/demo/testers";
 import { useInboxBadge } from "@/context/inbox-badge-context";
@@ -335,21 +336,19 @@ export function AvailabilityRequestProvider({
     writeStoredRequests(pruned);
   }, [hydrated, requests]);
 
-  const managedLocationIds = useMemo(() => {
-    return new Set(
-      managedListings
-        .filter((listing) => listing.category === "locali")
-        .map((listing) => listing.location.id),
-    );
-  }, [managedListings]);
-
-  const managedServiceIds = useMemo(() => {
-    return new Set(
-      managedListings
-        .filter((listing) => listing.category !== "locali")
-        .map((listing) => listing.id),
-    );
-  }, [managedListings]);
+  const selectedVenueListingId = useMemo(() => {
+    const listing = listingsForBusiness(managedListings, {
+      email: currentUser.email,
+      businessName: businessProfile?.businessName,
+      userId: currentUser.id,
+    }).sort((a, b) => a.location.name.localeCompare(b.location.name, "it"))[0];
+    return listing?.id ?? "";
+  }, [
+    businessProfile?.businessName,
+    currentUser.email,
+    currentUser.id,
+    managedListings,
+  ]);
 
   const pendingManagerRequests = useMemo(() => {
     const pending = requests.filter(
@@ -357,38 +356,18 @@ export function AvailabilityRequestProvider({
     );
     if (!isBusinessUser && currentUser.role !== "admin") return [];
 
-    // Cloud inbox: server already scopes to owned listings / admin.
-    if (cloudSyncEnabled) {
-      return pending.filter(
-        (item) => item.requesterUserId !== currentUser.id,
-      );
-    }
-
-    if (managedLocationIds.size > 0 || managedServiceIds.size > 0) {
-      return pending.filter(
-        (item) =>
-          managedLocationIds.has(item.locationId) ||
-          managedServiceIds.has(item.locationId),
-      );
-    }
-    const businessName = businessProfile?.businessName?.trim().toLowerCase();
-    if (businessName) {
-      const matched = pending.filter((item) =>
-        item.locationName.toLowerCase().includes(businessName),
-      );
-      if (matched.length > 0) return matched;
-    }
-    // On-device demo: Pro accounts without linked listings still see pending requests.
-    return pending;
+    return pending.filter(
+      (item) =>
+        item.requesterUserId !== currentUser.id &&
+        Boolean(selectedVenueListingId) &&
+        item.listingId === selectedVenueListingId,
+    );
   }, [
-    businessProfile?.businessName,
-    cloudSyncEnabled,
     currentUser.id,
     currentUser.role,
     isBusinessUser,
-    managedLocationIds,
-    managedServiceIds,
     requests,
+    selectedVenueListingId,
   ]);
 
   const pendingUserConfirms = useMemo(() => {
@@ -422,32 +401,14 @@ export function AvailabilityRequestProvider({
 
   const managedRequests = useMemo(() => {
     if (!isBusinessUser) return [];
-    const sorted = [...requests].sort(
-      (a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt),
-    );
-    if (managedLocationIds.size > 0 || managedServiceIds.size > 0) {
-      return sorted.filter(
+    return [...requests]
+      .sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt))
+      .filter(
         (item) =>
-          managedLocationIds.has(item.locationId) ||
-          managedServiceIds.has(item.locationId),
+          Boolean(selectedVenueListingId) &&
+          item.listingId === selectedVenueListingId,
       );
-    }
-    const businessName = businessProfile?.businessName?.trim().toLowerCase();
-    if (businessName) {
-      const matched = sorted.filter((item) =>
-        item.locationName.toLowerCase().includes(businessName),
-      );
-      if (matched.length > 0) return matched;
-    }
-    return sorted.filter((item) => item.requesterUserId !== currentUser.id);
-  }, [
-    businessProfile?.businessName,
-    currentUser.id,
-    isBusinessUser,
-    managedLocationIds,
-    managedServiceIds,
-    requests,
-  ]);
+  }, [isBusinessUser, requests, selectedVenueListingId]);
 
   const organizerOpenRequests = useMemo(() => {
     if (isGuest || isBusinessUser) return [];

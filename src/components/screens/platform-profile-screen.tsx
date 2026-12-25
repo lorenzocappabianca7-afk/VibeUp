@@ -9,6 +9,8 @@ import { useAccountGate } from "@/context/account-gate-context";
 import { GUEST_USER, useAppState } from "@/context/app-state-context";
 import { useAvailabilityRequests } from "@/context/availability-request-context";
 import { useTabNavigation } from "@/context/tab-navigation-context";
+import { canAccessAdminUi, setAdminManagerViewEnabled } from "@/lib/admin-access";
+import { listingsForBusiness } from "@/lib/manager-listings";
 import { parseIsoDate } from "@/lib/calendar-date";
 import {
   partyFromEvent,
@@ -63,6 +65,8 @@ export function PlatformProfileScreen({
     favoriteLocationIds,
     favoriteServiceIds,
     isGuest,
+    isListedAdmin,
+    managedListings,
     switchAccount,
     signOutEverywhere,
     deleteAccount,
@@ -159,6 +163,18 @@ export function PlatformProfileScreen({
 
   const favoriteCount = favoriteLocationIds.length + favoriteServiceIds.length;
   const progress = nextParty ? partyReadyCount(nextParty) : null;
+  const ownedVenue = listingsForBusiness(managedListings, {
+    email: currentUser.email,
+    userId: currentUser.id,
+  }).sort((a, b) => a.location.name.localeCompare(b.location.name, "it"))[0];
+
+  function openVenueApp() {
+    if (canAccessAdminUi(currentUser.email, currentUser.role, isListedAdmin)) {
+      setAdminManagerViewEnabled(true);
+    }
+    updateCurrentUser({ accountType: "business" });
+    setTab("notifications");
+  }
 
   if (settingsPanel) {
     return (
@@ -345,23 +361,43 @@ export function PlatformProfileScreen({
         </p>
       ) : null}
 
-      <HardNavLink
-        href="/business/onboarding"
-        className="flex items-center gap-3 rounded-[20px] border border-platform-teal-border bg-platform-teal-muted p-3.5 text-platform-text"
-      >
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] bg-platform-bg">
-          <Store className="h-5 w-5 text-platform-teal" strokeWidth={2} aria-hidden />
-        </span>
-        <span className="min-w-0 flex-1">
-          <span className="block text-[15px] font-semibold">
-            Hai un locale o sei un DJ?
+      {ownedVenue ? (
+        <div className="flex items-center gap-3 rounded-[20px] border border-platform-teal-border bg-platform-teal-muted p-3.5 text-platform-text">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] bg-platform-bg">
+            <Store className="h-5 w-5 text-platform-teal" strokeWidth={2} aria-hidden />
           </span>
-          <span className="block text-[13px] text-platform-text-secondary">
-            Ricevi richieste da VibeUp
+          <span className="min-w-0 flex-1">
+            <span className="block text-[15px] font-semibold">
+              Il tuo locale: {ownedVenue.location.name}
+            </span>
           </span>
-        </span>
-        <span className="text-[13.5px] font-bold text-platform-teal">Inizia</span>
-      </HardNavLink>
+          <button
+            type="button"
+            onClick={openVenueApp}
+            className="shrink-0 text-[13.5px] font-bold text-platform-teal"
+          >
+            Apri app locale
+          </button>
+        </div>
+      ) : (
+        <HardNavLink
+          href="/business/onboarding"
+          className="flex items-center gap-3 rounded-[20px] border border-platform-teal-border bg-platform-teal-muted p-3.5 text-platform-text"
+        >
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] bg-platform-bg">
+            <Store className="h-5 w-5 text-platform-teal" strokeWidth={2} aria-hidden />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-[15px] font-semibold">
+              Hai un locale o sei un DJ?
+            </span>
+            <span className="block text-[13px] text-platform-text-secondary">
+              Ricevi richieste da VibeUp
+            </span>
+          </span>
+          <span className="text-[13.5px] font-bold text-platform-teal">Inizia</span>
+        </HardNavLink>
+      )}
 
       {isGuest ? (
         <button

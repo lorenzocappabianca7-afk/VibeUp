@@ -50,6 +50,7 @@ export interface AvailabilityRequest {
   requesterName: string;
   requesterEmail?: string;
   locationId: string;
+  listingId: string | null;
   locationName: string;
   createdAt: string;
   updatedAt: string;
@@ -98,6 +99,7 @@ export function normalizeAvailabilityRequest(
     | "stripePaymentIntentId"
     | "depositPaymentStatus"
     | "statusBeforePayment"
+    | "listingId"
   > &
     Partial<
       Pick<
@@ -106,6 +108,7 @@ export function normalizeAvailabilityRequest(
         | "stripePaymentIntentId"
         | "depositPaymentStatus"
         | "statusBeforePayment"
+        | "listingId"
       >
     >,
 ): AvailabilityRequest {
@@ -116,6 +119,10 @@ export function normalizeAvailabilityRequest(
 
   return {
     ...item,
+    listingId:
+      typeof item.listingId === "string" && item.listingId.trim()
+        ? item.listingId
+        : null,
     managerDecision: item.managerDecision ?? null,
     managerNote: item.managerNote ?? null,
     managerProposedDates: item.managerProposedDates ?? null,

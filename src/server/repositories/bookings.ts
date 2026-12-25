@@ -232,6 +232,7 @@ export function rowToAvailabilityRequest(
     requesterName: row.requester_name,
     requesterEmail: row.requester_email ?? undefined,
     locationId: row.location_id,
+    listingId: row.listing_id,
     locationName: row.location_name,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
@@ -750,7 +751,7 @@ export async function listAvailabilityRequestsForUser(params: {
     const { data: ownerRows, error: ownerError } = await supabase
       .from("availability_requests")
       .select("*")
-      .in("location_id", owned)
+      .in("listing_id", owned)
       .order("created_at", { ascending: false })
       .limit(80);
     if (ownerError) {

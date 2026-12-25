@@ -85,8 +85,9 @@ export const BusinessCalendarScreen = memo(function BusinessCalendarScreen() {
       listingsForBusiness(managedListings, {
         email: currentUser.email,
         businessName: businessProfile?.businessName,
+        userId: currentUser.id,
       }).map((listing) => listing.location),
-    [businessProfile?.businessName, currentUser.email, managedListings],
+    [businessProfile?.businessName, currentUser.email, currentUser.id, managedListings],
   );
 
   const allEvents = useMemo(

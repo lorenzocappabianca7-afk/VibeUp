@@ -25,6 +25,7 @@ export function BusinessPublicationsPanel() {
   const listings = listingsForBusiness(managedListings, {
     email,
     businessName,
+    userId: currentUser.id,
   });
 
   return (
