@@ -13,9 +13,14 @@ import {
 } from "@/context/chat-context";
 import { useAvailabilityRequests } from "@/context/availability-request-context";
 import { useTabNavigation } from "@/context/tab-navigation-context";
-import { parseIsoDate } from "@/lib/calendar-date";
+import { parseIsoDate, todayIso } from "@/lib/calendar-date";
+import {
+  formatChatEventDay,
+  formatChatEventPrice,
+  formatChatEventTime,
+} from "@/lib/chat/request-events";
 import { cn } from "@/lib/utils";
-import { ArrowLeft, ArrowRight, MessageCircle } from "lucide-react";
+import { ArrowLeft, ArrowRight, MessageCircle, MoreHorizontal } from "lucide-react";
 import {
   useEffect,
   useLayoutEffect,
@@ -121,10 +126,17 @@ export function PlatformMessagesScreen({
     openConversation,
     closeConversation,
     sendMessage,
+    archivedConversationIds,
+    archiveConversation,
+    unarchiveConversation,
   } = useChat();
   const { setTab } = useTabNavigation();
-  const [filter, setFilter] = useState<"all" | "unread">("all");
+  const [filter, setFilter] = useState<"all" | "unread" | "archived">("all");
   const [supportOpen, setSupportOpen] = useState(false);
+  const archived = useMemo(
+    () => new Set(archivedConversationIds),
+    [archivedConversationIds],
+  );
 
   useEffect(() => {
     if (!isActive && openConversationId) closeConversation();
@@ -132,12 +144,16 @@ export function PlatformMessagesScreen({
   }, [isActive, openConversationId, closeConversation]);
 
   const unreadTotal = conversations.reduce(
-    (sum, item) => sum + item.unreadCount,
+    (sum, item) => (archived.has(item.id) ? sum : sum + item.unreadCount),
     0,
   );
-  const visible = conversations.filter((item) =>
-    filter === "unread" ? item.unreadCount > 0 : true,
-  );
+  const visible = conversations.filter((item) => {
+    const isArchived = archived.has(item.id);
+    if (filter === "archived") return isArchived;
+    if (isArchived) return false;
+    if (filter === "unread") return item.unreadCount > 0;
+    return true;
+  });
 
   const groups = useMemo(() => {
     const map = new Map<string, ChatConversation[]>();
@@ -162,6 +178,9 @@ export function PlatformMessagesScreen({
           closeConversation();
           setTab(active.viewerRole === "provider" ? "notifications" : "events");
         }}
+        archived={archived.has(active.id)}
+        onArchive={() => archiveConversation(active.id)}
+        onUnarchive={() => unarchiveConversation(active.id)}
       />
     );
   }
@@ -220,9 +239,21 @@ export function PlatformMessagesScreen({
         >
           Da leggere · {unreadTotal}
         </button>
+        <button
+          type="button"
+          onClick={() => setFilter("archived")}
+          className={cn(
+            "flex h-[34px] items-center rounded-full px-3.5 text-[13px]",
+            filter === "archived"
+              ? "bg-platform-text font-semibold text-platform-bg"
+              : "border border-platform-border text-[#C9CAD0]",
+          )}
+        >
+          Archiviate
+        </button>
       </div>
 
-      {conversations.length === 0 ? (
+      {visible.length === 0 ? (
         <PlatformEmptyState
           icon={MessageCircle}
           title="Nessun messaggio ancora"
@@ -236,77 +267,16 @@ export function PlatformMessagesScreen({
                 {groupLabel(items[0]!)}
               </p>
               {items.map((conversation, index) => (
-                <button
+                <ConversationRow
                   key={conversation.id}
-                  type="button"
-                  onClick={() => openConversation(conversation.id)}
-                  className={cn(
-                    "flex w-full items-center gap-3 py-3 text-left",
-                    index > 0 ? "border-t border-platform-surface" : "",
-                  )}
-                >
-                  <PeerPhoto
-                    title={conversation.title}
-                    avatarUrl={conversation.avatarUrl}
-                    rounded={conversation.avatarUrl ? "square" : "circle"}
-                  />
-                  <span className="min-w-0 flex-1">
-                    <span className="flex items-start justify-between gap-2">
-                      <span
-                        className={cn(
-                          "truncate text-[15px] text-platform-text",
-                          conversation.unreadCount > 0
-                            ? "font-bold"
-                            : "font-semibold",
-                        )}
-                      >
-                        {conversation.title}
-                        {conversation.peerSubtitle &&
-                        conversation.viewerRole !== "provider" &&
-                        conversation.serviceId
-                          ? ` · ${conversation.peerSubtitle}`
-                          : ""}
-                      </span>
-                      <span
-                        className={cn(
-                          "shrink-0 text-[12px]",
-                          conversation.unreadCount > 0
-                            ? "font-semibold text-platform-teal"
-                            : "text-platform-text-tertiary",
-                        )}
-                      >
-                        {formatInboxTime(conversation.updatedAt)}
-                      </span>
-                    </span>
-                    <span className="mt-0.5 block truncate text-[12.5px] text-platform-text-secondary">
-                      {[
-                        formatPartyDay(conversation.partyDate),
-                        conversation.partyStatus
-                          ? partyStatusLabel(conversation.partyStatus)
-                          : "",
-                      ]
-                        .filter(Boolean)
-                        .join(" · ")}
-                    </span>
-                    <span className="mt-0.5 flex items-center justify-between gap-2">
-                      <span
-                        className={cn(
-                          "truncate text-[13.5px]",
-                          conversation.unreadCount > 0
-                            ? "text-[#C9CAD0]"
-                            : "text-platform-text-tertiary",
-                        )}
-                      >
-                        {conversation.preview}
-                      </span>
-                      {conversation.unreadCount > 0 ? (
-                        <span className="flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-platform-pink px-1.5 text-[11.5px] font-bold text-platform-bg">
-                          {conversation.unreadCount}
-                        </span>
-                      ) : null}
-                    </span>
-                  </span>
-                </button>
+                  conversation={conversation}
+                  bordered={index > 0}
+                  archived={filter === "archived"}
+                  canArchive={isClosedConversation(conversation)}
+                  onOpen={() => openConversation(conversation.id)}
+                  onArchive={() => archiveConversation(conversation.id)}
+                  onUnarchive={() => unarchiveConversation(conversation.id)}
+                />
               ))}
             </section>
           ))}
@@ -340,12 +310,138 @@ export function PlatformMessagesScreen({
   );
 }
 
+function isClosedConversation(conversation: ChatConversation) {
+  if (conversation.partyStatus === "declined") return true;
+  if (conversation.requestStatus === "cancelled") return true;
+  if (conversation.requestStatus === "expired") return true;
+  return Boolean(conversation.partyDate && conversation.partyDate < todayIso());
+}
+
+function ConversationRow({
+  conversation,
+  bordered,
+  archived,
+  canArchive,
+  onOpen,
+  onArchive,
+  onUnarchive,
+}: {
+  conversation: ChatConversation;
+  bordered: boolean;
+  archived: boolean;
+  canArchive: boolean;
+  onOpen: () => void;
+  onArchive: () => void;
+  onUnarchive: () => void;
+}) {
+  const startX = useRef<number | null>(null);
+  const [offset, setOffset] = useState(0);
+
+  return (
+    <div className={cn("relative overflow-hidden", bordered ? "border-t border-platform-surface" : "")}>
+      {canArchive || archived ? (
+        <div className="absolute inset-y-0 right-0 flex w-[92px] items-center justify-center bg-platform-pink text-[13px] font-bold text-platform-bg">
+          {archived ? "Ripristina" : "Archivia"}
+        </div>
+      ) : null}
+      <button
+        type="button"
+        onClick={onOpen}
+        onTouchStart={(event) => {
+          startX.current = event.touches[0]?.clientX ?? null;
+        }}
+        onTouchMove={(event) => {
+          if (startX.current == null || (!canArchive && !archived)) return;
+          const delta = (event.touches[0]?.clientX ?? startX.current) - startX.current;
+          setOffset(Math.max(-92, Math.min(0, delta)));
+        }}
+        onTouchEnd={() => {
+          if (offset < -48) {
+            if (archived) onUnarchive();
+            else if (canArchive) onArchive();
+          }
+          setOffset(0);
+          startX.current = null;
+        }}
+        className="relative flex w-full items-center gap-3 bg-platform-bg py-3 text-left"
+        style={{ transform: `translateX(${offset}px)` }}
+      >
+        <PeerPhoto
+          title={conversation.title}
+          avatarUrl={conversation.avatarUrl}
+          rounded={conversation.avatarUrl ? "square" : "circle"}
+        />
+        <span className="min-w-0 flex-1">
+          <span className="flex items-start justify-between gap-2">
+            <span
+              className={cn(
+                "truncate text-[15px] text-platform-text",
+                conversation.unreadCount > 0 ? "font-bold" : "font-semibold",
+              )}
+            >
+              {conversation.title}
+              {conversation.peerSubtitle &&
+              conversation.viewerRole !== "provider" &&
+              conversation.serviceId
+                ? ` · ${conversation.peerSubtitle}`
+                : ""}
+            </span>
+            <span
+              className={cn(
+                "shrink-0 text-[12px]",
+                conversation.unreadCount > 0
+                  ? "font-semibold text-platform-teal"
+                  : "text-platform-text-tertiary",
+              )}
+            >
+              {formatInboxTime(conversation.updatedAt)}
+            </span>
+          </span>
+          <span className="mt-0.5 block truncate text-[12.5px] text-platform-text-secondary">
+            {[
+              formatPartyDay(conversation.partyDate),
+              conversation.partyStatus
+                ? partyStatusLabel(conversation.partyStatus)
+                : "",
+            ]
+              .filter(Boolean)
+              .join(" · ")}
+          </span>
+          <span className="mt-0.5 flex items-center justify-between gap-2">
+            <span
+              className={cn(
+                "truncate text-[13.5px]",
+                conversation.unreadCount > 0
+                  ? "text-[#C9CAD0]"
+                  : "text-platform-text-tertiary",
+              )}
+            >
+              {conversation.preview}
+            </span>
+            {conversation.unreadCount > 0 ? (
+              <span className="flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-platform-pink px-1.5 text-[11.5px] font-bold text-platform-bg">
+                {conversation.unreadCount}
+              </span>
+            ) : null}
+          </span>
+        </span>
+      </button>
+    </div>
+  );
+}
+
 function ChatRequestActions({
   conversation,
 }: {
   conversation: ChatConversation;
 }) {
-  const { requests, resumeAvailabilityConfirm } = useAvailabilityRequests();
+  const {
+    requests,
+    resumeAvailabilityConfirm,
+    confirmProposedAvailability,
+    rejectProposedAvailability,
+  } = useAvailabilityRequests();
+  const [busy, setBusy] = useState(false);
   if (conversation.viewerRole === "provider") return null;
   const request =
     requests.find((item) => item.id === conversation.requestId) ??
@@ -365,15 +461,161 @@ function ChatRequestActions({
     return null;
   }
   const proposal = request.status === "pending_user_review_proposal";
+  const slot = request.managerProposedDates?.[0];
   return (
-    <div className="mx-4 mt-2">
-      <button
-        type="button"
-        onClick={() => resumeAvailabilityConfirm(request.id)}
-        className="h-11 w-full rounded-full bg-platform-pink font-[family-name:var(--font-brand)] text-[14px] font-extrabold text-ink-inverse"
-      >
-        {proposal ? "Accetta la proposta" : "Conferma"}
-      </button>
+    <div className="mx-4 mt-2 rounded-[18px] border border-platform-pink bg-platform-surface p-3">
+      <p className="text-[14px] font-extrabold">
+        {proposal
+          ? "Il locale ti ha proposto una modifica"
+          : "Il locale ha accettato la richiesta"}
+      </p>
+      {proposal ? (
+        <button
+          type="button"
+          onClick={() => resumeAvailabilityConfirm(request.id)}
+          className="mt-2 h-10 w-full rounded-full border border-platform-border text-[13.5px] font-semibold"
+        >
+          Vedi proposta
+        </button>
+      ) : (
+        <button
+          type="button"
+          onClick={() => resumeAvailabilityConfirm(request.id)}
+          className="mt-2 h-10 w-full rounded-full bg-platform-pink text-[13.5px] font-extrabold text-ink-inverse"
+        >
+          Conferma
+        </button>
+      )}
+      {proposal ? (
+        <div className="mt-2 grid grid-cols-2 gap-2">
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => {
+              setBusy(true);
+              void rejectProposedAvailability(request.id).finally(() =>
+                setBusy(false),
+              );
+            }}
+            className="h-10 rounded-full border border-platform-border text-[13.5px] font-semibold disabled:opacity-50"
+          >
+            Rifiuta
+          </button>
+          <button
+            type="button"
+            disabled={busy || !slot?.date}
+            onClick={() => {
+              if (!slot?.date) {
+                resumeAvailabilityConfirm(request.id);
+                return;
+              }
+              if ((request.managerProposedDates?.length ?? 0) > 1) {
+                resumeAvailabilityConfirm(request.id);
+                return;
+              }
+              setBusy(true);
+              void confirmProposedAvailability(request.id, {
+                selectedDate: slot.date,
+                selectedPrice:
+                  typeof request.managerProposedPrice === "number"
+                    ? request.managerProposedPrice
+                    : null,
+              }).finally(() => setBusy(false));
+            }}
+            className="h-10 rounded-full bg-platform-pink text-[13.5px] font-extrabold text-ink-inverse disabled:opacity-50"
+          >
+            Accetta la proposta
+          </button>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function ProposalMessageCard({
+  message,
+  conversation,
+}: {
+  message: ChatMessage;
+  conversation: ChatConversation;
+}) {
+  const event = message.event;
+  const {
+    requests,
+    confirmProposedAvailability,
+    rejectProposedAvailability,
+    resumeAvailabilityConfirm,
+  } = useAvailabilityRequests();
+  const [busy, setBusy] = useState(false);
+  if (!event || event.kind !== "proposal") return null;
+  const request = requests.find((item) => item.id === event.requestId);
+  const pending =
+    conversation.viewerRole !== "provider" &&
+    request?.status === "pending_user_review_proposal";
+  const slot = event.proposedSlots?.[0];
+  return (
+    <div className="max-w-[88%] self-start rounded-[18px] border border-platform-border bg-platform-surface p-3.5 text-platform-text">
+      <p className="text-[14.5px] font-extrabold">
+        {event.locationName} propone:
+      </p>
+      {event.originalDate ? (
+        <p className="mt-1 text-[13px] text-platform-text-tertiary line-through">
+          {formatChatEventDay(event.originalDate)}
+          {formatChatEventTime(event.originalTime, event.originalEndTime)
+            ? ` · ${formatChatEventTime(event.originalTime, event.originalEndTime)}`
+            : ""}
+        </p>
+      ) : null}
+      <p className="mt-1 text-[14px] font-semibold">
+        {formatChatEventDay(slot?.date)}
+        {formatChatEventTime(slot?.time, slot?.endTime)
+          ? ` · ${formatChatEventTime(slot?.time, slot?.endTime)}`
+          : ""}
+      </p>
+      <p className="mt-1 text-[13px] text-platform-text-secondary">
+        {[
+          event.guestCount ? `${event.guestCount} ospiti` : "",
+          formatChatEventPrice(event.price),
+        ]
+          .filter(Boolean)
+          .join(" · ")}
+      </p>
+      {pending ? (
+        <div className="mt-3 grid grid-cols-2 gap-2">
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => {
+              setBusy(true);
+              void rejectProposedAvailability(event.requestId).finally(() =>
+                setBusy(false),
+              );
+            }}
+            className="h-10 rounded-full border border-platform-border text-[13px] font-semibold disabled:opacity-50"
+          >
+            Rifiuta
+          </button>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => {
+              if (!slot?.date || (event.proposedSlots?.length ?? 0) > 1) {
+                resumeAvailabilityConfirm(event.requestId);
+                return;
+              }
+              setBusy(true);
+              void confirmProposedAvailability(event.requestId, {
+                selectedDate: slot.date,
+                selectedPrice:
+                  typeof event.price === "number" ? event.price : null,
+              }).finally(() => setBusy(false));
+            }}
+            className="h-10 rounded-full bg-platform-pink text-[13px] font-extrabold text-ink-inverse disabled:opacity-50"
+          >
+            Accetta la proposta
+          </button>
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -384,14 +626,21 @@ function PlatformChatThread({
   onBack,
   onSend,
   onOpenParty,
+  archived,
+  onArchive,
+  onUnarchive,
 }: {
   conversation: ChatConversation;
   messages: ChatMessage[];
   onBack: () => void;
   onSend: (body: string) => void;
   onOpenParty: () => void;
+  archived: boolean;
+  onArchive: () => void;
+  onUnarchive: () => void;
 }) {
   const [draft, setDraft] = useState("");
+  const [menuOpen, setMenuOpen] = useState(false);
   const [keyboardInset, setKeyboardInset] = useState(0);
   const listRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -505,6 +754,47 @@ function PlatformChatThread({
             {conversation.peerSubtitle || "Di solito risponde in giornata"}
           </p>
         </div>
+        <div className="relative">
+          <button
+            type="button"
+            onClick={() => setMenuOpen((value) => !value)}
+            className="flex h-10 w-10 items-center justify-center rounded-full border border-platform-border"
+            aria-label="Menu conversazione"
+          >
+            <MoreHorizontal className="h-[18px] w-[18px]" aria-hidden />
+          </button>
+          {menuOpen ? (
+            <div className="absolute right-0 top-11 z-10 min-w-[140px] rounded-[14px] border border-platform-border bg-platform-surface p-1 shadow-lg">
+              {archived ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onUnarchive();
+                    setMenuOpen(false);
+                  }}
+                  className="flex h-10 w-full items-center px-3 text-left text-[13.5px] font-semibold"
+                >
+                  Ripristina
+                </button>
+              ) : isClosedConversation(conversation) ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onArchive();
+                    setMenuOpen(false);
+                  }}
+                  className="flex h-10 w-full items-center px-3 text-left text-[13.5px] font-semibold"
+                >
+                  Archivia
+                </button>
+              ) : (
+                <p className="px-3 py-2 text-[12.5px] text-platform-text-secondary">
+                  Puoi archiviare quando la conversazione è chiusa.
+                </p>
+              )}
+            </div>
+          ) : null}
+        </div>
       </header>
 
       {partyLine ? (
@@ -554,6 +844,19 @@ function PlatformChatThread({
             const mine = message.sender === "me";
             const showMineMeta = mine && index === lastMineIndex;
             const showTheirsMeta = !mine && index === lastTheirsIndex;
+            if (message.event?.kind === "proposal") {
+              return (
+                <div key={message.id} className="flex flex-col gap-1">
+                  <ProposalMessageCard
+                    message={message}
+                    conversation={conversation}
+                  />
+                  <p className="self-start text-[11px] text-platform-text-tertiary">
+                    {formatChatTime(message.createdAt)}
+                  </p>
+                </div>
+              );
+            }
             return (
               <div key={message.id} className="flex flex-col gap-1">
                 <div

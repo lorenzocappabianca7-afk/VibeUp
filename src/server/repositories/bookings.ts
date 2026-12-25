@@ -681,9 +681,8 @@ export async function createAvailabilityRequest(params: {
   });
 
   try {
-    const { ensureChatForAvailabilityRequest } = await import(
-      "@/server/repositories/chat"
-    );
+    const { appendAvailabilityChatEvent, ensureChatForAvailabilityRequest } =
+      await import("@/server/repositories/chat");
     const pendingService = eventPayload.pendingService;
     await ensureChatForAvailabilityRequest({
       requesterId: params.requesterId,
@@ -703,6 +702,7 @@ export async function createAvailabilityRequest(params: {
           ? pendingService?.category
           : "locali",
     });
+    await appendAvailabilityChatEvent(request, "request");
   } catch (error) {
     console.error("[bookings] chat conversazione non creata", request.id, error);
   }
@@ -741,6 +741,35 @@ async function forwardTrialProposal(
     ok: true,
     request: rowToAvailabilityRequest(data as AvailabilityRequestRow),
   };
+}
+
+async function recordAvailabilityChatEvent(
+  previousStatus: AvailabilityRequestStatus | null,
+  request: AvailabilityRequest,
+) {
+  try {
+    const { appendAvailabilityChatEvent } = await import(
+      "@/server/repositories/chat"
+    );
+    if (request.status === "pending_user_review_proposal") {
+      await appendAvailabilityChatEvent(request, "proposal");
+    } else if (request.status === "pending_user_confirm") {
+      await appendAvailabilityChatEvent(request, "accepted");
+    } else if (request.status === "confirmed") {
+      await appendAvailabilityChatEvent(request, "confirmed");
+    } else if (request.status === "declined") {
+      await appendAvailabilityChatEvent(
+        request,
+        previousStatus === "pending_user_review_proposal"
+          ? "rejected_proposal"
+          : "declined",
+      );
+    } else if (request.status === "cancelled") {
+      await appendAvailabilityChatEvent(request, "cancelled");
+    }
+  } catch (error) {
+    console.error("[bookings] messaggio chat non creato", request.id, error);
+  }
 }
 
 async function fireStatusChangeNotify(params: {
@@ -1114,6 +1143,8 @@ export async function respondToAvailabilityRequestByToken(params: {
     }
   }
 
+  await recordAvailabilityChatEvent("pending_manager", request);
+
   await fireStatusChangeNotify({
     previousStatus: "pending_manager",
     request,
@@ -1412,6 +1443,8 @@ export async function updateAvailabilityRequestStatus(params: {
     await extendSlotHoldForRequest(params.requestId, heldUntil, dateKey);
   }
 
+  await recordAvailabilityChatEvent(row.status, request);
+
   await fireStatusChangeNotify({
     previousStatus: row.status,
     request,
@@ -1615,6 +1648,8 @@ export async function updateAvailabilityRequestStatusAdmin(params: {
   ) {
     await releaseSlotHoldForRequest(params.requestId);
   }
+
+  await recordAvailabilityChatEvent(row.status, request);
 
   await fireStatusChangeNotify({
     previousStatus: row.status,
@@ -1862,6 +1897,8 @@ export async function adminReviewAvailabilityRequest(params: {
   } catch (err) {
     console.error("[bookings] admin review notify exception", request.id, err);
   }
+
+  await recordAvailabilityChatEvent("pending_admin_review", request);
 
   await fireStatusChangeNotify({
     previousStatus: "pending_admin_review",

@@ -84,10 +84,15 @@ export function PlatformBottomNav({
 }: PlatformBottomNavProps) {
   const { t } = useLocale();
   const { businessProfile } = useAppState();
-  const { hasUnreadMessages, hasUnreadNotifications, hasUnreadProfileComms } =
-    useInboxBadge();
+  const {
+    hasUnreadMessages,
+    unreadMessages,
+    hasUnreadNotifications,
+    hasUnreadProfileComms,
+  } = useInboxBadge();
   const { pendingManagerRequests } = useAvailabilityRequests();
   const pendingCount = pendingManagerRequests.length;
+  const managerBadgeCount = Math.max(pendingCount, unreadMessages);
   const { communications } = useProfileCommunications();
   const hasUnreadEventUpdates = communications.some(
     (item) => item.kind === "request_status" && item.unread,
@@ -122,9 +127,14 @@ export function PlatformBottomNav({
                 : tab.id === "home" && !liveConsumerChrome
                   ? Search
                   : (TAB_ICONS[tab.id] ?? User);
-            const showCount = variant === "business" && tab.id === "notifications" && pendingCount > 0;
+            const showCount =
+              (tab.id === "messages" && unreadMessages > 0) ||
+              (variant === "business" &&
+                tab.id === "notifications" &&
+                managerBadgeCount > 0);
+            const countValue =
+              tab.id === "messages" ? unreadMessages : managerBadgeCount;
             const showBadge =
-              (tab.id === "messages" && hasUnreadMessages) ||
               (tab.id === "notifications" &&
                 variant !== "business" &&
                 hasUnreadNotifications) ||
@@ -141,7 +151,7 @@ export function PlatformBottomNav({
                   aria-current={isActive ? "page" : undefined}
                   aria-label={
                     showCount
-                      ? `${t(tab.label)}, ${pendingCount} da rispondere`
+                      ? `${t(tab.label)}, ${countValue}`
                       : showBadge
                         ? t("{label}, nuove notifiche").replaceAll(
                             "{label}",
@@ -165,7 +175,11 @@ export function PlatformBottomNav({
                       strokeWidth={2}
                       aria-hidden
                     />
-                    {showBadge ? (
+                    {showCount ? (
+                      <span className="absolute -right-2 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-platform-pink px-1 text-[10px] font-bold text-platform-bg">
+                        {countValue}
+                      </span>
+                    ) : showBadge ? (
                       <span
                         className="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-platform-pink"
                         aria-hidden
@@ -175,9 +189,9 @@ export function PlatformBottomNav({
                   <span className="max-w-full truncate px-0.5 leading-none">
                     {t(tab.label)}
                   </span>
-                  {showCount ? (
+                  {variant === "business" && showCount ? (
                     <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-platform-pink px-1 text-[11.5px] font-bold text-platform-bg">
-                      {pendingCount}
+                      {countValue}
                     </span>
                   ) : null}
                 </button>

@@ -661,6 +661,7 @@ export function AvailabilityRequestProvider({
         }
         setRequests((prev) => upsertRequest(prev, remote.request));
         setSnoozedConfirmIds((prev) => prev.filter((id) => id !== requestId));
+        window.dispatchEvent(new Event("vibeup-chat-refresh"));
         return { ok: true as const };
       }
 
@@ -716,6 +717,7 @@ export function AvailabilityRequestProvider({
           return { ok: false as const, error: remote.error };
         }
         setRequests((prev) => upsertRequest(prev, remote.request));
+        window.dispatchEvent(new Event("vibeup-chat-refresh"));
         return { ok: true as const };
       }
 
@@ -750,6 +752,7 @@ export function AvailabilityRequestProvider({
           return { ok: false as const, error: remote.error };
         }
         setRequests((prev) => upsertRequest(prev, remote.request));
+        window.dispatchEvent(new Event("vibeup-chat-refresh"));
         return { ok: true as const };
       }
 
@@ -851,6 +854,7 @@ export function AvailabilityRequestProvider({
           return { ok: false as const, error: remote.error };
         }
         setRequests((prev) => upsertRequest(prev, remote.request));
+        window.dispatchEvent(new Event("vibeup-chat-refresh"));
 
         const payload = remote.request.eventPayload;
         if (
@@ -1050,6 +1054,7 @@ export function AvailabilityRequestProvider({
           return { ok: false as const, error: remote.error };
         }
         setRequests((prev) => upsertRequest(prev, remote.request));
+        window.dispatchEvent(new Event("vibeup-chat-refresh"));
 
         const payload = remote.request.eventPayload;
         if (
@@ -1189,6 +1194,7 @@ export function AvailabilityRequestProvider({
         }
         setRequests((prev) => upsertRequest(prev, remote.request));
         setSnoozedConfirmIds((prev) => prev.filter((id) => id !== requestId));
+        window.dispatchEvent(new Event("vibeup-chat-refresh"));
         return { ok: true as const };
       }
 

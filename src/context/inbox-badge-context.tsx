@@ -11,6 +11,7 @@ import {
 
 interface InboxBadgeContextValue {
   hasUnreadMessages: boolean;
+  unreadMessages: number;
   hasUnreadNotifications: boolean;
   hasUnreadProfileComms: boolean;
   seenNotificationIds: string[];
@@ -71,6 +72,7 @@ export function InboxBadgeProvider({ children }: { children: ReactNode }) {
   const value = useMemo(
     () => ({
       hasUnreadMessages: unreadMessages > 0,
+      unreadMessages,
       hasUnreadNotifications: unreadNotifications > 0,
       hasUnreadProfileComms: unreadProfileComms > 0,
       seenNotificationIds,

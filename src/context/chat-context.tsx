@@ -3,6 +3,11 @@
 import {
   notifyNewChatMessage,
 } from "@/lib/browser-notifications";
+import {
+  readArchivedConversationIds,
+  writeArchivedConversationIds,
+} from "@/lib/chat/archive-store";
+import type { ChatRequestEvent } from "@/lib/chat/request-events";
 import { useAppState } from "@/context/app-state-context";
 import { useDemoMode } from "@/context/demo-mode-context";
 import { useInboxBadge } from "@/context/inbox-badge-context";
@@ -31,6 +36,7 @@ export interface ChatMessage {
   createdAt: string;
   /** Only meaningful for outgoing (`me`) messages. */
   status?: ChatDeliveryStatus;
+  event?: ChatRequestEvent;
 }
 
 export type ChatPartyStatus =
@@ -81,6 +87,9 @@ interface ChatContextValue {
   openRequestConversation: (
     requestId: string,
   ) => Promise<{ ok: true; conversationId: string } | { ok: false; error: string }>;
+  archivedConversationIds: string[];
+  archiveConversation: (conversationId: string) => void;
+  unarchiveConversation: (conversationId: string) => void;
   cloudChatEnabled: boolean;
 }
 
@@ -386,6 +395,9 @@ export function ChatProvider({ children }: { children: ReactNode }) {
   const cloudChatEnabled =
     currentUser.authProvider === "supabase" && !isGuest;
 
+  const [archivedConversationIds, setArchivedConversationIds] = useState<
+    string[]
+  >(() => readArchivedConversationIds(userId, chatAsRole));
   const [conversations, setConversations] = useState<ChatConversation[]>(() => {
     if (typeof window === "undefined") {
       return isDemoMode ? SEED_CONVERSATIONS : [];
@@ -485,12 +497,17 @@ export function ChatProvider({ children }: { children: ReactNode }) {
   }, [conversations, messagesById, userId]);
 
   useEffect(() => {
+    setArchivedConversationIds(readArchivedConversationIds(userId, chatAsRole));
+  }, [chatAsRole, userId]);
+
+  useEffect(() => {
+    const archived = new Set(archivedConversationIds);
     const total = conversations.reduce(
-      (sum, item) => sum + item.unreadCount,
+      (sum, item) => (archived.has(item.id) ? sum : sum + item.unreadCount),
       0,
     );
     syncUnreadMessages(total);
-  }, [conversations, syncUnreadMessages]);
+  }, [archivedConversationIds, conversations, syncUnreadMessages]);
 
   useEffect(() => {
     if (!cloudChatEnabled) return;
@@ -643,6 +660,33 @@ export function ChatProvider({ children }: { children: ReactNode }) {
   const closeConversation = useCallback(() => {
     setOpenConversationId(null);
   }, []);
+
+  const archiveConversation = useCallback(
+    (conversationId: string) => {
+      setArchivedConversationIds((prev) => {
+        const next = prev.includes(conversationId)
+          ? prev
+          : [...prev, conversationId];
+        writeArchivedConversationIds(userId, chatAsRole, next);
+        return next;
+      });
+      setOpenConversationId((current) =>
+        current === conversationId ? null : current,
+      );
+    },
+    [chatAsRole, userId],
+  );
+
+  const unarchiveConversation = useCallback(
+    (conversationId: string) => {
+      setArchivedConversationIds((prev) => {
+        const next = prev.filter((id) => id !== conversationId);
+        writeArchivedConversationIds(userId, chatAsRole, next);
+        return next;
+      });
+    },
+    [chatAsRole, userId],
+  );
 
   const markAllConversationsRead = useCallback(() => {
     setConversations((prev) =>
@@ -925,6 +969,9 @@ export function ChatProvider({ children }: { children: ReactNode }) {
       markAllConversationsRead,
       startVendorConversation,
       openRequestConversation,
+      archivedConversationIds,
+      archiveConversation,
+      unarchiveConversation,
       cloudChatEnabled,
     }),
     [
@@ -937,6 +984,9 @@ export function ChatProvider({ children }: { children: ReactNode }) {
       markAllConversationsRead,
       startVendorConversation,
       openRequestConversation,
+      archivedConversationIds,
+      archiveConversation,
+      unarchiveConversation,
       cloudChatEnabled,
     ],
   );

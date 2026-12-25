@@ -1,5 +1,13 @@
+import {
+  formatChatEventDay,
+  formatChatEventPrice,
+  formatChatEventTime,
+  parseChatRequestEvent,
+  type ChatRequestEvent,
+} from "@/lib/chat/request-events";
 import { getSupabaseAdmin } from "@/lib/supabase/admin";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
+import type { AvailabilityRequest } from "@/types/availability-request";
 
 export type ChatParticipantRole =
   | "user"
@@ -48,6 +56,7 @@ export interface ChatThreadMessage {
   body: string;
   createdAt: string;
   status?: "sent" | "delivered" | "read";
+  event?: ChatRequestEvent;
 }
 
 interface ConversationRow {
@@ -94,9 +103,19 @@ interface RequestMeta {
     time?: string;
     endTime?: string;
     guestCount?: number;
+    totalCost?: number;
     requestKind?: string;
     pendingService?: { id?: string; providerName?: string };
   } | null;
+  manager_proposed_dates?: Array<{
+    date?: string;
+    time?: string;
+    endTime?: string;
+    note?: string;
+  }> | null;
+  manager_proposed_price?: number | null;
+  manager_note?: string | null;
+  user_selected_date?: string | null;
   updated_at: string;
 }
 
@@ -307,6 +326,256 @@ export async function ensureChatForAvailabilityRequest(params: {
   });
 }
 
+function proposedSlot(request: RequestMeta | AvailabilityRequest) {
+  if ("managerProposedDates" in request) {
+    return request.managerProposedDates?.[0] ?? null;
+  }
+  const slot = request.manager_proposed_dates?.[0];
+  if (!slot?.date) return null;
+  return {
+    date: slot.date,
+    time: slot.time,
+    endTime: slot.endTime,
+    note: slot.note,
+  };
+}
+
+function requestEventFromMeta(
+  request: RequestMeta,
+  kind: ChatRequestEvent["kind"],
+): ChatRequestEvent {
+  const payload = request.event_payload;
+  const slot = proposedSlot(request);
+  return {
+    kind,
+    requestId: request.id,
+    locationName: request.location_name,
+    originalDate: payload?.date,
+    originalTime: payload?.time,
+    originalEndTime: payload?.endTime,
+    proposedSlots: (request.manager_proposed_dates ?? [])
+      .filter((item) => item.date)
+      .map((item) => ({
+        date: item.date as string,
+        time: item.time,
+        endTime: item.endTime,
+        note: item.note,
+      })),
+    guestCount: payload?.guestCount,
+    price:
+      typeof request.manager_proposed_price === "number"
+        ? request.manager_proposed_price
+        : payload?.totalCost,
+    originalPrice: payload?.totalCost,
+    note: request.manager_note,
+    selectedDate: request.user_selected_date || slot?.date || payload?.date,
+    selectedTime: slot?.time || payload?.time,
+    selectedEndTime: slot?.endTime || payload?.endTime,
+  };
+}
+
+function requestEventFromAvailability(
+  request: AvailabilityRequest,
+  kind: ChatRequestEvent["kind"],
+): ChatRequestEvent {
+  const payload = request.eventPayload;
+  const slot = request.managerProposedDates?.[0];
+  return {
+    kind,
+    requestId: request.id,
+    locationName: request.locationName,
+    originalDate: payload.date,
+    originalTime: payload.time,
+    originalEndTime: payload.endTime,
+    proposedSlots: request.managerProposedDates ?? undefined,
+    guestCount: payload.guestCount,
+    price:
+      typeof request.managerProposedPrice === "number"
+        ? request.managerProposedPrice
+        : payload.totalCost,
+    originalPrice: payload.totalCost,
+    note: request.managerNote,
+    selectedDate: request.userSelectedDate || slot?.date || payload.date,
+    selectedTime: slot?.time || payload.time,
+    selectedEndTime: slot?.endTime || payload.endTime,
+  };
+}
+
+function bodyForRequestEvent(event: ChatRequestEvent) {
+  if (event.kind === "proposal") {
+    const slot = event.proposedSlots?.[0];
+    return `${event.locationName} propone: ${formatChatEventDay(slot?.date)} ${formatChatEventTime(slot?.time, slot?.endTime)}`.trim();
+  }
+  if (event.kind === "accepted") {
+    return `${event.locationName} ha accettato la richiesta.`;
+  }
+  if (event.kind === "declined") {
+    return `${event.locationName} ha rifiutato la richiesta.`;
+  }
+  if (event.kind === "confirmed") {
+    return `Festa confermata per ${formatChatEventDay(event.selectedDate)}.`;
+  }
+  if (event.kind === "rejected_proposal") {
+    return "Proposta rifiutata.";
+  }
+  if (event.kind === "cancelled") {
+    return "Richiesta annullata.";
+  }
+  return `Richiesta inviata per ${formatChatEventDay(event.originalDate)}.`;
+}
+
+function previewForRequestEvent(event: ChatRequestEvent) {
+  if (event.kind === "proposal") {
+    const slot = event.proposedSlots?.[0];
+    const price = formatChatEventPrice(event.price);
+    return `${event.locationName} propone: ${formatChatEventDay(slot?.date)}${price ? ` · ${price}` : ""}`;
+  }
+  return bodyForRequestEvent(event);
+}
+
+async function conversationEventKinds(
+  conversationId: string,
+  requestId: string,
+) {
+  const supabase = getSupabaseAdmin();
+  const { data } = await supabase
+    .from("chat_messages")
+    .select("provider_payload")
+    .eq("conversation_id", conversationId)
+    .order("created_at", { ascending: false })
+    .limit(40);
+  const kinds = new Set<ChatRequestEvent["kind"]>();
+  for (const row of data ?? []) {
+    const event = parseChatRequestEvent(row.provider_payload);
+    if (event?.requestId === requestId) kinds.add(event.kind);
+  }
+  return kinds;
+}
+
+async function insertConversationEvent(params: {
+  conversationId: string;
+  senderParticipantId: string;
+  senderRole: ChatParticipantRole;
+  direction: "inbound" | "outbound";
+  event: ChatRequestEvent;
+  markRead?: boolean;
+}) {
+  const supabase = getSupabaseAdmin();
+  const now = new Date().toISOString();
+  const { error } = await supabase.from("chat_messages").insert({
+    conversation_id: params.conversationId,
+    sender_participant_id: params.senderParticipantId,
+    sender_role: params.senderRole,
+    direction: params.direction,
+    channel: "web_app",
+    body: bodyForRequestEvent(params.event),
+    provider_payload: params.event,
+    delivered_at: now,
+    read_at: params.markRead ? now : null,
+  });
+  if (error) {
+    console.error("[chat] evento richiesta non salvato", error.message);
+    return;
+  }
+  await supabase
+    .from("chat_conversations")
+    .update({ last_message_at: now, updated_at: now })
+    .eq("id", params.conversationId);
+}
+
+export async function appendAvailabilityChatEvent(
+  request: AvailabilityRequest,
+  kind: ChatRequestEvent["kind"],
+) {
+  if (!isSupabaseConfigured()) return;
+  const pendingService = request.eventPayload.pendingService;
+  const serviceId =
+    request.eventPayload.requestKind === "service"
+      ? pendingService?.id
+      : undefined;
+  await ensureChatForAvailabilityRequest({
+    requesterId: request.requesterUserId,
+    requesterName: request.requesterName,
+    locationId: request.locationId,
+    locationName: request.locationName,
+    serviceId,
+    serviceName: pendingService?.providerName,
+    category: serviceId ? pendingService?.category : "locali",
+  });
+  const conversationId = await findConversationIdForRequest({
+    requesterId: request.requesterUserId,
+    locationId: request.locationId,
+    serviceId,
+  });
+  if (!conversationId) return;
+  const existing = await conversationEventKinds(conversationId, request.id);
+  if (existing.has(kind)) return;
+
+  const supabase = getSupabaseAdmin();
+  const { data: conversation } = await supabase
+    .from("chat_conversations")
+    .select("user_participant_id, provider_participant_id")
+    .eq("id", conversationId)
+    .maybeSingle();
+  if (!conversation) return;
+
+  const fromProvider =
+    kind === "proposal" || kind === "accepted" || kind === "declined";
+  await insertConversationEvent({
+    conversationId,
+    senderParticipantId: fromProvider
+      ? (conversation.provider_participant_id as string)
+      : (conversation.user_participant_id as string),
+    senderRole: fromProvider ? "venue_manager" : "user",
+    direction: fromProvider ? "inbound" : "outbound",
+    event: requestEventFromAvailability(request, kind),
+  });
+}
+
+async function ensureChatEventsForRequest(
+  conversationId: string,
+  request: RequestMeta,
+  userParticipantId: string,
+  providerParticipantId: string,
+) {
+  const kinds: ChatRequestEvent["kind"][] = ["request"];
+  if (
+    request.status === "pending_user_review_proposal" ||
+    request.manager_proposed_dates?.length
+  ) {
+    kinds.push("proposal");
+  }
+  if (request.status === "pending_user_confirm") kinds.push("accepted");
+  if (request.status === "confirmed") {
+    if (!request.manager_proposed_dates?.length) kinds.push("accepted");
+    kinds.push("confirmed");
+  }
+  if (request.status === "declined") {
+    kinds.push(
+      request.manager_proposed_dates?.length ? "rejected_proposal" : "declined",
+    );
+  }
+  if (request.status === "cancelled") kinds.push("cancelled");
+
+  const existing = await conversationEventKinds(conversationId, request.id);
+  for (const kind of kinds) {
+    if (existing.has(kind)) continue;
+    const fromProvider =
+      kind === "proposal" || kind === "accepted" || kind === "declined";
+    await insertConversationEvent({
+      conversationId,
+      senderParticipantId: fromProvider
+        ? providerParticipantId
+        : userParticipantId,
+      senderRole: fromProvider ? "venue_manager" : "user",
+      direction: fromProvider ? "inbound" : "outbound",
+      event: requestEventFromMeta(request, kind),
+      markRead: true,
+    });
+    existing.add(kind);
+  }
+}
+
 export async function findConversationIdForRequest(params: {
   requesterId: string;
   locationId?: string;
@@ -435,7 +704,7 @@ async function latestRequestForConversation(params: {
   let query = supabase
     .from("availability_requests")
     .select(
-      "id, requester_id, requester_name, location_id, location_name, status, event_payload, updated_at",
+      "id, requester_id, requester_name, location_id, location_name, status, event_payload, manager_proposed_dates, manager_proposed_price, manager_note, user_selected_date, updated_at",
     )
     .eq("requester_id", params.requesterId)
     .order("updated_at", { ascending: false })
@@ -507,6 +776,14 @@ async function enrichInboxItem(params: {
         serviceId: params.conversation.service_id || undefined,
       })
     : null;
+  if (request) {
+    await ensureChatEventsForRequest(
+      params.conversation.id,
+      request,
+      params.userParticipant.id,
+      params.providerParticipant.id,
+    );
+  }
   const last = await lastMessageFor(params.conversation.id);
   const unreadCount = await unreadCountFor(
     params.conversation.id,
@@ -514,6 +791,17 @@ async function enrichInboxItem(params: {
   );
 
   const payload = request?.event_payload;
+  const proposalSlot =
+    request?.status === "pending_user_review_proposal"
+      ? proposedSlot(request)
+      : null;
+  const displayDate =
+    proposalSlot?.date ||
+    request?.user_selected_date ||
+    payload?.date ||
+    undefined;
+  const displayTime = proposalSlot?.time || payload?.time;
+  const displayEndTime = proposalSlot?.endTime || payload?.endTime;
   const title =
     params.accessRole === "provider"
       ? params.userParticipant.display_name ||
@@ -524,9 +812,24 @@ async function enrichInboxItem(params: {
         params.providerParticipant.display_name ||
         "Conversazione";
 
-  const previewBody = (last?.body as string | undefined) || "";
+  const lastEvent = last
+    ? parseChatRequestEvent(
+        (
+          await getSupabaseAdmin()
+            .from("chat_messages")
+            .select("provider_payload")
+            .eq("conversation_id", params.conversation.id)
+            .order("created_at", { ascending: false })
+            .limit(1)
+            .maybeSingle()
+        ).data?.provider_payload,
+      )
+    : undefined;
+  const previewBody = lastEvent
+    ? previewForRequestEvent(lastEvent)
+    : (last?.body as string | undefined) || "";
   const preview = previewBody
-    ? last?.sender_participant_id === params.myParticipantId
+    ? last?.sender_participant_id === params.myParticipantId && !lastEvent
       ? `Tu: ${previewBody}`
       : previewBody
     : "Nessun messaggio ancora";
@@ -559,14 +862,14 @@ async function enrichInboxItem(params: {
               : "Servizio"
           : "Di solito risponde in giornata",
     partyTitle: payload?.title || undefined,
-    partyDate: payload?.date || undefined,
+    partyDate: displayDate,
     partyStatus: request ? partyStatusFromRequest(request.status) : undefined,
     requestId: request?.id,
     requestStatus: request?.status,
     guestCount:
       typeof payload?.guestCount === "number" ? payload.guestCount : undefined,
-    startTime: payload?.time || undefined,
-    endTime: payload?.endTime || undefined,
+    startTime: displayTime || undefined,
+    endTime: displayEndTime || undefined,
     viewerRole: params.accessRole,
   };
 }
@@ -788,6 +1091,22 @@ export async function listMessagesForUser(params: {
     throw new Error("Conversazione non autorizzata.");
   }
 
+  const request = access.userParticipant.app_user_id
+    ? await latestRequestForConversation({
+        requesterId: access.userParticipant.app_user_id,
+        locationId: access.conversation.location_id || undefined,
+        serviceId: access.conversation.service_id || undefined,
+      })
+    : null;
+  if (request) {
+    await ensureChatEventsForRequest(
+      params.conversationId,
+      request,
+      access.userParticipant.id,
+      access.providerParticipant.id,
+    );
+  }
+
   const supabase = getSupabaseAdmin();
   const now = new Date().toISOString();
   await supabase
@@ -800,7 +1119,7 @@ export async function listMessagesForUser(params: {
   const { data: messages, error } = await supabase
     .from("chat_messages")
     .select(
-      "id, conversation_id, sender_participant_id, direction, body, created_at, delivered_at, read_at",
+      "id, conversation_id, sender_participant_id, direction, body, created_at, delivered_at, read_at, provider_payload",
     )
     .eq("conversation_id", params.conversationId)
     .order("created_at", { ascending: true })
@@ -824,6 +1143,7 @@ export async function listMessagesForUser(params: {
         : message.delivered_at
           ? ("delivered" as const)
           : ("sent" as const),
+      event: parseChatRequestEvent(message.provider_payload),
     };
   });
 }

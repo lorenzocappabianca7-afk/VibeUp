@@ -120,7 +120,8 @@ export function PlatformPartyScreen({
   const { lang, t } = useDemoLanguage();
   const { currentUser, events, toggleEventChecklistItem, updateEventTitle } =
     useAppState();
-  const { organizerOpenRequests } = useAvailabilityRequests();
+  const { organizerOpenRequests, resumeAvailabilityConfirm } =
+    useAvailabilityRequests();
   const { startVendorConversation } = useChat();
   const { setTab: setAppTab } = useTabNavigation();
   const [chatBusy, setChatBusy] = useState(false);
@@ -324,36 +325,42 @@ export function PlatformPartyScreen({
           </div>
         </div>
 
-        <div
-          className="grid grid-cols-4 gap-1.5 px-4 pb-4"
-          role="timer"
-          aria-label={t("Tempo che manca alla festa")}
-        >
-          {(
-            [
-              [countdown.days, "GIORNI", false],
-              [countdown.hours, "ORE", false],
-              [countdown.minutes, "MIN", false],
-              [countdown.seconds, "SEC", true],
-            ] as const
-          ).map(([value, label, pink]) => (
-            <div
-              key={label}
-              className="flex flex-col items-center rounded-xl border border-platform-border bg-platform-bg py-1.5"
-            >
-              <span
-                className={`font-[family-name:var(--font-brand)] text-[19px] font-black leading-tight ${
-                  pink ? "text-platform-pink" : ""
-                }`}
+        {party.locationStatus === "proposal" ? (
+          <p className="px-4 pb-4 text-[14px] font-semibold text-platform-pink">
+            {t("In attesa della tua risposta")}
+          </p>
+        ) : (
+          <div
+            className="grid grid-cols-4 gap-1.5 px-4 pb-4"
+            role="timer"
+            aria-label={t("Tempo che manca alla festa")}
+          >
+            {(
+              [
+                [countdown.days, "GIORNI", false],
+                [countdown.hours, "ORE", false],
+                [countdown.minutes, "MIN", false],
+                [countdown.seconds, "SEC", true],
+              ] as const
+            ).map(([value, label, pink]) => (
+              <div
+                key={label}
+                className="flex flex-col items-center rounded-xl border border-platform-border bg-platform-bg py-1.5"
               >
-                {pad(value)}
-              </span>
-              <span className="text-[9.5px] font-semibold tracking-[1px] text-platform-text-secondary">
-                {label}
-              </span>
-            </div>
-          ))}
-        </div>
+                <span
+                  className={`font-[family-name:var(--font-brand)] text-[19px] font-black leading-tight ${
+                    pink ? "text-platform-pink" : ""
+                  }`}
+                >
+                  {pad(value)}
+                </span>
+                <span className="text-[9.5px] font-semibold tracking-[1px] text-platform-text-secondary">
+                  {label}
+                </span>
+              </div>
+            ))}
+          </div>
+        )}
 
         <button
           type="button"
@@ -459,6 +466,25 @@ export function PlatformPartyScreen({
           />
         </div>
       </div>
+
+      {party.locationStatus === "proposal" ? (
+        <section className="rounded-[22px] border border-platform-pink bg-platform-surface p-4">
+          <p className="font-[family-name:var(--font-brand)] text-[16px] font-extrabold">
+            {t("Il locale ti ha proposto una modifica")}
+          </p>
+          <p className="mt-1 text-[13.5px] text-platform-text-secondary">
+            {weekdayLong(party.date)} · {party.time}
+            {party.endTime ? ` – ${party.endTime}` : ""}
+          </p>
+          <button
+            type="button"
+            onClick={() => resumeAvailabilityConfirm(party.id)}
+            className="mt-3 h-11 w-full rounded-full bg-platform-pink font-[family-name:var(--font-brand)] text-[14px] font-extrabold text-ink-inverse"
+          >
+            {t("Vedi proposta")}
+          </button>
+        </section>
+      ) : null}
 
       <section className="overflow-hidden rounded-[22px] border border-platform-border bg-platform-surface">
         <div className="flex items-center gap-3 p-3.5">

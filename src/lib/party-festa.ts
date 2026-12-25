@@ -271,13 +271,17 @@ export function partyFromRequest(
     (sum, item) => sum + item.price,
     0,
   );
+  const proposal =
+    request.status === "pending_user_review_proposal"
+      ? request.managerProposedDates?.[0]
+      : null;
   return {
     id: request.id,
     kind: "request",
     title: payload.title,
-    date: payload.date,
-    time: payload.time,
-    endTime: payload.endTime,
+    date: proposal?.date || payload.date,
+    time: proposal?.time || payload.time,
+    endTime: proposal?.endTime || payload.endTime,
     guestCount: payload.guestCount,
     locationId: payload.locationId,
     locationName: request.locationName,
@@ -285,7 +289,11 @@ export function partyFromRequest(
     imageUrl: location?.imageUrl ?? "",
     locationStatus: locationStatusFromRequest(request),
     services: rowsFromServices(services, location, extras.skipped ?? []),
-    total: (payload.totalCost ?? 0) + extraTotal,
+    total:
+      (typeof request.managerProposedPrice === "number" &&
+      request.status === "pending_user_review_proposal"
+        ? request.managerProposedPrice
+        : (payload.totalCost ?? 0)) + extraTotal,
     checklistCheckedIds: extras.checklist ?? [],
   };
 }
