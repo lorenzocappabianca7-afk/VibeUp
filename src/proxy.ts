@@ -258,7 +258,10 @@ async function gateRequest(
   if (!isPlatformLive() && !demoOn) {
     const appPreview =
       pathname === "/" && request.nextUrl.searchParams.get("app") === "1";
-    if (appPreview || isCatalogDetail(pathname)) {
+    if (appPreview) {
+      return null;
+    }
+    if (isCatalogDetail(pathname)) {
       const allowed = await requestIsListedAdmin(supabase);
       if (!allowed) {
         const redirect = NextResponse.redirect(new URL("/", request.url));

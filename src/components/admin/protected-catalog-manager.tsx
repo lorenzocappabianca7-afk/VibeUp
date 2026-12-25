@@ -102,6 +102,7 @@ export function ProtectedCatalogManager() {
   const {
     currentUser,
     adminAccessReady,
+    isGuest,
     isListedAdmin,
     managedListings,
     upsertManagedListing,
@@ -211,6 +212,14 @@ export function ProtectedCatalogManager() {
             <span className="font-semibold">info@vibeupevents.com</span>{" "}
             (ruolo admin su Supabase).
           </p>
+          {isGuest ? (
+            <Link
+              href="/entra"
+              className="mt-5 inline-flex min-h-11 items-center justify-center rounded-2xl bg-paper px-5 text-sm font-semibold text-ink-inverse"
+            >
+              Accedi
+            </Link>
+          ) : null}
         </div>
       </div>
     );

@@ -48,6 +48,7 @@ export function PrelaunchLanding({
   const router = useRouter();
   const rootRef = useRef<HTMLDivElement>(null);
   const [signupOpen, setSignupOpen] = useState(startSignup);
+  const [launchNotice, setLaunchNotice] = useState(false);
   const [canEnterDemo, setCanEnterDemo] = useState(false);
   const [member, setMember] = useState<VerifiedMemberCard | null>(null);
   const contestOver = isContestOver();
@@ -55,6 +56,7 @@ export function PrelaunchLanding({
   useLayoutEffect(() => {
     document.title = landingCopy.metaTitle;
     const params = new URLSearchParams(window.location.search);
+    if (params.get("avviso") === "lancio") setLaunchNotice(true);
     const ref = normalizeCode(params.get("ref") ?? "");
     if (isVibeUpCode(ref)) rememberSignupReferral(ref);
     if (params.get("open") === "signup" || loadSignupDraft().step === 1) setSignupOpen(true);
@@ -146,6 +148,14 @@ export function PrelaunchLanding({
         data-dialog-open={signupOpen ? "" : undefined}
       >
         <div className="vu-page mx-auto flex w-full max-w-[480px] flex-col">
+          {launchNotice ? (
+            <p
+              role="status"
+              className="mx-4 mt-4 rounded-2xl bg-paper px-4 py-3 text-center text-sm font-semibold text-ink-inverse"
+            >
+              La piattaforma apre il 1° gennaio
+            </p>
+          ) : null}
           <PrelaunchHero
             member={member}
             onSignup={openSignup}

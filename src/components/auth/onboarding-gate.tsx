@@ -17,10 +17,12 @@ export function OnboardingGate({
   enabled,
   onDone,
   onUnderage,
+  onSignOut,
 }: {
   enabled: boolean;
   onDone: (intent: "party" | "venue") => void;
   onUnderage: (message: string) => void;
+  onSignOut: () => void | Promise<void>;
 }) {
   const [state, setState] = useState<OnboardingState | null>(null);
   const [name, setName] = useState("");
@@ -197,6 +199,19 @@ export function OnboardingGate({
           className="mt-4 w-full rounded-2xl bg-paper px-4 py-3 text-sm font-semibold text-ink-inverse disabled:opacity-60"
         >
           {busy ? "Salvo…" : "Continua"}
+        </button>
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => {
+            setBusy(true);
+            void Promise.resolve(onSignOut()).finally(() => {
+              window.location.assign("/");
+            });
+          }}
+          className="mt-3 w-full text-center text-xs font-semibold text-primary-black/45"
+        >
+          Esci
         </button>
       </form>
     </div>

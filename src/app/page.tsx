@@ -1,3 +1,4 @@
+import { UnauthorizedAccess } from "@/components/auth/unauthorized-access";
 import { PrelaunchLandingPage } from "@/components/home/prelaunch-landing-page";
 import { MobileShell } from "@/components/layout/mobile-shell";
 import { landingCopy } from "@/content/landing";
@@ -6,7 +7,6 @@ import { localize } from "@/lib/locale/translate";
 import { getServerAdminAccess } from "@/lib/auth/staff-access";
 import { isPlatformLive } from "@/lib/platform";
 import type { Metadata } from "next";
-import { redirect } from "next/navigation";
 
 export const dynamic = "force-dynamic";
 
@@ -41,8 +41,14 @@ export default async function Home({
   if (isPlatformLive()) return <MobileShell />;
   const params = await searchParams;
   if (wantsAppPreview(params.app)) {
-    if ((await getServerAdminAccess()) === "allowed") return <MobileShell />;
-    redirect("/");
+    const access = await getServerAdminAccess();
+    if (access === "allowed") return <MobileShell />;
+    return (
+      <UnauthorizedAccess
+        anonymous={access === "anonymous"}
+        description="La piattaforma in anteprima è riservata agli amministratori."
+      />
+    );
   }
   return <PrelaunchLandingPage />;
 }

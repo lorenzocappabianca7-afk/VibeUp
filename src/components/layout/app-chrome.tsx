@@ -31,7 +31,8 @@ function shouldHideBottomNav(pathname: string) {
     pathname.startsWith("/location") ||
     pathname.startsWith("/service") ||
     pathname.startsWith("/scegli-servizio") ||
-    pathname.startsWith("/r/")
+    pathname.startsWith("/r/") ||
+    pathname === "/entra"
   );
 }
 
@@ -44,7 +45,8 @@ function shouldHideFooter(pathname: string) {
     pathname.startsWith("/service") ||
     pathname.startsWith("/activate") ||
     pathname.startsWith("/scegli-servizio") ||
-    pathname.startsWith("/r/")
+    pathname.startsWith("/r/") ||
+    pathname === "/entra"
   );
 }
 

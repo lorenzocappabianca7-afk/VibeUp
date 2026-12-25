@@ -3084,11 +3084,19 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
         onDone={(intent) => {
           if (intent === "venue") {
             window.location.assign("/business/onboarding");
+            return;
+          }
+          if (window.location.pathname === "/entra") {
+            window.location.assign("/entra");
           }
         }}
         onUnderage={(message) => {
           window.alert(message);
           switchAccount(GUEST_USER.id);
+        }}
+        onSignOut={async () => {
+          await supabaseSignOut("global");
+          signOutEverywhere();
         }}
       />
       <BiometricSetupModal
