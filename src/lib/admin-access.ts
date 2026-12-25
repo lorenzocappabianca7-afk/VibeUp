@@ -3,6 +3,10 @@ import type { AppRole } from "@/lib/auth/supabase-auth";
 export const ADMIN_CATALOG_EMAIL = "info@vibeupevents.com";
 
 const ADMIN_MANAGER_VIEW_KEY = "vibeup-admin-manager-view";
+const APP_VIEW_KEY = "vibeup-app-view";
+const SELECTED_VENUE_KEY = "vibeup-selected-venue";
+
+export type PreferredAppView = "manager" | "consumer";
 
 function listedAdminEmails(): Set<string> {
   const emails = new Set<string>([ADMIN_CATALOG_EMAIL]);
@@ -61,19 +65,23 @@ export function canAccessAdminUi(
   return serverListedAdmin || canAccessAdminCatalog(email, role);
 }
 
-export function isAdminManagerViewEnabled() {
-  if (typeof window === "undefined") return false;
+export function readPreferredAppView(): PreferredAppView | null {
+  if (typeof window === "undefined") return null;
   try {
-    return sessionStorage.getItem(ADMIN_MANAGER_VIEW_KEY) === "1";
+    const stored = localStorage.getItem(APP_VIEW_KEY);
+    if (stored === "manager" || stored === "consumer") return stored;
+    if (sessionStorage.getItem(ADMIN_MANAGER_VIEW_KEY) === "1") return "manager";
+    return null;
   } catch {
-    return false;
+    return null;
   }
 }
 
-export function setAdminManagerViewEnabled(enabled: boolean) {
+export function writePreferredAppView(view: PreferredAppView) {
   if (typeof window === "undefined") return;
   try {
-    if (enabled) {
+    localStorage.setItem(APP_VIEW_KEY, view);
+    if (view === "manager") {
       sessionStorage.setItem(ADMIN_MANAGER_VIEW_KEY, "1");
       return;
     }
@@ -81,4 +89,32 @@ export function setAdminManagerViewEnabled(enabled: boolean) {
   } catch {
     /* ignore quota / private mode */
   }
+}
+
+export function readSelectedVenueId() {
+  if (typeof window === "undefined") return "";
+  try {
+    return localStorage.getItem(SELECTED_VENUE_KEY) ?? "";
+  } catch {
+    return "";
+  }
+}
+
+export function writeSelectedVenueId(listingId: string) {
+  if (typeof window === "undefined") return;
+  try {
+    if (listingId) localStorage.setItem(SELECTED_VENUE_KEY, listingId);
+    else localStorage.removeItem(SELECTED_VENUE_KEY);
+    window.dispatchEvent(new Event("vibeup-selected-venue"));
+  } catch {
+    /* ignore quota / private mode */
+  }
+}
+
+export function isAdminManagerViewEnabled() {
+  return readPreferredAppView() === "manager";
+}
+
+export function setAdminManagerViewEnabled(enabled: boolean) {
+  writePreferredAppView(enabled ? "manager" : "consumer");
 }

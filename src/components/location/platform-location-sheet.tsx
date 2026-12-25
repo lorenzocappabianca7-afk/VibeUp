@@ -51,6 +51,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 
 interface PlatformLocationSheetProps {
   location: Location;
+  preview?: boolean;
   initialQuoteContext?: {
     guestCount?: string;
     dateFrom?: string;
@@ -97,6 +98,7 @@ function parseGuestCount(queryValue?: string, criteriaValue?: number | null) {
 export function PlatformLocationSheet({
   location,
   initialQuoteContext,
+  preview = false,
 }: PlatformLocationSheetProps) {
   const router = useRouter();
   const { lang, t } = useDemoLanguage();
@@ -361,6 +363,11 @@ export function PlatformLocationSheet({
 
   return (
     <div className="relative min-h-dvh bg-platform-bg pb-[196px] text-platform-text">
+      {preview ? (
+        <p className="bg-platform-pink px-4 py-2.5 text-center text-[13px] font-extrabold tracking-[0.2px] text-platform-bg">
+          Anteprima – visibile solo a te
+        </p>
+      ) : null}
       <div className="relative h-[330px] bg-platform-border lg:h-[420px]">
         {photos.length > 0 ? (
           <ImageCarousel

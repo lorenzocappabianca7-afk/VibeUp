@@ -28,6 +28,10 @@ import { type ServiceProvider } from "@/lib/mock/service-providers";
 import { rankLocationsByKeywords } from "@/lib/rank-locations-by-keywords";
 import { cn, formatCurrency } from "@/lib/utils";
 import {
+  getManagedListingStatus,
+  type ManagedLocationListing,
+} from "@/types/admin";
+import {
   DEFAULT_EXPLORE_FILTERS,
   DEFAULT_SERVICE_EXPLORE_FILTERS,
   type ExploreFilters,
@@ -255,6 +259,9 @@ export function ScopriScreen() {
   const {
     currentUser,
     isGuest,
+    isListedAdmin,
+    managedListings,
+    refreshManagedListings,
     compareLocationIds,
     favoriteLocationIds,
     favoriteServiceIds,
@@ -374,7 +381,39 @@ export function ScopriScreen() {
     };
   }, []);
 
-  const allLocations = catalogLocations;
+  useEffect(() => {
+    if (isGuest) return;
+    void refreshManagedListings();
+  }, [isGuest, refreshManagedListings]);
+
+  const previewDraftIds = useMemo(() => {
+    const ids = new Set<string>();
+    if (isGuest) return ids;
+    for (const listing of managedListings) {
+      if (listing.category !== "locali") continue;
+      if (getManagedListingStatus(listing) === "published") continue;
+      const owned =
+        listing.ownerId === currentUser.id ||
+        listing.ownerEmail?.trim().toLowerCase() ===
+          currentUser.email.trim().toLowerCase();
+      if (owned || isListedAdmin) ids.add(listing.location.id);
+    }
+    return ids;
+  }, [currentUser.email, currentUser.id, isGuest, isListedAdmin, managedListings]);
+
+  const allLocations = useMemo(() => {
+    const extras = managedListings
+      .filter(
+        (listing): listing is ManagedLocationListing =>
+          listing.category === "locali" && previewDraftIds.has(listing.location.id),
+      )
+      .map((listing) => listing.location);
+    const seen = new Set(catalogLocations.map((location) => location.id));
+    return [
+      ...extras.filter((location) => !seen.has(location.id)),
+      ...catalogLocations,
+    ];
+  }, [catalogLocations, managedListings, previewDraftIds]);
   const allServices = catalogServices;
 
   const searching = deferredQuery.trim().length > 0;
@@ -747,6 +786,7 @@ export function ScopriScreen() {
                     href={buildLocationHrefFromCriteria(location.id, criteria)}
                     isFavorite={favoriteLocationIds.includes(location.id)}
                     isCompareSelected={compareLocationIds.includes(location.id)}
+                    preview={previewDraftIds.has(location.id)}
                     priority={index === 0}
                     layout="carousel"
                     onToggleFavorite={handleToggleFavoriteLocation}
@@ -857,6 +897,7 @@ export function ScopriScreen() {
                     href={buildLocationHrefFromCriteria(location.id, criteria)}
                     isFavorite={favoriteLocationIds.includes(location.id)}
                     isCompareSelected={compareLocationIds.includes(location.id)}
+                    preview={previewDraftIds.has(location.id)}
                     showCompare
                     priority={index === 0}
                     onToggleFavorite={handleToggleFavoriteLocation}

@@ -28,8 +28,7 @@ import {
 } from "@/lib/auth/supabase-auth";
 import {
   canAccessAdminUi,
-  isAdminManagerViewEnabled,
-  setAdminManagerViewEnabled,
+  readPreferredAppView,
 } from "@/lib/admin-access";
 import { isDemoEventId, isDemoMode } from "@/lib/demo/mode";
 import { verifyEmailCode } from "@/lib/auth/passwordless";
@@ -1663,10 +1662,13 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       const profile = await fetchSupabaseProfile(params.userId);
       const role: AppRole =
         profile?.role ?? params.preferredRole ?? "consumer";
+      const preferredView = readPreferredAppView();
       const accountType =
-        role === "admin" && isAdminManagerViewEnabled()
-          ? "business"
-          : mapProfileRoleToAccountType(role);
+        preferredView === "consumer"
+          ? "consumer"
+          : preferredView === "manager"
+            ? "business"
+            : mapProfileRoleToAccountType(role);
       const now = new Date().toISOString();
       const existing = accountsRef.current.find(
         (item) =>
@@ -2313,7 +2315,6 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       setPendingBiometricSetup(false);
       unlockSessionRef.current += 1;
       if (id === GUEST_USER.id) {
-        setAdminManagerViewEnabled(false);
         void supabaseSignOut("local");
         setCurrentUserId(GUEST_USER.id);
         setIsAccountLocked(false);
@@ -2343,7 +2344,6 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   const signOutEverywhere = useCallback(() => {
     setPendingBiometricSetup(false);
     unlockSessionRef.current += 1;
-    setAdminManagerViewEnabled(false);
     void supabaseSignOut("global");
     setCurrentUserId(GUEST_USER.id);
     setIsAccountLocked(false);

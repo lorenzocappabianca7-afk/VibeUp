@@ -5,11 +5,12 @@ import { PlatformButton } from "@/components/platform/button";
 import { PlatformManagerProfileScreen } from "@/components/screens/platform-manager-profile-screen";
 import { useAppState } from "@/context/app-state-context";
 import { useTabNavigation } from "@/context/tab-navigation-context";
+import { writePreferredAppView } from "@/lib/admin-access";
 import { useState } from "react";
 
 export function PlatformManagerLocaleScreen() {
   const { venueName } = useManagerVenue();
-  const { switchAccount } = useAppState();
+  const { switchAccount, updateCurrentUser } = useAppState();
   const { setTab } = useTabNavigation();
   const [editing, setEditing] = useState(false);
 
@@ -49,6 +50,17 @@ export function PlatformManagerLocaleScreen() {
         }}
       >
         Collegamento calendario
+      </PlatformButton>
+      <PlatformButton
+        variant="secondary"
+        className="h-12 w-full justify-start px-4"
+        onClick={() => {
+          writePreferredAppView("consumer");
+          updateCurrentUser({ accountType: "consumer" });
+          setTab("home");
+        }}
+      >
+        Passa alla vista ragazzi
       </PlatformButton>
       <PlatformButton
         variant="secondary"

@@ -1,7 +1,10 @@
 import { LocationPageClient } from "@/components/location/location-page-client";
 import { isDemoModeServer } from "@/lib/demo/mode.server";
 import { pageMetadata } from "@/lib/seo";
-import { resolvePublicLocation } from "@/lib/resolve-public-listing";
+import {
+  resolvePreviewLocation,
+  resolvePublicLocation,
+} from "@/lib/resolve-public-listing";
 import type { Location } from "@/types/location";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
@@ -24,7 +27,10 @@ interface LocationPageProps {
   }>;
 }
 
-function locationPageMetadata(location: Location): Metadata {
+function locationPageMetadata(
+  location: Location,
+  preview = false,
+): Metadata {
   const where = location.zoneLabel
     ? `${location.city}, ${location.zoneLabel}`
     : location.city;
@@ -32,6 +38,7 @@ function locationPageMetadata(location: Location): Metadata {
     title: location.name,
     description: `${location.name} a ${where}: ${location.description}`,
     path: `/location/${location.id}`,
+    index: !preview,
     image: location.imageUrl
       ? {
           url: location.imageUrl,
@@ -48,9 +55,10 @@ export async function generateMetadata({
     return { title: "VibeUp" };
   }
   const { id } = await params;
-  const location = await resolvePublicLocation(id);
+  const publicLocation = await resolvePublicLocation(id);
+  const location = publicLocation ?? (await resolvePreviewLocation(id));
   if (!location) notFound();
-  return locationPageMetadata(location);
+  return locationPageMetadata(location, !publicLocation);
 }
 
 export default async function LocationPage({
@@ -61,7 +69,8 @@ export default async function LocationPage({
     redirect("/demo?tab=explore&from=location");
   }
   const { id } = await params;
-  const location = await resolvePublicLocation(id);
+  const publicLocation = await resolvePublicLocation(id);
+  const location = publicLocation ?? (await resolvePreviewLocation(id));
   if (!location) notFound();
 
   const initialQuoteContext = await searchParams;
@@ -70,6 +79,7 @@ export default async function LocationPage({
       id={id}
       initialLocation={location}
       initialQuoteContext={initialQuoteContext}
+      preview={!publicLocation}
     />
   );
 }

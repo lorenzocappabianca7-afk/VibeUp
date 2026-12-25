@@ -429,6 +429,31 @@ export async function listPublishedCatalogLocations(): Promise<Location[]> {
   }
 }
 
+export async function getCatalogListingById(
+  id: string,
+): Promise<CatalogListingRow | null> {
+  if (!id || !isSupabaseConfigured()) return null;
+
+  try {
+    const supabase = getSupabaseAdmin();
+    const { data, error } = await supabase
+      .from("listings")
+      .select("*")
+      .eq("id", id)
+      .maybeSingle();
+
+    if (error) {
+      console.error("[catalog] getCatalogListingById", error.message);
+      return null;
+    }
+
+    return (data as CatalogListingRow | null) ?? null;
+  } catch (error) {
+    console.error("[catalog] getCatalogListingById", error);
+    return null;
+  }
+}
+
 export async function getPublishedCatalogListingById(
   id: string,
 ): Promise<CatalogListingRow | null> {

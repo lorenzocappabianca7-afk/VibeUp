@@ -6,7 +6,9 @@ import { PlatformManagerCalendarScreen } from "@/components/screens/platform-man
 import { PlatformManagerLocaleScreen } from "@/components/screens/platform-manager-locale-screen";
 import { PlatformManagerProfileScreen } from "@/components/screens/platform-manager-profile-screen";
 import { PlatformManagerRequestsScreen } from "@/components/screens/platform-manager-requests-screen";
+import { useAppState } from "@/context/app-state-context";
 import { useTabNavigation } from "@/context/tab-navigation-context";
+import { writePreferredAppView } from "@/lib/admin-access";
 import { useEffect, useState } from "react";
 
 function useWideManagerLayout() {
@@ -23,9 +25,16 @@ function useWideManagerLayout() {
 
 export function PlatformManagerShell() {
   const wide = useWideManagerLayout();
-  const { activeTab } = useTabNavigation();
+  const { activeTab, setTab } = useTabNavigation();
+  const { updateCurrentUser } = useAppState();
   const { imageUrl, isVenue, venueName } = useManagerVenue();
   const [venueOpen, setVenueOpen] = useState(false);
+
+  function switchToGuestView() {
+    writePreferredAppView("consumer");
+    updateCurrentUser({ accountType: "consumer" });
+    setTab("home");
+  }
 
   if (wide) {
     return (
@@ -50,6 +59,7 @@ export function PlatformManagerShell() {
               setVenueOpen(false);
               window.dispatchEvent(new Event("vibeup-open-calendar-connect"));
             }}
+            onSwitchToGuestView={switchToGuestView}
           />
         </div>
         {venueOpen ? (

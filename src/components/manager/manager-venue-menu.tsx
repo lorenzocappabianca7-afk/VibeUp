@@ -8,10 +8,12 @@ export function ManagerVenueMenu({
   imageUrl,
   onVenueData,
   onCalendarConnect,
+  onSwitchToGuestView,
 }: {
   imageUrl: string;
   onVenueData: () => void;
   onCalendarConnect: () => void;
+  onSwitchToGuestView: () => void;
 }) {
   const { switchAccount } = useAppState();
   const [open, setOpen] = useState(false);
@@ -67,6 +69,16 @@ export function ManagerVenueMenu({
             }}
           >
             Collegamento calendario
+          </button>
+          <button
+            type="button"
+            className="block w-full px-4 py-3 text-left text-[14px] font-semibold text-platform-text"
+            onClick={() => {
+              setOpen(false);
+              onSwitchToGuestView();
+            }}
+          >
+            Passa alla vista ragazzi
           </button>
           <button
             type="button"

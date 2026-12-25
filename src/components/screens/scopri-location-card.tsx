@@ -23,6 +23,7 @@ interface ScopriLocationCardProps {
   layout?: "carousel" | "list";
   onToggleFavorite: (id: string) => void;
   onToggleCompare: (id: string) => void;
+  preview?: boolean;
 }
 
 export const ScopriLocationCard = memo(function ScopriLocationCard({
@@ -35,6 +36,7 @@ export const ScopriLocationCard = memo(function ScopriLocationCard({
   layout = "list",
   onToggleFavorite,
   onToggleCompare,
+  preview = false,
 }: ScopriLocationCardProps) {
   const { lang, t } = useDemoLanguage();
   const { criteria, hasAppliedCriteria } = usePartyCriteria();
@@ -91,7 +93,11 @@ export const ScopriLocationCard = memo(function ScopriLocationCard({
             priority={priority}
           />
         </SoftNavLink>
-        {badgeText ? (
+        {preview ? (
+          <span className="absolute inset-x-0 bottom-0 bg-platform-pink px-2 py-1.5 text-center text-[11px] font-extrabold leading-tight text-platform-bg">
+            Anteprima – visibile solo a te
+          </span>
+        ) : badgeText ? (
           <span className="absolute left-2.5 top-2.5 rounded-full bg-[rgba(15,17,21,.75)] px-2.5 py-1 text-[12px] font-semibold text-platform-teal">
             {badgeText}
           </span>

@@ -3,15 +3,26 @@
 import { SafeImage } from "@/components/ui/safe-image";
 import { useAppState } from "@/context/app-state-context";
 import { useTabNavigation } from "@/context/tab-navigation-context";
+import { readSelectedVenueId } from "@/lib/admin-access";
 import { listingsForBusiness } from "@/lib/manager-listings";
+import { useEffect, useState } from "react";
 
 export function useManagerVenue() {
   const { businessProfile, currentUser, managedListings } = useAppState();
-  const listing = listingsForBusiness(managedListings, {
+  const [selectedId, setSelectedId] = useState("");
+  useEffect(() => {
+    const sync = () => setSelectedId(readSelectedVenueId());
+    sync();
+    window.addEventListener("vibeup-selected-venue", sync);
+    return () => window.removeEventListener("vibeup-selected-venue", sync);
+  }, []);
+  const listings = listingsForBusiness(managedListings, {
     email: currentUser.email,
     businessName: businessProfile?.businessName,
     userId: currentUser.id,
-  }).sort((a, b) => a.location.name.localeCompare(b.location.name, "it"))[0];
+  }).sort((a, b) => a.location.name.localeCompare(b.location.name, "it"));
+  const listing =
+    listings.find((item) => item.id === selectedId) ?? listings[0];
   const isVenue = !businessProfile || businessProfile.category === "locale";
   const venueName =
     listing?.location.name ??

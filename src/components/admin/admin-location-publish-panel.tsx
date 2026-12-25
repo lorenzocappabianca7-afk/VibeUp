@@ -23,7 +23,7 @@ import {
   Wand2,
 } from "lucide-react";
 import { useMemo, useState } from "react";
-import { SHOWCASE_LISTING_ID, SHOWCASE_LISTING_NAME } from "@/lib/showcase-demo";
+import { isShowcaseListing } from "@/lib/showcase-demo";
 
 interface AdminLocationPublishPanelProps {
   onMessage: (message: string) => void;
@@ -52,7 +52,9 @@ export function AdminLocationPublishPanel({
     {},
   );
   const [assigningId, setAssigningId] = useState<string | null>(null);
-  const [restoringShowcase, setRestoringShowcase] = useState(false);
+  const [restoringShowcaseId, setRestoringShowcaseId] = useState<string | null>(
+    null,
+  );
 
   const locationListings = useMemo(
     () =>
@@ -353,16 +355,17 @@ export function AdminLocationPublishPanel({
                   >
                     Modifica
                   </button>
-                  {listing.id === SHOWCASE_LISTING_ID &&
-                  listing.location.name === SHOWCASE_LISTING_NAME ? (
+                  {isShowcaseListing(listing.id, listing.location.name) ? (
                     <button
                       type="button"
-                      disabled={restoringShowcase}
+                      disabled={restoringShowcaseId === listing.id}
                       onClick={() => {
-                        setRestoringShowcase(true);
+                        setRestoringShowcaseId(listing.id);
                         void fetch("/api/admin/restore-showcase", {
                           method: "POST",
                           credentials: "same-origin",
+                          headers: { "Content-Type": "application/json" },
+                          body: JSON.stringify({ listingId: listing.id }),
                         })
                           .then(async (response) => {
                             const payload = (await response.json().catch(() => ({}))) as {
@@ -377,11 +380,13 @@ export function AdminLocationPublishPanel({
                             }
                             onMessage("Dati demo ripristinati.");
                           })
-                          .finally(() => setRestoringShowcase(false));
+                          .finally(() => setRestoringShowcaseId(null));
                       }}
                       className="rounded-full bg-brand-teal/15 px-3 py-1.5 text-xs font-bold text-brand-teal disabled:opacity-60"
                     >
-                      {restoringShowcase ? "Ripristino…" : "Ripristina dati demo"}
+                      {restoringShowcaseId === listing.id
+                        ? "Ripristino…"
+                        : "Ripristina dati demo"}
                     </button>
                   ) : null}
                 </div>

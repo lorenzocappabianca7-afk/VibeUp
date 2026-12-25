@@ -1,7 +1,7 @@
 "use client";
 
 import { useAppState } from "@/context/app-state-context";
-import { canAccessAdminUi } from "@/lib/admin-access";
+import { canAccessAdminUi, readSelectedVenueId } from "@/lib/admin-access";
 import { listingsForBusiness } from "@/lib/manager-listings";
 import { isDemoAvailabilityRequestId, isDemoMode } from "@/lib/demo/mode";
 import { DEMO_LOCAL_RESET_EVENT } from "@/lib/demo/testers";
@@ -336,18 +336,27 @@ export function AvailabilityRequestProvider({
     writeStoredRequests(pruned);
   }, [hydrated, requests]);
 
+  const [selectedVenueTick, setSelectedVenueTick] = useState(0);
+  useEffect(() => {
+    const sync = () => setSelectedVenueTick((value) => value + 1);
+    window.addEventListener("vibeup-selected-venue", sync);
+    return () => window.removeEventListener("vibeup-selected-venue", sync);
+  }, []);
   const selectedVenueListingId = useMemo(() => {
-    const listing = listingsForBusiness(managedListings, {
+    const listings = listingsForBusiness(managedListings, {
       email: currentUser.email,
       businessName: businessProfile?.businessName,
       userId: currentUser.id,
-    }).sort((a, b) => a.location.name.localeCompare(b.location.name, "it"))[0];
+    }).sort((a, b) => a.location.name.localeCompare(b.location.name, "it"));
+    const saved = typeof window === "undefined" ? "" : readSelectedVenueId();
+    const listing = listings.find((item) => item.id === saved) ?? listings[0];
     return listing?.id ?? "";
   }, [
     businessProfile?.businessName,
     currentUser.email,
     currentUser.id,
     managedListings,
+    selectedVenueTick,
   ]);
 
   const pendingManagerRequests = useMemo(() => {

@@ -11,6 +11,7 @@ import { HomeTabLink } from "@/components/navigation/home-tab-link";
 interface LocationPageClientProps {
   id: string;
   initialLocation: Location;
+  preview?: boolean;
   initialQuoteContext?: {
     guestCount?: string;
     partyType?: string;
@@ -31,12 +32,13 @@ export function LocationPageClient({
   id,
   initialLocation,
   initialQuoteContext,
+  preview = false,
 }: LocationPageClientProps) {
   const { managedListings } = useAppState();
   const managedLocation = managedListings.find(
     (listing): listing is ManagedLocationListing =>
       listing.category === "locali" &&
-      isManagedListingLive(listing) &&
+      (preview || isManagedListingLive(listing)) &&
       listing.location.id === id,
   );
   const location = managedLocation?.location ?? initialLocation;
@@ -72,6 +74,7 @@ export function LocationPageClient({
       <PlatformLocationSheet
         location={location}
         initialQuoteContext={initialQuoteContext}
+        preview={preview}
       />
     </div>
   );

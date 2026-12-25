@@ -28,7 +28,20 @@ export async function POST(request: NextRequest) {
   const admin = await requireAdminSession();
   if (!admin.ok) return admin.response;
 
-  const result = await restoreShowcaseDemoData();
+  let body: unknown;
+  try {
+    body = await request.json();
+  } catch {
+    body = {};
+  }
+  const payload =
+    body && typeof body === "object" ? (body as Record<string, unknown>) : {};
+  const listingId = String(payload.listingId ?? "").trim();
+  if (!listingId) {
+    return NextResponse.json({ error: "Locale vetrina mancante." }, { status: 400 });
+  }
+
+  const result = await restoreShowcaseDemoData(listingId);
   if (!result.ok) {
     return NextResponse.json({ error: result.error }, { status: 400 });
   }
