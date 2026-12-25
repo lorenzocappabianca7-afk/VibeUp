@@ -28,7 +28,7 @@ import { useAccountGate } from "@/context/account-gate-context";
 import { useDemoMode } from "@/context/demo-mode-context";
 import { GUEST_USER, isProAccount, useAppState } from "@/context/app-state-context";
 import { useProfileCommunications } from "@/context/profile-communications-context";
-import { canAccessAdminCatalog } from "@/lib/admin-access";
+import { canAccessAdminUi } from "@/lib/admin-access";
 import { BUSINESS_CATEGORY_LABELS } from "@/types/business";
 import type { SettingsPanelId } from "@/types/user-settings";
 import { formatCurrency } from "@/lib/utils";
@@ -96,6 +96,7 @@ export function ProfileScreen({
     deleteAccount,
     isBusinessUser,
     isGuest,
+    isListedAdmin,
     switchAccount,
     updateCurrentUser,
     isStorageHydrated,
@@ -148,9 +149,10 @@ export function ProfileScreen({
   });
   const lastSyncedUserId = useRef(currentUser.id);
   const hasHydratedProfileDraft = useRef(false);
-  const canManagePublications = canAccessAdminCatalog(
+  const canManagePublications = canAccessAdminUi(
     currentUser.email,
     currentUser.role,
+    isListedAdmin,
   );
 
   // Render-phase clear (same pattern as Events payment modal) so scroll unlocks

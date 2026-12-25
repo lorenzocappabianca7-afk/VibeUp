@@ -11,7 +11,7 @@ import { useAppState } from "@/context/app-state-context";
 import { useDemoMode } from "@/context/demo-mode-context";
 import { useTabNavigation } from "@/context/tab-navigation-context";
 import {
-  canAccessAdminCatalog,
+  canAccessAdminUi,
   setAdminManagerViewEnabled,
 } from "@/lib/admin-access";
 import { normalizeUserSettings } from "@/types/user-settings";
@@ -41,6 +41,7 @@ export function AccountSettingsPanel({ onBack }: AccountSettingsPanelProps) {
     currentUser,
     isGuest,
     isBusinessUser,
+    isListedAdmin,
     updateCurrentUser,
     updateUserSettings,
     changeAccountEmail,
@@ -49,9 +50,10 @@ export function AccountSettingsPanel({ onBack }: AccountSettingsPanelProps) {
   const { isDemoMode } = useDemoMode();
   const { setTab } = useTabNavigation();
   const settings = normalizeUserSettings(currentUser.settings);
-  const canOpenManagerView = canAccessAdminCatalog(
+  const canOpenManagerView = canAccessAdminUi(
     currentUser.email,
     currentUser.role,
+    isListedAdmin,
   );
   const [draft, setDraft] = useState(() => profileDraftFromUser(currentUser));
   const [draftUserId, setDraftUserId] = useState(currentUser.id);

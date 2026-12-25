@@ -52,6 +52,15 @@ export function canAccessAdminCatalog(
   return isListedAdminEmail(email);
 }
 
+/** Client UI: info@ immediately, plus the server-listed admin flag. */
+export function canAccessAdminUi(
+  email: string,
+  role: AppRole | null | undefined,
+  serverListedAdmin: boolean,
+): boolean {
+  return serverListedAdmin || canAccessAdminCatalog(email, role);
+}
+
 export function isAdminManagerViewEnabled() {
   if (typeof window === "undefined") return false;
   try {

@@ -7,7 +7,7 @@ import {
   GUEST_USER,
   useAppState,
 } from "@/context/app-state-context";
-import { ADMIN_CATALOG_EMAIL, canAccessAdminCatalog } from "@/lib/admin-access";
+import { ADMIN_CATALOG_EMAIL, canAccessAdminUi } from "@/lib/admin-access";
 import { fetchDemoResponses } from "@/lib/demo/admin";
 import { demoChosenLocation } from "@/lib/demo/responses";
 import {
@@ -59,10 +59,11 @@ export function DemoResponsesPanel() {
   const {
     currentUser,
     isGuest,
+    isListedAdmin,
     isStorageHydrated,
     switchAccount,
   } = useAppState();
-  const allowed = canAccessAdminCatalog(currentUser.email, currentUser.role);
+  const allowed = canAccessAdminUi(currentUser.email, currentUser.role, isListedAdmin);
   const [rows, setRows] = useState<DemoResponseRow[]>([]);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);

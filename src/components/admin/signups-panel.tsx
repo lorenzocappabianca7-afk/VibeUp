@@ -4,7 +4,7 @@ import { EmailCodeLoginForm } from "@/components/auth/email-code-login-form";
 import { AdminSectionLinks } from "@/components/admin/admin-section-links";
 import { Button } from "@/components/ui/button";
 import { GUEST_USER, useAppState } from "@/context/app-state-context";
-import { ADMIN_CATALOG_EMAIL, canAccessAdminCatalog } from "@/lib/admin-access";
+import { ADMIN_CATALOG_EMAIL, canAccessAdminUi } from "@/lib/admin-access";
 import { APP_SHELL_WIDTH_CLASS, cn } from "@/lib/utils";
 import { Lock } from "lucide-react";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
@@ -133,8 +133,8 @@ function downloadCsv(rows: SignupRow[]) {
 }
 
 export function SignupsPanel() {
-  const { currentUser, isGuest, isStorageHydrated, switchAccount } = useAppState();
-  const allowed = canAccessAdminCatalog(currentUser.email, currentUser.role);
+  const { currentUser, isGuest, isListedAdmin, isStorageHydrated, switchAccount } = useAppState();
+  const allowed = canAccessAdminUi(currentUser.email, currentUser.role, isListedAdmin);
   const [data, setData] = useState<Snapshot | null>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);

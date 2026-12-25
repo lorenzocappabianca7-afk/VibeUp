@@ -4,7 +4,7 @@ import { AdminSectionLinks } from "@/components/admin/admin-section-links";
 import { Button } from "@/components/ui/button";
 import { SafeImage } from "@/components/ui/safe-image";
 import { useAppState } from "@/context/app-state-context";
-import { canAccessAdminCatalog } from "@/lib/admin-access";
+import { canAccessAdminUi } from "@/lib/admin-access";
 import { APP_SHELL_WIDTH_CLASS, cn } from "@/lib/utils";
 import type {
   ManagedListing,
@@ -101,6 +101,8 @@ async function readImportText(files?: FileList | null): Promise<string> {
 export function ProtectedCatalogManager() {
   const {
     currentUser,
+    adminAccessReady,
+    isListedAdmin,
     managedListings,
     upsertManagedListing,
     removeManagedListing,
@@ -171,7 +173,18 @@ export function ProtectedCatalogManager() {
     });
   }
 
-  if (!canAccessAdminCatalog(currentUser.email, currentUser.role)) {
+  if (
+    !canAccessAdminUi(currentUser.email, currentUser.role, isListedAdmin) &&
+    !adminAccessReady
+  ) {
+    return (
+      <div className="mx-auto flex min-h-dvh w-full max-w-md items-center justify-center px-4">
+        <p className="text-sm font-semibold text-primary-black/55">Caricamento…</p>
+      </div>
+    );
+  }
+
+  if (!canAccessAdminUi(currentUser.email, currentUser.role, isListedAdmin)) {
     return (
       <div
         className={cn(

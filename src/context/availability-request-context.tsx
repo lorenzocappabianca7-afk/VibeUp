@@ -1,7 +1,7 @@
 "use client";
 
 import { useAppState } from "@/context/app-state-context";
-import { canAccessAdminCatalog } from "@/lib/admin-access";
+import { canAccessAdminUi } from "@/lib/admin-access";
 import { isDemoAvailabilityRequestId, isDemoMode } from "@/lib/demo/mode";
 import { DEMO_LOCAL_RESET_EVENT } from "@/lib/demo/testers";
 import { useInboxBadge } from "@/context/inbox-badge-context";
@@ -232,6 +232,7 @@ export function AvailabilityRequestProvider({
     currentUser,
     isBusinessUser,
     isGuest,
+    isListedAdmin,
     managedListings,
   } = useAppState();
   const { seenNotificationIds, syncUnreadNotifications } = useInboxBadge();
@@ -450,7 +451,7 @@ export function AvailabilityRequestProvider({
 
   const organizerOpenRequests = useMemo(() => {
     if (isGuest || isBusinessUser) return [];
-    if (canAccessAdminCatalog(currentUser.email, currentUser.role)) return [];
+    if (canAccessAdminUi(currentUser.email, currentUser.role, isListedAdmin)) return [];
     return requests
       .filter(
         (item) =>
@@ -467,6 +468,7 @@ export function AvailabilityRequestProvider({
     currentUser.role,
     isBusinessUser,
     isGuest,
+    isListedAdmin,
     requests,
   ]);
 
@@ -1265,7 +1267,7 @@ export function AvailabilityRequestProvider({
 
   useEffect(() => {
     if (!hydrated || isGuest || isBusinessUser) return;
-    if (!canAccessAdminCatalog(currentUser.email, currentUser.role)) return;
+    if (!canAccessAdminUi(currentUser.email, currentUser.role, isListedAdmin)) return;
 
     const open = requests.filter(
       (item) =>
@@ -1286,6 +1288,7 @@ export function AvailabilityRequestProvider({
     hydrated,
     isBusinessUser,
     isGuest,
+    isListedAdmin,
     requests,
   ]);
 

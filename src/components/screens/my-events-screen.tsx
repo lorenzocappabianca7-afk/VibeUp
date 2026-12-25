@@ -16,7 +16,7 @@ import {
   EVENT_TIPS_INTRO,
   EVENT_TIPS_TITLE,
 } from "@/lib/event-organizer-guides";
-import { canAccessAdminCatalog } from "@/lib/admin-access";
+import { canAccessAdminUi } from "@/lib/admin-access";
 import { translateDemoEventTitle } from "@/lib/demo/event-copy";
 import { isDemoEventId } from "@/lib/demo/mode";
 import {
@@ -245,6 +245,7 @@ export const MyEventsScreen = memo(function MyEventsScreen({
 }: MyEventsScreenProps) {
   const {
     currentUser,
+    isListedAdmin,
     events,
     deleteEvent,
     markServicePaid: markServicePaidInState,
@@ -256,9 +257,10 @@ export const MyEventsScreen = memo(function MyEventsScreen({
   } = useAppState();
   const { lang, t } = useDemoLanguage();
   const { isDemoMode } = useDemoMode();
-  const isAdminCatalog = canAccessAdminCatalog(
+  const isAdminCatalog = canAccessAdminUi(
     currentUser.email,
     currentUser.role,
+    isListedAdmin,
   );
   const { organizerOpenRequests, resumeAvailabilityConfirm } =
     useAvailabilityRequests();

@@ -27,7 +27,7 @@ import {
   type AppRole,
 } from "@/lib/auth/supabase-auth";
 import {
-  canAccessAdminCatalog,
+  canAccessAdminUi,
   isAdminManagerViewEnabled,
   setAdminManagerViewEnabled,
 } from "@/lib/admin-access";
@@ -227,6 +227,8 @@ interface AppStateContextValue {
   isGuest: boolean;
   businessProfile: BusinessProfile | null;
   isBusinessUser: boolean;
+  isListedAdmin: boolean;
+  adminAccessReady: boolean;
   isStorageHydrated: boolean;
   events: UserEvent[];
   paymentStates: Record<string, PaymentState>;
@@ -863,6 +865,13 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       ? (currentUser.businessProfile ?? null)
       : null;
   const isBusinessUser = currentUser.accountType === "business";
+  const [serverListedAdmin, setServerListedAdmin] = useState(false);
+  const [adminAccessReady, setAdminAccessReady] = useState(false);
+  const isListedAdmin = canAccessAdminUi(
+    currentUser.email,
+    currentUser.role,
+    serverListedAdmin,
+  );
 
   const currentUserState =
     userStatesMap[currentUserId] ?? createDefaultUserState(currentUserId);
@@ -1157,8 +1166,45 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!hydratedFromStorage) return;
+    if (isGuest || !currentUser.email) {
+      setServerListedAdmin(false);
+      setAdminAccessReady(true);
+      return;
+    }
+
+    let cancelled = false;
+    setAdminAccessReady(false);
+    setServerListedAdmin(false);
+    void fetch("/api/admin/access", { credentials: "same-origin" })
+      .then(async (response) => {
+        if (!response.ok) return false;
+        const payload = (await response.json().catch(() => null)) as {
+          allowed?: boolean;
+        } | null;
+        return Boolean(payload?.allowed);
+      })
+      .then((allowed) => {
+        if (!cancelled) {
+          setServerListedAdmin(allowed);
+          setAdminAccessReady(true);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setServerListedAdmin(false);
+          setAdminAccessReady(true);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [currentUser.email, currentUser.id, hydratedFromStorage, isGuest]);
+
+  useEffect(() => {
+    if (!hydratedFromStorage) return;
     if (isDemoMode()) return;
-    if (!canAccessAdminCatalog(currentUser.email, currentUser.role)) return;
+    if (!isListedAdmin) return;
 
     updateCurrentUserState((state) => {
       const existingPreview = state.events.find((event) =>
@@ -1186,6 +1232,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     currentUser.email,
     currentUser.role,
     hydratedFromStorage,
+    isListedAdmin,
     updateCurrentUserState,
   ]);
 
@@ -1218,7 +1265,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   const mergeCloudEvents = useCallback(
     (cloudEvents: UserEvent[]) => {
       if (cloudEvents.length === 0) return;
-      if (canAccessAdminCatalog(currentUser.email, currentUser.role)) return;
+      if (isListedAdmin) return;
       updateCurrentUserState((state) => {
         const byId = new Map<string, UserEvent>();
         for (const event of state.events) byId.set(event.id, event);
@@ -1252,7 +1299,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
         };
       });
     },
-    [currentUser.email, currentUser.role, updateCurrentUserState],
+    [currentUser.email, currentUser.role, isListedAdmin, updateCurrentUserState],
   );
 
   const getEvent = useCallback(
@@ -2877,6 +2924,8 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       isGuest,
       businessProfile,
       isBusinessUser,
+      isListedAdmin,
+      adminAccessReady,
       isStorageHydrated: hydratedFromStorage,
       events,
       paymentStates,
@@ -2937,6 +2986,8 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       isGuest,
       businessProfile,
       isBusinessUser,
+      isListedAdmin,
+      adminAccessReady,
       hydratedFromStorage,
       events,
       paymentStates,
